@@ -20,7 +20,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
-final class FlightPath {
+public final class FlightPath {
     private static final Direction[] STEPS = Direction.values();
 
     private FlightPath() {}
@@ -52,8 +52,8 @@ final class FlightPath {
         }
     }
 
-    static @Nullable List<BlockPos> find(BlockPos start, int radius, int budget, Predicate<BlockPos> goal,
-                                        ToDoubleFunction<BlockPos> estimate, BiPredicate<BlockPos, BlockPos> traverse) {
+    public static @Nullable List<BlockPos> find(BlockPos start, int radius, int budget, Predicate<BlockPos> goal,
+                                               ToDoubleFunction<BlockPos> estimate, BiPredicate<BlockPos, BlockPos> traverse) {
         var open = new PriorityQueue<Node>(Comparator.comparingDouble(Node::score)
                 .thenComparing(Comparator.comparingInt(Node::distance).reversed()));
         Map<BlockPos, Node> visited = new HashMap<>();

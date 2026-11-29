@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "compatibilityLevel": "JAVA_21",
+  "package": "yagen.waitmydawn.yagens_mobs.entity.slumbersnail.mixin",
+  "mixins": ["SlumberEffectApplication", "SlumberMobAi", "SlumberPlayerSprint"],
+  "injectors": {"defaultRequire": 1}
+}

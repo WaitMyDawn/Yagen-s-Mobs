@@ -12,6 +12,7 @@ public final class ModSounds {
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, ModIdentity.ID);
 
     public static final DeferredHolder<SoundEvent, SoundEvent> VULTURE_CHICK = sound("condroc.chick");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SLUMBER_SNAIL_SPORE_SPRAY = sound("slumber_snail.spore_spray");
 
     private ModSounds() {}
 

@@ -21,7 +21,12 @@ import net.minecraft.world.entity.ai.attributes.*;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.*;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.BowlFoodItem;
+import net.minecraft.world.item.HoneyBottleItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SuspiciousStewItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -30,11 +35,9 @@ import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache
 import software.bernie.geckolib.core.animation.*;
 import software.bernie.geckolib.util.GeckoLibUtil;
 import yagen.waitmydawn.yagens_mobs.config.ServerConfigs;
-import yagen.waitmydawn.yagens_mobs.compat.LegacyItemData;
 import yagen.waitmydawn.yagens_mobs.registries.CreatureCue;
 import yagen.waitmydawn.yagens_mobs.registries.ModEntities;
 import yagen.waitmydawn.yagens_mobs.registries.ModItems;
-import yagen.waitmydawn.yagens_mobs.registries.ModTags;
 
 public class Kavat extends TamableAnimal implements GeoEntity {
     @Override
@@ -288,21 +291,33 @@ public class Kavat extends TamableAnimal implements GeoEntity {
         return null;
     }
     @Override
-    public boolean isFood(ItemStack food) {
-        return food.is(ModTags.KAVAT_RAW_MEAT) || food.is(ModTags.KAVAT_COOKED_MEAT);
+    public boolean isFood(ItemStack held) {
+        return foodRecovery(held.getFoodProperties(this)) > 0;
+    }
+
+    private static float foodRecovery(FoodProperties food) {
+        if (food == null) return 0;
+        float recovery = food.getNutrition() + food.getNutrition() * food.getSaturationModifier();
+        return Float.isFinite(recovery) && recovery > 0 ? recovery : 0;
     }
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (decoy())
             return InteractionResult.PASS;
         var held = player.getItemInHand(hand);
-        if (isFood(held)) {
+        var food = held.getFoodProperties(this);
+        float recovery = foodRecovery(food);
+        if (recovery > 0) {
             if (!isAlive() || getHealth() >= getMaxHealth()) {
                 return InteractionResult.PASS;
             }
             if (!level().isClientSide) {
-                heal(held.is(ModTags.KAVAT_COOKED_MEAT) ? 16 : 8);
-                LegacyItemData.consume(held, 1, player);
+                heal(recovery);
+                if (!player.getAbilities().instabuild) {
+                    var container = foodContainer(held);
+                    held.shrink(1);
+                    if (!container.isEmpty()) returnFoodContainer(player, hand, held, container);
+                }
                 playSound(SoundEvents.GENERIC_EAT, .65F, 1.1F);
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
@@ -349,6 +364,20 @@ public class Kavat extends TamableAnimal implements GeoEntity {
         }
         return super.mobInteract(player, hand);
     }
+    private static void returnFoodContainer(Player player, InteractionHand hand, ItemStack held, ItemStack container) {
+        if (held.isEmpty()) player.setItemInHand(hand, container);
+        else give(player, container);
+    }
+
+    private static ItemStack foodContainer(ItemStack food) {
+        if (food.hasCraftingRemainingItem()) return food.getCraftingRemainingItem();
+        // Legacy vanilla food classes define their returned containers in the item-use methods.
+        var item = food.getItem();
+        if (item instanceof BowlFoodItem || item instanceof SuspiciousStewItem) return new ItemStack(Items.BOWL);
+        if (item instanceof HoneyBottleItem) return new ItemStack(Items.GLASS_BOTTLE);
+        return ItemStack.EMPTY;
+    }
+
     static void give(Player player, ItemStack stack) {
         if (!player.getInventory().add(stack))
             player.drop(stack, false);

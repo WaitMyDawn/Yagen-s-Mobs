@@ -1,0 +1,6 @@
+{
+  "type": "yagens_mobs:configured_mob_spawns",
+  "biomes": ["minecraft:dark_forest"],
+  "entity": "yagens_mobs:slumber_snail",
+  "weight_factor": 0.5
+}

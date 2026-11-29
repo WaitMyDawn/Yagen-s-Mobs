@@ -9,6 +9,7 @@ import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 
 public final class ModSounds {
     public static final Supplier<SoundEvent> VULTURE_CHICK = sound("condroc.chick");
+    public static final Supplier<SoundEvent> SLUMBER_SNAIL_SPORE_SPRAY = sound("slumber_snail.spore_spray");
 
     private ModSounds() {
     }

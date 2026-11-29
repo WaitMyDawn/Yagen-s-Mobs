@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "yagens_mobs:inactive_slumber_snail_shell",
+    "yagens_mobs:slumber_spore_bottle",
+    "yagens_mobs:slumber_spore_bottle",
+    "yagens_mobs:slumber_spore_bottle"
+  ],
+  "result": {
+    "id": "yagens_mobs:slumber_snail_shell"
+  }
+}

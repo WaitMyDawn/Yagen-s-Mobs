@@ -1,5 +1,6 @@
 package yagen.waitmydawn.yagens_mobs.registries;
 
+import yagen.waitmydawn.yagens_mobs.entity.slumbersnail.SlumberSnails;
 import java.util.function.Supplier;
 import java.util.Map;
 import java.util.EnumMap;
@@ -73,12 +74,15 @@ public final class ModItems {
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.yagens_mobs"))
                     .icon(() -> COOKED_DESERT_SKATE.get().getDefaultInstance())
-                    .displayItems((parameters, output) -> ITEMS.getEntries().stream()
+                    .displayItems((parameters, output) -> {
+                        SlumberSnails.addCreativeItems(output);
+                        ITEMS.getEntries().stream()
                             .map(RegistryObject::get)
                             .filter(item -> item != ModItems.AIR_BLADDER.get())
                             .filter(item -> item != FIELD_GUIDE.get() || yagen.waitmydawn.yagens_mobs.guide.FieldGuide.isAvailable())
                             .sorted(Comparator.comparing(item -> item instanceof SpawnEggItem))
-                            .forEach(output::accept))
+                            .forEach(output::accept);
+                    })
                     .build());
 
     public static final RegistryObject<BlockItem> KAVAT_INCUBATOR = ITEMS.register("kavat_incubator", () -> new BlockItem(ModBlocks.INCUBATOR.get(),new Item.Properties()));
@@ -106,6 +110,10 @@ public final class ModItems {
             () -> new ForgeSpawnEggItem(ModEntities.COLLECTOR, 0x978883, 0x78904c, new Item.Properties()));
     public static final RegistryObject<ForgeSpawnEggItem> KAVAT_EGG = ITEMS.register("kavat_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.KAVAT, 0x435563, 0xa6d7da, new Item.Properties()));
+    public static final RegistryObject<Item> SLUMBER_SPORE_BOTTLE = ITEMS.register("slumber_spore_bottle",
+            () -> new Item(new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<ForgeSpawnEggItem> SLUMBER_SNAIL_SPAWN_EGG = ITEMS.register("slumber_snail_spawn_egg",
+            () -> new ForgeSpawnEggItem(SlumberSnails.TYPE, 0x503537, 0xAE89B0, new Item.Properties()));
     private ModItems() {
     }
 

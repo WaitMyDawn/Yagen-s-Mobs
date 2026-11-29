@@ -13,6 +13,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.biome.Biomes;
 import yagen.waitmydawn.yagens_mobs.entity.butterfly.LumenButterflies;
+import yagen.waitmydawn.yagens_mobs.entity.slumbersnail.SlumberSnails;
 import yagen.waitmydawn.yagens_mobs.config.ServerConfigs;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 import yagen.waitmydawn.yagens_mobs.core.SpawnDefaults;
@@ -23,15 +24,21 @@ public final class ConfiguredMobSpawns {
     }
 
     public static void register() {
+        add("slumber_snail", c -> c.getBiomeKey().equals(Biomes.DARK_FOREST),
+                SlumberSnails.TYPE, ServerConfigs.SLUMBER_SNAIL, .5);
+        add("slumber_snail_mushroom_fields", c -> c.getBiomeKey().equals(Biomes.MUSHROOM_FIELDS),
+                SlumberSnails.TYPE, ServerConfigs.SLUMBER_SNAIL, 1);
         add("collector", tagged("collector/habitats"), ModEntities.COLLECTOR.get(), ServerConfigs.COLLECTOR, 1);
         add("kavat", tagged("kavat_habitat").and(tagged("kavat_adjusted_habitat").negate()),
-                ModEntities.KAVAT.get(), ServerConfigs.KAVAT, 1);
+                ModEntities.KAVAT.get(), ServerConfigs.KAVAT, .5);
         add("kavat_reduced", tagged("kavat_reduced_habitat"), ModEntities.KAVAT.get(), ServerConfigs.KAVAT, .5);
+        add("kavat_mushroom_fields", c -> c.getBiomeKey().equals(Biomes.MUSHROOM_FIELDS),
+                ModEntities.KAVAT.get(), ServerConfigs.KAVAT, .1);
         add("kavat_desert", c -> c.getBiomeKey().equals(Biomes.DESERT), ModEntities.KAVAT.get(), ServerConfigs.KAVAT, .3);
         add("kavat_cherry_grove", c -> c.getBiomeKey().equals(Biomes.CHERRY_GROVE), ModEntities.KAVAT.get(), ServerConfigs.KAVAT, .2);
         add("kavat_nether", c -> c.hasTag(BiomeTags.IS_NETHER), ModEntities.KAVAT.get(), ServerConfigs.KAVAT, 2);
         add("kavat_end", c -> c.hasTag(BiomeTags.IS_END), ModEntities.KAVAT.get(), ServerConfigs.KAVAT, .3);
-        add("desert_skate", tagged("has_desert_skate"), ModEntities.DESERT_SKATE.get(), ServerConfigs.DESERT_SKATE, 1.5);
+        add("desert_skate", tagged("has_desert_skate"), ModEntities.DESERT_SKATE.get(), ServerConfigs.DESERT_SKATE, 1);
         add("condroc_savanna", tagged("condroc_savannas"), ModEntities.VULTURE.get(), ServerConfigs.VULTURE, 2);
         add("condroc_arid", tagged("condroc_arid"), ModEntities.VULTURE.get(), ServerConfigs.VULTURE, .4);
         add("condroc_ravines", overworld().and(tagged("condroc_ravine_exclusions").negate()),

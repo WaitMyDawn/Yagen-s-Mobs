@@ -45,6 +45,7 @@ public final class FieldNotes {
                 for (var ear : KavatGenes.EARS) for (var tail : KavatGenes.TAILS)
                     result.add(String.join("/", breed, coat, ear, tail));
         } else if (species.equals("rock_hanger")) result.add("shale");
+        else if (species.equals("slumber_snail")) result.add("adult");
         else for (String age : List.of("adult", "young")) {
             switch (species) {
                 case "bubble_salamander" -> {

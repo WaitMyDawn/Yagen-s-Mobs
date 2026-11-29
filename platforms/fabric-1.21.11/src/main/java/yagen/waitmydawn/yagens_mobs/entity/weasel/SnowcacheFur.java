@@ -23,9 +23,14 @@ import net.minecraft.world.level.block.state.properties.ChestType;
 import org.jetbrains.annotations.Nullable;
 import java.util.Objects;
 import yagen.waitmydawn.yagens_mobs.registries.ModItems;
+import yagen.waitmydawn.yagens_mobs.config.ServerConfigs;
+import yagen.waitmydawn.yagens_mobs.entity.vulture.transport.StationData;
+import yagen.waitmydawn.yagens_mobs.entity.vulture.transport.VulturePostBlock;
+import yagen.waitmydawn.yagens_mobs.compat.SaveTag;
 
 public final class SnowcacheFur extends Item {
     private static final String LABEL = "yagens_mobs:weasel_sort_label";
+    private static final String WORKER = "yagens_mobs:weasel_post_worker";
     private static final String MESSAGE = "message.yagens_mobs.snowcache_fur.";
 
     private static final AttachmentType<CompoundTag> BOX_LABEL = AttachmentRegistry.create(
@@ -48,11 +53,34 @@ public final class SnowcacheFur extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display,
                                 java.util.function.Consumer<Component> lines, TooltipFlag flag) {
-        lines.accept(Component.translatable(MESSAGE + "hint"));
+        var useKey = Component.keybind("key.use");
+        var sneakKey = Component.keybind("key.sneak");
+        lines.accept(Component.translatable(MESSAGE + "hint", useKey, sneakKey));
+        lines.accept(Component.translatable(MESSAGE + "inspect_hint", useKey, sneakKey));
+        if (data(stack).getCompound(WORKER).isPresent()) lines.accept(Component.translatable(MESSAGE + "post_hint", useKey));
+    }
+
+    static void selectWorker(ItemStack fur, ServerPlayer owner, SnowcacheWeasel worker) {
+        var selected = new CompoundTag();
+        SaveTag.putId(selected, "Owner", owner.getUUID());
+        SaveTag.putId(selected, "Weasel", worker.getUUID());
+        selected.putString("Dimension", worker.level().dimension().identifier().toString());
+        selected.putLong("Center", worker.workCenter().asLong());
+        CustomData.update(DataComponents.CUSTOM_DATA, fur, tag -> tag.put(WORKER, selected));
+        WeaselPlatform.sendStatus(owner, Component.translatable(MESSAGE + "post_worker", worker.getDisplayName(), Component.keybind("key.use")));
     }
 
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
         var level = context.getLevel();
+        var pos = context.getClickedPos();
+        var state = level.getBlockState(pos);
+        var selected = data(stack).getCompoundOrEmpty(WORKER);
+        if (state.getBlock() instanceof VulturePostBlock && !selected.isEmpty()) {
+            if (context.getPlayer() instanceof ServerPlayer owner && level instanceof ServerLevel server) {
+                bindPost(stack, selected, server, owner, state.getValue(VulturePostBlock.UPPER) ? pos.below() : pos);
+            }
+            return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
+        }
         var block = level.getBlockEntity(context.getClickedPos());
         if (context.getPlayer() == null || context.getPlayer().isSpectator() || !(level.getBlockState(context.getClickedPos()).getBlock() instanceof ChestBlock)
                 && (block == null || !FabricPhysicalStorage.supports(block))) {
@@ -72,10 +100,8 @@ public final class SnowcacheFur extends Item {
             if (player.isShiftKeyDown() && site.label() != null) {
                 write(server, site, null);
                 WeaselPlatform.sendStatus(player, Component.translatable(MESSAGE + "cleared"));
-            } else if (site.label() != null) {
-                WeaselPlatform.sendStatus(player, Component.translatable(MESSAGE + "set", description(site.label())));
             } else {
-                WeaselPlatform.sendStatus(player, Component.translatable(MESSAGE + "hint"));
+                WeaselPlatform.sendStatus(player, inspect(server, site));
             }
             return InteractionResult.CONSUME;
         }
@@ -91,9 +117,55 @@ public final class SnowcacheFur extends Item {
         return InteractionResult.CONSUME;
     }
 
+    private static CompoundTag data(ItemStack stack) {
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+    }
+
+    private static void bindPost(ItemStack fur, CompoundTag selected, ServerLevel level, ServerPlayer owner, BlockPos column) {
+        var data = StationData.get(level);
+        var station = data.station(column);
+        var id = data.postId(column);
+        if (owner.isSpectator() || SaveTag.id(selected, "Owner").filter(owner.getUUID()::equals).isEmpty()
+                || SaveTag.id(selected, "Weasel").isEmpty() || selected.getLong("Center").isEmpty()
+                || !selected.getStringOr("Dimension", "").equals(level.dimension().identifier().toString())
+                || station == null || id == null || !station.isOwnedBy(owner) || !level.mayInteract(owner, column)) {
+            WeaselPlatform.sendStatus(owner, Component.translatable(MESSAGE + "post_unavailable"));
+            return;
+        }
+        var workerId = SaveTag.id(selected, "Weasel").orElseThrow();
+        var loaded = level.getEntity(workerId);
+        if (loaded != null && (!(loaded instanceof SnowcacheWeasel worker) || !worker.isAlive()
+                || worker.isBaby() || !worker.isOwnedBy(owner))) {
+            WeaselPlatform.sendStatus(owner, Component.translatable(MESSAGE + "post_unavailable"));
+            return;
+        }
+        BlockPos center = loaded instanceof SnowcacheWeasel worker ? worker.workCenter() : BlockPos.of(selected.getLongOr("Center", 0L));
+        if (!WeaselPostRun.inRange(center, column)) {
+            WeaselPlatform.sendStatus(owner, Component.translatable(MESSAGE + "post_range", ServerConfigs.WEASEL_POST_RANGE.get()));
+            return;
+        }
+        boolean changed = WeaselPostLinks.get(level).bind(owner.getUUID(), workerId, column, id);
+        CustomData.update(DataComponents.CUSTOM_DATA, fur, tag -> tag.remove(WORKER));
+        if (changed) fur.consume(1, owner);
+        if (loaded instanceof SnowcacheWeasel worker) worker.postRun().recheckBinding();
+        WeaselPlatform.sendStatus(owner, Component.translatable(MESSAGE + "post_linked", station.label()));
+    }
+
     private static Component description(WeaselChests.Label label) {
         if (label.item() != null) return new ItemStack(label.item()).getHoverName();
-        var tab = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(label.tab());
+        return tabDescription(label.tab());
+    }
+
+    private static Component inspect(ServerLevel level, WeaselChests.Site site) {
+        if (site.label() != null) return Component.translatable(MESSAGE + "set", description(site.label()));
+        WeaselTabs.prepare(level);
+        var tab = site.category();
+        return tab == null ? Component.translatable(MESSAGE + "empty")
+                : Component.translatable(MESSAGE + "automatic", tabDescription(tab));
+    }
+
+    private static Component tabDescription(Identifier id) {
+        var tab = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(id);
         return tab == null ? Component.translatable(MESSAGE + "uncategorized") : tab.getDisplayName();
     }
 

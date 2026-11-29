@@ -59,6 +59,9 @@ public final class SalvageRay extends AgeableMob implements GeoEntity, SilkLaunc
     private static final double TRACKING_RANGE = 96;
     private static final double BREED_RANGE = 16;
     private static final double LURE_RANGE = 20;
+    private static final int PURSUIT_TIMEOUT = 60 * 20;
+    private static final int PICKUP_RETRY_DELAY = 15 * 20;
+    private static final int RESCUE_RETRY_DELAY = 5 * 20;
     private static final float YOUNG_SCALE = .55F;
     private static final float YOUNG_HEALTH = 12;
     private static final float ADULT_HEALTH = 24;
@@ -72,8 +75,10 @@ public final class SalvageRay extends AgeableMob implements GeoEntity, SilkLaunc
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final Map<BlockPos, UUID> known = new HashMap<>();
     private final Map<BlockPos, Long> blockedBoxes = new HashMap<>();
+    private final Map<UUID, Long> deferredTargets = new HashMap<>();
     private final SalvageTailPose tail = new SalvageTailPose();
     private final SalvageCargo carried = new SalvageCargo();
+    private final SalvageNavigation flight = new SalvageNavigation();
     private BlockPos home;
     private UUID homeId;
     private UUID offeredTo;
@@ -88,7 +93,9 @@ public final class SalvageRay extends AgeableMob implements GeoEntity, SilkLaunc
     private int wanderUntil;
     private double flightY;
     private ItemEntity targetItem;
+    private long itemDeadline;
     private ServerPlayer targetRescue;
+    private long rescueDeadline;
     private Entity pursuit;
     private int pursuitTick;
     private Vec3 previousPursuitRay;
@@ -322,6 +329,7 @@ public final class SalvageRay extends AgeableMob implements GeoEntity, SilkLaunc
             followParent(level, base);
             return;
         }
+        expireTargets(level.getGameTime());
         if ((tickCount + getId()) % 4 == 0) {
             scan(level, base);
         }
@@ -343,11 +351,10 @@ public final class SalvageRay extends AgeableMob implements GeoEntity, SilkLaunc
             return;
         }
         if (targetItem != null && onGround(level, targetItem)) {
-            if (getBoundingBox().inflate(.65).intersects(targetItem.getBoundingBox())
-                    && SalvageFlight.lineOfSight(this, targetItem.position())) {
+            if (SalvageFlight.canPickUpAt(this, targetItem, position())) {
                 collect(level, targetItem, false);
             } else {
-                moveToward(targetItem.position().add(0, .12, 0), .43);
+                intended = flight.steer(this, targetItem.position().add(0, .12, 0), .43, isVehicle(), targetItem);
             }
             return;
         }
@@ -370,12 +377,29 @@ public final class SalvageRay extends AgeableMob implements GeoEntity, SilkLaunc
         }
     }
 
+    private void expireTargets(long now) {
+        if (targetItem != null && now >= itemDeadline) {
+            deferredTargets.put(targetItem.getUUID(), now + PICKUP_RETRY_DELAY);
+            targetItem = null;
+        }
+        if (targetRescue != null && now >= rescueDeadline) {
+            deferredTargets.put(targetRescue.getUUID(), now + RESCUE_RETRY_DELAY);
+            targetRescue = null;
+        }
+    }
+
     private void scan(ServerLevel level, @Nullable SalvageNestBoxEntity base) {
-        if (targetRescue == null && base != null && level.getGameTime() >= rescueReady) {
+        long now = level.getGameTime();
+        deferredTargets.values().removeIf(until -> until <= now);
+        if (targetRescue == null && base != null && now >= rescueReady) {
             targetRescue = level.players().stream()
-                    .filter(player -> distanceToSqr(player) <= SEARCH_RANGE * SEARCH_RANGE && falling(level, base, player))
+                    .filter(player -> !deferredTargets.containsKey(player.getUUID())
+                            && distanceToSqr(player) <= SEARCH_RANGE * SEARCH_RANGE && falling(level, base, player))
                     .min(Comparator.comparing((ServerPlayer player) -> !SalvageFlight.overVoid(level, player.position()))
                             .thenComparingDouble(this::distanceToSqr)).orElse(null);
+            if (targetRescue != null) {
+                rescueDeadline = now + PURSUIT_TIMEOUT;
+            }
         }
         if (targetRescue != null || urgentCargo || targetItem != null && fallsIntoVoid(level, targetItem)) {
             return;
@@ -383,7 +407,8 @@ public final class SalvageRay extends AgeableMob implements GeoEntity, SilkLaunc
 
         var nearby = getBoundingBox().inflate(SEARCH_RANGE);
         var items = level.getEntitiesOfClass(ItemEntity.class, nearby, item ->
-                distanceToSqr(item) <= SEARCH_RANGE * SEARCH_RANGE && canCollect(level, item)
+                !deferredTargets.containsKey(item.getUUID()) && distanceToSqr(item) <= SEARCH_RANGE * SEARCH_RANGE
+                        && canCollect(level, item)
                         && (item.onGround() || item.getDeltaMovement().y < -.04));
         if (items.isEmpty()) {
             return;
@@ -394,10 +419,17 @@ public final class SalvageRay extends AgeableMob implements GeoEntity, SilkLaunc
                 .min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
         if (emergency != null) {
             targetItem = emergency;
+            itemDeadline = now + PURSUIT_TIMEOUT;
         } else if (carried.isEmpty() && (targetItem == null || !onGround(level, targetItem))) {
-            targetItem = available.stream().filter(item -> onGround(level, item))
+            ItemEntity candidate = available.stream().filter(item -> onGround(level, item))
                     .min(Comparator.comparing((ItemEntity item) -> !item.getItem().is(Items.CHORUS_FRUIT))
                             .thenComparingDouble(this::distanceToSqr)).orElse(null);
+            if (candidate != null && !flight.canStartPickup(this, candidate)) {
+                deferredTargets.put(candidate.getUUID(), now + PICKUP_RETRY_DELAY);
+                return;
+            }
+            targetItem = candidate;
+            itemDeadline = now + PURSUIT_TIMEOUT;
         }
     }
 
@@ -433,6 +465,7 @@ public final class SalvageRay extends AgeableMob implements GeoEntity, SilkLaunc
         }
         interruptFreight(level);
         if (chaseFall(player, new Vec3(0, RIDER_DROP, 0), 1.48, 1.35)
+                && SalvageFlight.clear(this, Vec3.ZERO, true)
                 && SalvageFlight.landing(level, base.getBlockPos()) != null && player.startRiding(this, true)) {
             setDestination(base.getBlockPos(), base.id());
             CreatureCue.RAY_CATCH.play(this, .8F);
@@ -514,7 +547,7 @@ public final class SalvageRay extends AgeableMob implements GeoEntity, SilkLaunc
             pursuit = null;
             return true;
         }
-        intended = SalvageFlight.intercept(this, target, point, motion, cruise);
+        intended = SalvageFlight.intercept(this, flight, target, point, motion, cruise);
         return false;
     }
 
@@ -737,7 +770,7 @@ public final class SalvageRay extends AgeableMob implements GeoEntity, SilkLaunc
 
     private void moveToward(Vec3 point, double speed) {
         if (distanceToSqr(point) > .01) {
-            intended = SalvageFlight.steer(this, point, speed, isVehicle());
+            intended = flight.steer(this, point, speed, isVehicle(), null);
         }
     }
 

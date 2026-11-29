@@ -262,7 +262,7 @@ public final class StationData extends SavedData {
         return result;
     }
 
-    @Nullable UUID postId(BlockPos column) {
+    public @Nullable UUID postId(BlockPos column) {
         var post = posts.get(column);
         return post == null ? null : post.id;
     }
@@ -285,6 +285,27 @@ public final class StationData extends SavedData {
 
     int mailCount(Station station) {
         return station.columns().stream().mapToInt(pos -> posts.get(pos).mail.size()).sum();
+    }
+
+    public @Nullable BlockPos firstMailColumn(Station station, ServerPlayer collector) {
+        if (!station.isOwnedBy(collector)) return null;
+        var level = collector.serverLevel();
+        for (BlockPos column : station.columns()) {
+            if (level.mayInteract(collector, column) && !posts.get(column).mail.isEmpty()) return column;
+        }
+        return null;
+    }
+
+    public ItemStack collectMailAt(Station station, BlockPos column, ServerPlayer collector) {
+        var level = collector.serverLevel();
+        if (!station.isOwnedBy(collector) || !station.columns().contains(column) || !level.hasChunkAt(column)
+                || !level.mayInteract(collector, column) || !level.getBlockState(column).is(ModBlocks.VULTURE_POST.get())) {
+            return ItemStack.EMPTY;
+        }
+        var post = posts.get(column);
+        if (post == null || post.mail.isEmpty()) return ItemStack.EMPTY;
+        setDirty();
+        return post.mail.removeFirst();
     }
 
     ItemStack takeMail(Station station) {

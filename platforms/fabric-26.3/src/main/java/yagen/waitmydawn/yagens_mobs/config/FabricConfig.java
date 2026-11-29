@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 final class FabricConfig {
     record Value<T>(String key, T defaultValue, Function<Object, T> decode, String comment) {
@@ -21,6 +22,10 @@ final class FabricConfig {
     }
 
     static CommentedConfig load(Path path, List<Value<?>> definitions) {
+        return load(path, definitions, config -> false);
+    }
+
+    static CommentedConfig load(Path path, List<Value<?>> definitions, Predicate<CommentedConfig> migrate) {
         try {
             Files.createDirectories(path.getParent());
         } catch (IOException error) {
@@ -28,7 +33,7 @@ final class FabricConfig {
         }
         try (var file = CommentedFileConfig.builder(path).sync().build()) {
             file.load();
-            boolean dirty = false;
+            boolean dirty = migrate.test(file);
             for (var setting : definitions) {
                 if (!file.contains(setting.key())) {
                     file.set(setting.key(), setting.defaultValue());

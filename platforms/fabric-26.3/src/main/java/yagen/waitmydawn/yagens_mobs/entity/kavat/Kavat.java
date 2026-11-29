@@ -6,6 +6,7 @@ import net.minecraft.world.entity.MoverType;
 import yagen.waitmydawn.yagens_mobs.compat.SaveTag;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.*;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.ai.attributes.*;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.*;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -36,7 +38,6 @@ import yagen.waitmydawn.yagens_mobs.config.ServerConfigs;
 import yagen.waitmydawn.yagens_mobs.registries.CreatureCue;
 import yagen.waitmydawn.yagens_mobs.registries.ModEntities;
 import yagen.waitmydawn.yagens_mobs.registries.ModItems;
-import yagen.waitmydawn.yagens_mobs.registries.ModTags;
 
 public class Kavat extends TamableAnimal implements GeoEntity {
     @Override
@@ -289,21 +290,35 @@ public class Kavat extends TamableAnimal implements GeoEntity {
         return null;
     }
     @Override
-    public boolean isFood(ItemStack food) {
-        return food.is(ModTags.KAVAT_RAW_MEAT) || food.is(ModTags.KAVAT_COOKED_MEAT);
+    public boolean isFood(ItemStack held) {
+        return foodRecovery(held.get(DataComponents.FOOD)) > 0;
+    }
+
+    private static float foodRecovery(FoodProperties food) {
+        if (food == null) return 0;
+        float recovery = food.nutrition() + food.saturation() * .5F;
+        return Float.isFinite(recovery) && recovery > 0 ? recovery : 0;
     }
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (decoy())
             return InteractionResult.PASS;
         var held = player.getItemInHand(hand);
-        if (isFood(held)) {
+        var food = held.get(DataComponents.FOOD);
+        float recovery = foodRecovery(food);
+        if (recovery > 0) {
             if (!isAlive() || getHealth() >= getMaxHealth()) {
                 return InteractionResult.PASS;
             }
             if (!level().isClientSide()) {
-                heal(held.is(ModTags.KAVAT_COOKED_MEAT) ? 16 : 8);
+                heal(recovery);
+                var remainder = held.get(DataComponents.USE_REMAINDER);
+                int count = held.getCount();
                 held.consume(1, player);
+                if (remainder != null) {
+                    var result = remainder.convertIntoRemainder(held, count, player.hasInfiniteMaterials(), stack -> give(player, stack));
+                    if (result != held) player.setItemInHand(hand, result);
+                }
                 playSound(SoundEvents.GENERIC_EAT.value(), .7F, 1.12F);
                 gameEvent(GameEvent.EAT);
             }

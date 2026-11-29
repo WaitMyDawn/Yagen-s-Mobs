@@ -1,8 +1,8 @@
 # 游戏机制 / Gameplay
 
-本页记录当前仓库中已实现的玩法，数值以 **NeoForge 1.21.1** 为基准。十种生物均已接入五个构建目标。版本和前置依赖见 [README](README.md)，版本变更见 [更新日志](docs/changelog/)。
+本页记录当前仓库中已实现的玩法，数值以 **NeoForge 1.21.1** 为基准。十一种生物均已接入五个构建目标。版本和前置依赖见 [README](README.md)，版本变更见 [更新日志](docs/changelog/)。
 
-This guide documents implemented gameplay in the current source tree, using **NeoForge 1.21.1** for its values. All ten creatures are available on all five build targets. See the [README](README.md) for versions and dependencies and the [changelog](docs/changelog/) for release history.
+This guide documents implemented gameplay in the current source tree, using **NeoForge 1.21.1** for its values. All eleven creatures are available on all five build targets. See the [README](README.md) for versions and dependencies and the [changelog](docs/changelog/) for release history.
 
 ## 目录 / Contents
 
@@ -17,6 +17,7 @@ This guide documents implemented gameplay in the current source tree, using **Ne
 - [拾遗鳐 / Salvage Ray](#salvage-ray)
 - [雪藏鼬 / Snowcache Weasel](#snowcache-weasel)
 - [库娃与孵化器 / Kavat and incubator](#kavat)
+- [眠菌螺 / Slumber Snail](#slumber-snail)
 - [Xaero 生物头像 / Xaero entity icons](#xaero-entity-icons)
 - [合成与获取 / Crafting and acquisition](#recipes)
 
@@ -42,27 +43,28 @@ On all four platforms with the Field Guide, sections flow across the spread. The
 <a id="spawning"></a>
 ## 生成与配置 / Spawning and configuration
 
-服务器配置为 `config/yagens_mobs/yagens_mobs-server.toml`。需要单存档覆盖时，把配置放在该存档的 `serverconfig/yagens_mobs/` 下。修改生成选项后重启服务器或重新打开单人存档。所有生物默认允许自然生成。创造模式下，模组物品位于 **Yagen's Mobs** 标签页，刷怪蛋排在末尾。
+服务器配置文件名为 `yagens_mobs-server.toml`。NeoForge 和 Fabric 使用 `config/yagens_mobs/` 下的全局配置，也可在存档的 `serverconfig/yagens_mobs/` 下放同名文件覆盖。Forge 1.20.1 直接加载存档的 `serverconfig/yagens_mobs/`。修改生成选项后重启服务器或重新打开单人存档。所有生物默认允许自然生成。创造模式下，模组物品位于 **Yagen's Mobs** 标签页，刷怪蛋排在末尾。
 
-The server config is `config/yagens_mobs/yagens_mobs-server.toml`. For a per-world override, place it in that world's `serverconfig/yagens_mobs/` directory. Restart the server or reopen the singleplayer world after changing spawn options. Natural spawning is enabled by default. Mod items are in the **Yagen's Mobs** creative tab, with spawn eggs at the end.
+The server config file is `yagens_mobs-server.toml`. NeoForge and Fabric use `config/yagens_mobs/` and accept a per-world override in the world's `serverconfig/yagens_mobs/` directory. Forge 1.20.1 loads the file from the world's `serverconfig/yagens_mobs/` directory. Restart the server or reopen the singleplayer world after changing spawn options. Natural spawning is enabled by default. Mod items are in the **Yagen's Mobs** creative tab, with spawn eggs at the end.
 
 | `[spawns.<id>]` | 生成池与地形 / Pool and habitat | 默认权重 / Default weight | 默认组大小 / Default group size |
 | --- | --- | --- | --- |
-| `desert_skate` | 怪物池。沙漠、恶地类群系的沙地，白天也可生成。 / Monster pool. Sand in deserts and badlands biomes, including in daylight. | 3 (NeoForge 1.21.1), 2 (其他 / others) | 3–4 |
-| `condroc` | 动物池。稀树草原、沙漠、恶地及有足够落差的露天峡谷。 / Creature pool. Savannas, deserts, badlands, and qualifying open ravines. | 16 / 3 / 1 (NeoForge 1.21.1), 8 / 3 / 1 (其他 / others) | 1–3 |
+| `desert_skate` | 怪物池。沙漠、恶地类群系的沙地，白天也可生成。 / Monster pool. Sand in deserts and badlands biomes, including in daylight. | 3 | 3–4 |
+| `condroc` | 动物池。热带草原、热带高原、风袭热带草原、沙漠、恶地及符合地形条件的露天峡谷。黑森林和蘑菇岛排除在峡谷条目之外。 / Creature pool. Savannas, savanna plateaus, windswept savannas, deserts, badlands, and qualifying open ravines, excluding dark forests and mushroom fields from the ravine entry. | 16 / 3 / 1 | 1–3 |
 | `rock_hanger` | 怪物池。普通地下洞穴、溶洞和繁茂洞穴，跳过深暗之域和和平难度。 / Monster pool. Ordinary underground caves, dripstone caves, and lush caves, excluding the Deep Dark and Peaceful difficulty. | 普通、溶洞 10，繁茂 3 / 10 ordinary and dripstone, 3 lush | 1 |
 | `bubble_salamander` | 水生动物池。河流、温水海洋和暖水海洋。 / Water creature pool. Rivers, lukewarm oceans, and warm oceans. | 河流 5，海洋 3 / 5 river, 3 ocean | 1–2 |
 | `velocipod` | 动物池。沼泽、红树林沼泽的露天干燥地面。 / Creature pool. Dry ground under open sky in swamps and mangrove swamps. | 6 | 1–2 |
 | `lumen_butterfly` | 动物池。繁花森林、平原、向日葵平原和草甸。 / Creature pool. Flower forests, plains, sunflower plains, and meadows. | 8 | 2–4 |
 | `salvage_ray` | 末地外岛巢穴结构。 / Outer End nest structure. | `nestChance = 0.75` | 2–3 |
 | `snowcache_weasel` | 动物池。雪原、雪针林、冰刺之地和雪林。 / Creature pool. Snowy plains, snowy taiga, ice spikes, and groves. | 6 | 1–2 |
-| `kavat` | 动物池。主世界、下界及末地的有效地面，任意亮度。 / Creature pool. Valid ground across the Overworld, Nether and End at any light level. | 基础 10，下界 20，平原、热带草原、雪原 5，沙漠和末地 3，樱花树林 2。 / Base 10, Nether 20, plains, savanna and snowy plains 5, desert and End 3, cherry grove 2. | 1–4 |
+| `slumber_snail` | 动物池。黑森林和蘑菇岛的草方块、灰化土、菌丝体和苔藓块。 / Creature pool. Grass blocks, podzol, mycelium, and moss blocks in dark forests and mushroom fields. | 黑森林 2，蘑菇岛 4 / 2 in dark forests, 4 in mushroom fields | 1–2 |
+| `kavat` | 动物池。主世界、下界及末地的有效地面，任意亮度。 / Creature pool. Valid ground across the Overworld, Nether and End at any light level. | 基础 10，下界 20，主世界常规群系 5，沙漠和末地 3，樱花树林 2，蘑菇岛 1。 / Base 10, Nether 20, regular Overworld biomes 5, deserts and the End 3, cherry groves 2, mushroom fields 1. | 1–4 |
 
-常规生物条目使用 `enabled`、`weight`、`minGroupSize`、`maxGroupSize`。权重为 0 时关闭该生成条目。权重决定同一个群系、同一个池选中该条目时的相对占比。生成尝试还要经过生物上限和地点检查。组大小是尝试数量，实刷数量可能更少。最大值小于最小值时使用最小值。秃鹫的旱地和峡谷权重分别按基础值的 0.4 和 0.13 倍计算，泡囊鲵海洋为 0.5 倍，繁茂洞穴的吊岩兽为 0.3 倍。缩放四舍五入，非零权重至少保留 1。拾遗鳐的 `nestChance` 走结构候选点判定。
+常规生物使用 `weight`、`minGroupSize`、`maxGroupSize`。将 `weight` 设为 0 可关闭自然生成。权重决定同一群系、同一池内抽中该条目的相对份额，生成尝试还要经过生物上限和地点检查。组大小是尝试数量，最大值小于最小值时使用最小值。秃鹫的旱地和峡谷条目分别乘 0.4 和 0.13，泡囊鲵海洋条目乘 0.5，繁茂洞穴的吊岩兽乘 0.3。缩放四舍五入，非零权重最低为 1。拾遗鳐的 `nestChance` 用于结构候选点判定，设为 0 可关闭巢穴生成。旧配置的 `enabled = false` 会迁移为对应的零值。
 
-Regular creature entries use `enabled`, `weight`, `minGroupSize`, and `maxGroupSize`. A zero weight disables an entry. Weight determines an entry's relative share of selection in the same biome and pool. Attempts also pass mob cap and placement checks. Group sizes count attempts, so fewer mobs may spawn. A maximum below the minimum is raised to the minimum. Condroc weights are scaled by 0.4 in arid biomes and 0.13 in other biomes with qualifying ravines. Ocean salamanders use 0.5 and lush-cave Rock Hangers use 0.3. Scaling rounds to the nearest integer and keeps nonzero entries at a minimum of 1. Salvage Rays use `nestChance` for structure candidates.
+Regular creature entries use `weight`, `minGroupSize`, and `maxGroupSize`. Set `weight` to zero to disable natural spawning. Weight determines the relative share of selection within the same biome and pool. Spawn attempts also pass mob cap and placement checks. Group sizes count attempts. A maximum below the minimum is raised to the minimum. Condroc weights are scaled by 0.4 in arid biomes and 0.13 in other biomes with qualifying ravines. Ocean salamanders use 0.5 and lush-cave Rock Hangers use 0.3. Scaling rounds to the nearest integer and keeps nonzero entries at a minimum of 1. Salvage Rays use `nestChance` for structure candidates and a chance of zero disables new nests. Legacy `enabled = false` settings migrate to the corresponding zero value.
 
-NeoForge 1.21.1 中，十种生物都可以随区块保存，远离玩家也会保留。沙漠鳐鱼的实际权重为配置值的 1.5 倍。秃鹫可在露天陆地或树冠上方 0–3 格入场；吊岩兽也会从距洞顶 1–4 格的空气中寻找天然锚点，仍须满足黑暗与 16 格净空。 / On NeoForge 1.21.1, all ten species survive distance-based despawning and save with their chunks. Desert Skates use 1.5 times their configured spawn weight. Condrocs can spawn up to three blocks above exposed ground or foliage. Rock Hangers can also find an anchor from air within four blocks of a cave ceiling; darkness and 16 blocks of clearance still apply.
+NeoForge 1.21.1 中，十一种生物都可以随区块保存，远离玩家也会保留。秃鹫可在露天陆地或树冠上方 0–3 格入场；吊岩兽也会从距洞顶 1–4 格的空气中寻找天然锚点，仍须满足黑暗与 16 格净空。 / On NeoForge 1.21.1, all eleven species survive distance-based despawning and save with their chunks. Condrocs can spawn up to three blocks above exposed ground or foliage. Rock Hangers can also find an anchor from air within four blocks of a cave ceiling. Darkness and 16 blocks of clearance still apply.
 
 ### 宠物停火与避险 / Pet commands and hazards
 
@@ -160,7 +162,7 @@ NeoForge 1.21.1 中，十种生物都可以随区块保存，远离玩家也会�
 
 **Shearing.** Use shears on an unworn adult to collect one Air Bladder. Anyone can shear a wild adult. A tamed adult accepts only its owner. Each coat drops its own bladder item and block. Albino salamanders drop white bladders and mixed coats drop rainbow bladders. Rainbow bladders glint as items and shimmer with moving colors when placed. Adjoining bladders of any color share a continuous outer rim. The color and translucency of adjacent rainbow membranes match at the seam throughout the animation. Legacy bladders keep their color and convert to the matching variant when placed or broken. Players can rise, dive and sprint-swim inside, and regain air while their head is within a bladder. The interior has clear visibility. Underwater fog and the screen overlay resume on entering real water. The salamander can be worn again after 6,000 entity ticks, or five minutes at normal speed. Time spent in a bucket or an unloaded chunk pauses regrowth.
 
-在 NeoForge 1.21.1，主人传送到水中时，处于水中跟随模式的泡囊鲵会尝试在附近水域与主人会合。等待中的个体留在等待点。 / On NeoForge 1.21.1, a following Bubble Salamander rejoins its owner in nearby water when the owner teleports into water. Waiting salamanders stay at their waiting point.
+主人传送到水中时，处于水中跟随模式的泡囊鲵会尝试在附近水域与主人会合。等待中的个体留在等待点。 / A following Bubble Salamander rejoins its owner in nearby water when the owner teleports into water. Waiting salamanders stay at their waiting point.
 
 **中文**
 
@@ -223,6 +225,8 @@ NeoForge 1.21.1 中，十种生物都可以随区块保存，远离玩家也会�
 
 受伤的蓄辉蝶每吸收 1 点经验就恢复 1 点生命，按实际入账的经验计算，小数也有效。吸收的经验仍存入余额。 / Injured butterflies recover one health per experience point credited, including fractions. The absorbed XP remains in their balance.
 
+跟随中的库娃完成击杀时，同一主人的跟随蝶也能按原有规则收取这次击杀实际产出的经验。待命库娃击杀时，游戏照常掉落经验球。 / The same owner's following butterflies can collect the experience awarded for a following Kavat's kill. Kills by a waiting Kavat use the ordinary experience drop rules.
+
 ### 颜色与能力 / Colors and powers
 
 | 颜色 / Color | 驯服植物 / Taming plant | 效果、开销和叠加 / Effect, cost and stacking |
@@ -254,6 +258,7 @@ NeoForge 1.21.1 中，十种生物都可以随区块保存，远离玩家也会�
 
 - **巢穴与变种。** 在末地外岛的末地高原、中地和荒地生成崖边巢穴 `yagens_mobs:salvage_ray_nest`。结构集合的候选间距参数为 19 区块、最小间隔参数为 7 区块。候选地表高度为 Y 41–106，朝前 7 格的地面至少低 16 格，后方 3 格仍要有接近候选高度的地面。默认合格候选点经过 75% 判定。巢穴是依地形造出的不规则末地石岩台，外缘点缀紫颂植物和花，中央留出降落和进出空间。巢匣首次就绪时生成 2–3 只常驻拾遗鳐。普通玩家放置的巢匣不创建新鳐群。可使用刷怪蛋。拾遗鳐生命 24、护甲 2，拥有蓝、紫、粉、黑、白化五种配色。单尾、双尾、三尾权重为 3∶2∶1，每尾六关节，末端动作随升降与转向逐节滞后。死亡会掉出仍带着的货物，没有专属肉类。
 - **拾遗。** 巡航中约每 4 tick 搜索 64 格球形范围内的下坠物品。确认下方通向虚空后，根据目标速度和剩余下坠距离加速飞往预判的拦截点，并检查双方在相邻 tick 之间的接触，避免高速目标从身旁穿过。也会拾取地面的掉落物，一次顺手收集拾取点 2.5 格内可见的其他物品，最多携带 **64 件**，可以混装。运送地面物品途中发现虚空坠落物或待救援玩家时，会放下当前货物并优先拦截。优先返回已认定的常驻巢匣，必要时在约 128 格内择近找巢匣。箱子只剩部分容量时先存能存的，剩下的掉在巢匣上。货物随实体存档。
+- **飞行避障。** 拾遗鳐会按自身碰撞体积寻找能飞过的入口。载人时也会为乘客留出空间。附近的地面掉落物如果找不到可拾取的位置，会暂时跳过。已锁定的拾取或救援目标在 60 秒内未接到，也会被放弃，拾遗鳐随后可以处理其他目标。
 - **繁殖与幼体。** 成鳐把捡来的物品交给自己认定的巢匣时，若巢匣内有紫颂果，会根据实际存进去的数量判定。成功概率为 `(5 + 入箱数量 / 8) %`，例如 8 件为 6%，64 件为 13%。成功时消耗一颗紫颂果，繁殖就绪状态存档并持续到配对成功。两只就绪成鳐在 16 格内会尝试靠近，生出一只幼体后双方清除状态。幼体按成年模型的 55% 缩放，12 点生命、0 护甲，随机继承一位亲本的体色和尾数，跟随亲本，20 分钟后长大。幼体长大后才参与拾遗、救援、载人和架索。
 - **巢匣与线路。** 右键拾遗巢匣打开 27 格库存，支持漏斗和比较器。点击库存界面的名称编辑，按回车保存。普通玩家可以给自己放置或自然生成的无主巢匣改名。服务器区域保护仍然生效，管理员也可管理他人的巢匣。用同一枚指南针依次右键两个巢匣可创建双向线路，一座巢匣可连到多个站点。手持指南针显示可视范围内的虚拟线路，潜行右键线路，或潜行右键巢匣后点击条目，可取消连接。右键红石切换该站的潜影弹拦截。拾遗鳐空闲时在当前巢匣附近 64 格内自由游动。
 - **载人。** 手持紫颂果能吸引约 20 格内的空闲拾遗鳐。把紫颂果扔到地上才是投喂。它会捡起并带回巢匣，吃掉一颗，认定进食位置 8 格内的巢匣。拿紫颂果右键鳐鱼打开当前巢匣的直连航线，界面显示当前站名、距离和方位。拾遗鳐在选择窗口内等候，选站后玩家双手抓住腹部，由它飞往站点并在附近安全位置放下。到达后认定目的地并改用该处作为当前巢匣。潜行取消载人。
@@ -264,6 +269,7 @@ NeoForge 1.21.1 中，十种生物都可以随区块保存，远离玩家也会�
 
 - **Nests and variants.** The structure `yagens_mobs:salvage_ray_nest` generates on cliffs in the End highlands, midlands, and barrens. Its structure set uses a spacing of 19 chunks and a separation of 7. A site needs terrain at Y 41–106, a drop of at least 16 blocks seven blocks ahead, and ground near the site height three blocks behind. Eligible candidates have a default 75% roll. The nest is an irregular end-stone ledge with chorus plants and flowers on its edges and a clear flight approach to the box. The central box seeds 2–3 resident rays when it first becomes ready. Player-placed boxes do not seed a group. A spawn egg is available. Rays have 24 health and 2 armor and come in blue, purple, pink, black, and albino. One, two, and three tails have weights of 3:2:1. Each tail has six joints that lag in succession during turns, climbs, and dives. A ray drops any carried stack on death and has no dedicated meat drop.
 - **Salvage.** While patrolling, a ray scans for falling items in a 64-block radius about every four ticks. It predicts where targets over the void will fall and adjusts its diving speed to intercept them. Contact checks account for motion between ticks so a fast target can be caught as it passes. A ray also gathers grounded drops, including other visible drops within 2.5 blocks of a pickup, up to **64 items** across mixed stacks. It lets go of ground cargo to intercept a void drop or rescue a falling player. It prefers its home box for delivery and can search for a nearby box within about 128 blocks. It stores whatever fits and drops the overflow on top of the box. Carried stacks are saved with the entity.
+- **Flight navigation.** Rays look for openings wide enough for their bodies and leave room below when carrying a passenger. They skip nearby ground drops when they cannot find a reachable pickup position. A ray abandons a pickup or rescue target it has pursued for 60 seconds and can then pursue other targets.
 - **Breeding and juveniles.** When an adult deposits recovered items in a known Nest Box with chorus fruit, the chance is `(5 + items actually deposited / 8) %`. Eight items give a 6% chance and 64 give a 13% chance. On success it eats one fruit and remains ready until breeding succeeds, including through a save and reload. Two ready adults within 16 blocks can approach and produce one juvenile, then both reset their readiness. A juvenile is 55% of adult size, has 12 health and no armor, inherits one random parent’s color and tail count, and follows that parent. It matures after 20 minutes and gains the ability to salvage, rescue, carry passengers, and rig lines.
 - **Boxes and routes.** Right-click a Salvage Nest Box to open its 27-slot inventory. It works with hoppers and comparators. Click the inventory title to edit it and press Enter to save. Players can rename their own boxes and unowned boxes generated in nests. Server area protection still applies, and administrators can manage other players’ boxes. Use the same compass on two boxes to link them in both directions. Each box can have multiple connections. Holding a compass shows the virtual routes in view. Sneak-use a line or sneak-use the box and select a route to remove it. Right-click with redstone to toggle shulker bullet interception. Idle rays roam within 64 blocks of their current home.
 - **Passenger routes.** Holding chorus fruit attracts idle rays within about 20 blocks. Drop the fruit to feed them. A ray brings dropped fruit back to a box, eats one, and recognizes boxes within eight blocks of the meal. Right-click a ray with fruit in hand to choose a direct route from its current home box. Entries show the box name, distance, and bearing. The ray waits while its passenger selects a route. On departure the player hangs beneath it with both hands, then the ray flies automatically and releases them at a safe point near the destination. It recognizes the arrival box and uses it as its new home. Sneak to cancel the ride.
@@ -296,7 +302,11 @@ NeoForge 1.21.1 中，十种生物都可以随区块保存，远离玩家也会�
 
 雪藏鼬每吃一份生兔肉或生鸡肉就回满生命，繁殖冷却期间也能给受伤个体喂食。 / Eating raw rabbit or chicken fully heals a Snowcache Weasel. An injured weasel can eat during its breeding cooldown.
 
-**雪藏鼬绒毛。** 雪藏鼬每次成功从实物容器取放物品，有 **2%** 概率掉一撮。主手持绒毛，副手拿样品，右键箱子或当前版本支持的已放置精妙背包固定这个物品，潜行右键改为固定样品所属的创造模式分类。设置新分类消耗一撮绒毛，清空容器后仍保留。副手空着时，右键查看当前分类，潜行右键清除。 / Each successful weasel transfer at a physical container has a **2%** chance to drop one fur. Hold fur in your main hand and a sample in your offhand. Use it on a chest or a supported placed Sophisticated Backpack to pin the item, or sneak-use to pin the sample's creative tab. Setting a new label consumes one fur and survives emptying the container. Use with an empty offhand to inspect the label, or sneak-use to erase it.
+**雪藏鼬绒毛。** 雪藏鼬每次成功从实物容器取放物品，有 **2%** 概率掉一撮。主手持绒毛，副手拿样品。对箱子或当前版本支持的已放置精妙背包使用可固定这个物品，潜行使用可固定样品所属的创造模式标签页。设置新分类消耗一撮绒毛，清空容器后仍保留。副手留空时，使用绒毛会显示固定分类、首件物品推断的自动分类，或空容器的状态。潜行使用可清除固定分类。物品提示会显示当前绑定的使用键和潜行键。 / Each successful weasel transfer at a physical container has a **2%** chance to drop one fur. Hold fur in your main hand and a sample in your offhand. Use it on a chest or a supported placed Sophisticated Backpack to pin the item, or sneak-use to pin the sample's creative tab. Setting a new label consumes one fur and survives emptying the container. With an empty offhand, using the fur shows the pinned category, the automatic category inferred from the first item, or the empty-container state. Sneak-use clears the pinned category. The tooltip displays the current Use and Sneak bindings.
+
+**驿站取件。** 用绒毛先右键自己驯服的成年雪藏鼬，再右键同维度的自有秃鹫驿站，绑定消耗一撮绒毛。雪藏鼬空闲时走到驿站取已送达的邮袋，或拾取驿站附近的秃鹫长羽。回到工作区后，邮袋内容每批最多九格，按平常规则分类。空邮袋可潜行右键雪藏鼬取回。服务端配置 `snowcacheWeasel.postRange` 默认允许驿站距离工作点水平 **256 格**，设为 0 停用取件。 / **Post pickups.** Use fur on your tamed adult weasel, then on your Vulture Post in the same dimension. A new link consumes one fur. An idle weasel walks to the post to collect delivered mail or pick up nearby Flight Feathers. It returns to its work area and sorts a mailbag's contents in batches of up to nine stacks. Sneak-use the weasel to reclaim the empty bag. The server setting `snowcacheWeasel.postRange` defaults to **256 blocks** horizontally from the work point. Set it to 0 to disable pickups.
+
+雪藏鼬从容器取出分类物品或配方材料时，如果站在比容器底部高至少一格的位置，就会探身向下翻找。 / When a weasel retrieves sorting items or recipe ingredients from a container whose base is at least one block below its feet, it leans down to rummage.
 
 ### 配方图 / Recipe Blueprint
 
@@ -340,9 +350,9 @@ Fabric 26.3 同时安装精妙背包移植版和 JEI 时，背包前置要求 JE
 <a id="xaero-entity-icons"></a>
 ## Xaero 生物头像 / Xaero entity icons
 
-安装 Xaero 的小地图后，十种生物在实体雷达中都显示专用头像。收藏者的六种外观共用一张头像。在「实体雷达设置」中可将「图标」设为「总是显示」。同时安装 Xaero 的世界地图时，可在大地图里开启小地图的实体雷达叠层。
+安装 Xaero 的小地图后，十一种生物在实体雷达中都显示专用头像。收藏者的六种外观共用一张头像。在「实体雷达设置」中可将「图标」设为「总是显示」。同时安装 Xaero 的世界地图时，可在大地图里开启小地图的实体雷达叠层。
 
-With Xaero’s Minimap installed, all ten creatures have face icons in its Entity Radar. The six Collector coats share one icon. Set Icons to Always in the radar settings. With Xaero’s World Map also installed, you can enable the minimap radar overlay on the full map.
+With Xaero’s Minimap installed, all eleven creatures have face icons in its Entity Radar. The six Collector coats share one icon. Set Icons to Always in the radar settings. With Xaero’s World Map also installed, you can enable the minimap radar overlay on the full map.
 
 <a id="recipes"></a>
 ## 合成与获取 / Crafting and acquisition
@@ -363,7 +373,7 @@ With Xaero’s Minimap installed, all ten creatures have face icons in its Entit
 
 库娃成年体采用 1.5× 模型体型，基础生命 40、攻击 8。野生库娃可供采样。孵化器产出的库娃属于启动任务的玩家，主人主手空手时潜行右键可切换跟随和原地待命，快捷栏上方会显示切换后的模式。 / Adult Kavats use a 1.5× species scale, have 40 health and deal 8 base damage. Wild Kavats supply genetic samples. Incubated Kavats belong to the player who starts the job. Sneak-right-click with an empty main hand to switch between following and staying. The new mode appears above the hotbar.
 
-受伤的库娃吃一份生肉恢复 **8 点生命**，熟肉恢复 **16 点生命**。牛、鸡、羊、猪、兔和沙漠鳐鱼的肉均可使用。库娃在原地待命时持续获得 **生命恢复 I**。 / Feed an injured Kavat raw meat to restore **8 health** or cooked meat to restore **16 health**. It accepts beef, chicken, mutton, pork, rabbit, and Desert Skate meat. A Kavat on stay duty gains **Regeneration I** while resting.
+右键给受伤的库娃喂食可恢复生命，恢复量为 **饱食度 + 饱和度 ÷ 2**。原版和模组食物均按自身食物属性计算，满血时不会消耗食物。库娃在原地待命时持续获得 **生命恢复 I**。 / Feed an injured Kavat any vanilla or modded food to heal it by **hunger restored + half the saturation restored**. A Kavat at full health leaves the food untouched. A Kavat on stay duty gains **Regeneration I** while resting.
 
 | 野生体色 / Wild coat | 来源 / Habitat | 复活材料 / Revival item |
 | --- | --- | --- |
@@ -392,7 +402,7 @@ Xaero 小地图按品种显示笑面型、镜像型或噬血型的头像。噬�
 
 库娃使用陆生动物池，每组尝试 1–4 只。基础权重为 10，下界取基础值的两倍。白天、全黑和和平难度都允许生成。末地主岛自然补刷时，与其他野生库娃至少相距 64 格。`spawns.kavat.mainIslandSpacing` 可调整间距，0 表示关闭。 / Kavats use the creature pool in groups of 1–4, with base weight 10 and double that weight in the Nether. Daylight, darkness and Peaceful difficulty all allow spawning. On the central End island, new natural spawns require 64 blocks of separation from other wild Kavats. Set `spawns.kavat.mainIslandSpacing` to 0 to disable spacing.
 
-平原、热带草原和雪原的权重取基础值的 0.5 倍，沙漠和末地取 0.3 倍，樱花树林取 0.2 倍。 / Plains, savanna, and snowy plains use 0.5 times the base weight, desert and the End use 0.3, and cherry groves use 0.2.
+主世界常规群系的权重取基础值的 0.5 倍，沙漠和末地为 0.3 倍，樱花树林为 0.2 倍，蘑菇岛为 0.1 倍。 / Regular Overworld biomes use 0.5 times the base weight. Deserts and the End use 0.3, cherry groves use 0.2, and mushroom fields use 0.1.
 
 **采样和孵化 / Sampling and incubation**
 
@@ -427,6 +437,30 @@ A Collector has 20 health and spawns alone by default. Prairie, desert, cave, sn
 - Requests and rewards use independent item tags. The default 1.21.1 pools contain 1,211 requests and 1,212 rewards, each including 15 items from this mod. Budding amethyst is exclusive to the reward pool. Other versions draw from their local registries. Optional modded items participate when registered. Pool changes apply to newly rolled offers. On NeoForge 1.21.1, run `/ym_collector_catalog` in the client and import `collector-catalog.json` from the game directory into the [Collector pool editor](scripts/collector-pools.html) to browse a modpack’s creative tabs.
 
 Windows 下双击 [open-collector-editor.cmd](scripts/open-collector-editor.cmd) 可通过 Python 3 直接打开当前项目的交易池。每次写入都会回读并显示文件名及物品数。 / On Windows, launch [open-collector-editor.cmd](scripts/open-collector-editor.cmd) with Python 3 installed to edit the current checkout. Each save reads the files back and displays their item counts.
+
+<a id="slumber-snail"></a>
+## 眠菌螺 / Slumber Snail
+
+眠菌螺有 **12 点生命值**。它会优先对 **8 格内**视线可及的着火生物喷孢。两类目标共用 **12 秒**的喷孢冷却。喷射后它会后退，退路受阻时会缩壳。
+
+A Slumber Snail has **12 health**. It prioritizes visible burning creatures within **8 blocks**. Both targets share a **12-second** cooldown. It retreats after spraying and retracts into its shell if its retreat path is blocked.
+
+- **图鉴。** 在支持帕秋莉联动的版本，用望远镜瞄准眠菌螺可记录它唯一的形态。/ **Field guide.** On platforms with Patchouli integration, aim a spyglass at a Slumber Snail to record its single form.
+
+- **方块灭火。** 眠菌螺会寻找 **32 格内**的普通火和灵魂火，沿可行走的路线接近，直到离火焰的水平距离约 **8 格**才开始蓄势。视线畅通时可以向高处或低处喷孢，允许最多 **12 格**的高差。孢子云生成时会扑灭范围内无遮挡的火焰，灭火范围的水平半径为 **4 格**、竖直半径为 **3 格**。点燃的营火与蜡烛仍可用于照明。允许生物破坏时，眠菌螺才会以火焰方块为目标并扑灭方块上的火。对着火生物的反应独立于这项设置。
+- **Putting out fire.** The snail searches within **32 blocks** and walks to a clear firing position within roughly **8 horizontal blocks** of a flame. It can aim up or down across a height difference of up to **12 blocks**. A new spore cloud extinguishes unobstructed ordinary and soul fire within an ellipsoid with a **4-block horizontal radius** and a **3-block vertical radius**. Lit campfires and candles stay lit. Targeting and extinguishing fire blocks require mob griefing. The snail reacts to burning creatures independently of that setting.
+
+喷孢音效 / Spore spray sound · [Puff of Smoke by qubodup](https://freesound.org/s/714257/) (CC0)
+
+- **孢子云与装瓶。** 云团是水平半径 2.5 格、竖直半径 1.4 格的椭球。每过一秒或用玻璃瓶装取一次，剩余档位减一，范围缩小。八档耗尽后消散，单团理论上最多装八瓶。同一团云对每个目标只生效一次。命中时会扑灭目标身上的火，并对玩家和普通生物施加基础 30 秒昏睡。旁观者、末影龙、凋零及 `yagens_mobs:slumber_immune` 标签中的实体免疫昏睡。
+- **Spore clouds and bottling.** A fresh cloud is an ellipsoid with a horizontal radius of 2.5 blocks and a vertical radius of 1.4 blocks. Each elapsed second or filled glass bottle spends one of its eight stages and shrinks it. One cloud can yield up to eight bottles and affect each target once. Contact extinguishes burning targets and applies a base 30 seconds of Slumber to players and ordinary mobs. Spectators, Ender Dragons, Withers, and entities tagged `yagens_mobs:slumber_immune` are immune to Slumber.
+- **酿造与抗性。** 用昏睡孢子瓶和粗制药水酿成 30 秒昏睡药水，红石延长到 60 秒。用火药制成喷溅型，再加入龙息制成滞留型。三种瓶型的普通版和延长版都在模组创造标签页。昏睡会中断玩家当前的疾跑，并在效果持续期间禁止疾跑。玩家仍可行走、跳跃和交互。昏睡会暂停怪物和动物的主动行动。受到近战、弹射物或爆炸伤害时立即醒来，即使伤害被伤害吸收效果抵消。每次成功施加昏睡留下一层独立计时 10 分钟的抗性，下一次的持续时间按当前抗性层数逐层减半。抗性随个体存档，死亡时清除。
+- **Brewing and resistance.** Brew an Awkward Potion with a Bottle of Slumber Spores for a 30-second Potion of Slumber. Redstone extends it to 60 seconds. Use gunpowder to make a splash potion, then dragon’s breath to make a lingering potion. The creative tab includes both durations for all three forms. Slumber ends the player's current sprint and prevents sprinting until it wears off. Players can still walk, jump, and interact. Slumber pauses a mob's active behavior. Melee, projectile, or explosion damage wakes the target immediately, even if absorption takes the entire hit. Each successful application adds a resistance mark that lasts 10 minutes and halves the next duration per active mark. Marks are stored with the affected entity and disappear on death.
+
+- **眠菌螺壳。** 眠菌螺死亡时固定掉落一枚壳。按住使用键向准心方向喷射，每次最多喷 4 秒。射程由 8 格逐渐增加到 16 格，停止后冷却为本次喷射时长的两倍。活壳和失活壳各自计时。活壳能扑灭火焰，并根据每个目标实际被喷中的时间累计昏睡。基础时长为命中时长的 10 倍，最高 40 秒，按该目标首次被喷中时已有的抗性缩短。每轮喷射对同一目标最多留下 1 层抗性。壳喷出的孢子无法用瓶收集。
+- **烹饪与重新激活。** 用熔炉、烟熏炉或营火烤一遍得到失活的眠菌螺壳，它仍可喷射气雾灭火。失活壳和三个昏睡孢子瓶可无序合成一枚活壳。失活壳再烤一遍得到熟眠菌螺壳，可食用，恢复 8 饱食度和 8 饱和度。Thirst Was Taken 2、Homeostatic 和 Tough As Nails 可通过数据包读取 4 水分和 4 水分饱和度。
+- **Slumber Snail Shells.** A snail always drops one shell on death. Hold Use to spray in the direction you aim for up to four seconds. Range grows from eight to sixteen blocks over the burst. The cooldown lasts twice the time spent spraying. Each usable shell type has its own cooldown. Live shells put out fire and build up Slumber on each target. The base duration is ten times the time that target spends in the spray, up to 40 seconds. Existing resistance at first contact shortens the duration, and a burst adds at most one resistance mark per target. Shell spores cannot be bottled.
+- **Cooking and reactivation.** Cook the shell in a furnace, smoker, or campfire to deactivate it. An inactive shell still sprays a fire-suppressing mist. Shapelessly craft it with three Bottles of Slumber Spores to reactivate it. Cook it a second time for a food that restores 8 hunger and 8 saturation. Data for Thirst Was Taken 2, Homeostatic, and Tough As Nails provides 4 thirst and 4 water saturation.
 
 ## 维护索引 / Maintenance index
 

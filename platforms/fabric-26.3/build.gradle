@@ -55,6 +55,7 @@ tasks.named('processResources') {
         include 'data/yagens_mobs/tags/worldgen/biome/kavat_habitat.json', 'data/yagens_mobs/loot_table/blocks/kavat_incubator.json'
         include 'data/yagens_mobs/tags/item/kavat_raw_meat.json', 'data/yagens_mobs/tags/item/kavat_cooked_meat.json'
         include 'data/minecraft/tags/block/mineable/pickaxe.json'
+        include 'data/yagens_mobs/tags/entity_type/slumber_immune.json', 'data/yagens_mobs/loot_table/entities/slumber_snail.json'
         exclude 'assets/yagens_mobs/models/item/*_spawn_egg.json'
         includeEmptyDirs = false
         eachFile { asset ->
@@ -66,7 +67,7 @@ tasks.named('processResources') {
 
 tasks.named('processResources') {
     from('../fabric-1.21.11/src/main/resources') {
-        include 'assets/**'
+        include 'assets/**', 'data/yagens_mobs/recipe/*slumber_snail_shell*.json'
     }
 }
 
@@ -99,6 +100,16 @@ def stagedWeasel = tasks.register('stageModernWeaselSources', Sync) {
 }
 sourceSets.main.java.srcDir(stagedWeasel)
 idea.module.generatedSourceDirs += layout.buildDirectory.dir('generated/sources/modern-weasel').get().asFile
+
+def stagedSnail = tasks.register('stageModernSlumberSnailSources', Sync) {
+    from('../fabric-1.21.11/src/main/java') {
+        include 'yagen/waitmydawn/yagens_mobs/entity/slumbersnail/**/*.java'
+        exclude '**/SlumberSnail.java', '**/SlumberSnails.java', '**/SlumberSnailRenderer.java'
+    }
+    into layout.buildDirectory.dir('generated/sources/modern-slumber-snail')
+}
+sourceSets.main.java.srcDir(stagedSnail)
+idea.module.generatedSourceDirs += layout.buildDirectory.dir('generated/sources/modern-slumber-snail').get().asFile
 
 
 repositories {

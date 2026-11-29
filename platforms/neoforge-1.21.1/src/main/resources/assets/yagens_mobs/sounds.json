@@ -13,5 +13,9 @@
         "volume": 0.67
       }
     ]
+  },
+  "slumber_snail.spore_spray": {
+    "subtitle": "subtitles.yagens_mobs.slumber_snail.spore_spray",
+    "sounds": ["yagens_mobs:entity/slumber_snail/spore_spray"]
   }
 }

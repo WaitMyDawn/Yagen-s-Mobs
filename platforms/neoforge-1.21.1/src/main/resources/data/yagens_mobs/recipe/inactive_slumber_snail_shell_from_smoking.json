@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "yagens_mobs:slumber_snail_shell"
+  },
+  "result": {
+    "id": "yagens_mobs:inactive_slumber_snail_shell"
+  },
+  "experience": 0.0,
+  "cookingtime": 100
+}

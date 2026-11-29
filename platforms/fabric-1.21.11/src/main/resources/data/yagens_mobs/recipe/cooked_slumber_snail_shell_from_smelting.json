@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": "yagens_mobs:inactive_slumber_snail_shell",
+  "result": {
+    "id": "yagens_mobs:cooked_slumber_snail_shell"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

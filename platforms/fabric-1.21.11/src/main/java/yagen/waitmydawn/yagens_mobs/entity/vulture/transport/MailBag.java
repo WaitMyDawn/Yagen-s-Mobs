@@ -262,7 +262,7 @@ public final class MailBag extends Item {
         return true;
     }
 
-    static boolean drop(ServerLevel level, Vec3 at, ItemStack stack) {
+    public static boolean drop(ServerLevel level, Vec3 at, ItemStack stack) {
         var item = new ItemEntity(level, at.x, at.y, at.z, stack.copy());
         item.setDefaultPickUpDelay();
         item.setUnlimitedLifetime();

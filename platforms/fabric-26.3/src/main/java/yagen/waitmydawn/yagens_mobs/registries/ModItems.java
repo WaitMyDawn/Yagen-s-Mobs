@@ -1,5 +1,6 @@
 package yagen.waitmydawn.yagens_mobs.registries;
 
+import yagen.waitmydawn.yagens_mobs.entity.slumbersnail.SlumberSnails;
 import java.util.Map;
 import java.util.EnumMap;
 import net.minecraft.world.level.block.DispenserBlock;
@@ -95,6 +96,8 @@ public final class ModItems {
             properties -> new SpawnEggItem(properties.spawnEgg(ModEntities.COLLECTOR.get())));
     public static final Supplier<SpawnEggItem> KAVAT_EGG = item("kavat_spawn_egg",
             properties -> new SpawnEggItem(properties.spawnEgg(ModEntities.KAVAT.get())));
+    public static final Supplier<SpawnEggItem> SLUMBER_SNAIL_SPAWN_EGG = item("slumber_snail_spawn_egg",
+            properties -> new SpawnEggItem(properties.spawnEgg(SlumberSnails.TYPE)));
     private ModItems() {
     }
 
@@ -119,10 +122,13 @@ public final class ModItems {
                 FabricCreativeModeTab.builder()
                         .title(Component.translatable("itemGroup.yagens_mobs"))
                         .icon(() -> COOKED_DESERT_SKATE.get().getDefaultInstance())
-                        .displayItems((parameters, output) -> ENTRIES.stream()
+                        .displayItems((parameters, output) -> {
+                            SlumberSnails.addCreativeItems(output);
+                            ENTRIES.stream()
                                 .filter(item -> item != AIR_BLADDER.get())
                                 .sorted(Comparator.comparing(item -> item instanceof SpawnEggItem))
-                                .forEach(output::accept))
+                                .forEach(output::accept);
+                        })
                         .build());
     }
 }

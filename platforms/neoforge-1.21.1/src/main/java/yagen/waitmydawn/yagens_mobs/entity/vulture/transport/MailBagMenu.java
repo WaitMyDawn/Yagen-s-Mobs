@@ -27,7 +27,7 @@ import yagen.waitmydawn.yagens_mobs.registries.ModItems;
 
 public final class MailBagMenu extends AbstractContainerMenu {
     public static final int SEND = 0;
-    private static final int SIZE = 27;
+    public static final int SIZE = 27;
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, ModIdentity.ID);
     public static final DeferredHolder<MenuType<?>, MenuType<MailBagMenu>> TYPE = MENUS.register("mail_bag",
             () -> IMenuTypeExtension.create((id, inventory, data) -> new MailBagMenu(id, inventory, null, null)));

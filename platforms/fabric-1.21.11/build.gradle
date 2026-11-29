@@ -54,6 +54,7 @@ tasks.named('processResources') {
         include 'data/yagens_mobs/tags/worldgen/biome/kavat_habitat.json', 'data/yagens_mobs/loot_table/blocks/kavat_incubator.json'
         include 'data/yagens_mobs/tags/item/kavat_raw_meat.json', 'data/yagens_mobs/tags/item/kavat_cooked_meat.json'
         include 'data/minecraft/tags/block/mineable/pickaxe.json'
+        include 'data/yagens_mobs/tags/entity_type/slumber_immune.json', 'data/yagens_mobs/loot_table/entities/slumber_snail.json'
         exclude 'assets/yagens_mobs/models/item/*_spawn_egg.json'
         includeEmptyDirs = false
         eachFile { asset ->

@@ -8,3 +8,4 @@ salvage_ray
 snowcache_weasel
 kavat
 collector
+slumber_snail

@@ -50,6 +50,7 @@ public final class SnowcacheWeasels {
     }
 
     public static void register() {
+        WeaselPostRun.registerTickets();
         blueprint = blueprintsEnabled()
                 ? ModItems.item("recipe_blueprint", RecipeBlueprint::new).get()
                 : Registry.register(BuiltInRegistries.ITEM, id("recipe_blueprint"), new RecipeBlueprint(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id("recipe_blueprint")))));

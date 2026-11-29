@@ -58,7 +58,7 @@ def stageReferenceSources = tasks.register('stageReferenceSources', Sync) {
     // Fabric's field guide uses the static gallery and its list-based discovery packet.
     from(new File(reference, 'java')) {
         exclude '**/yagens_mobs/guide/**', '**/entity/collector/client/CollectorCatalog.java'
-        exclude '**/mixin/BladderWaterContact.java', '**/bubblesalamander/client/BladderClient.java',
+        exclude '**/mixin/BladderWaterContact.java', '**/mixin/LegacySpawnConfig.java', '**/bubblesalamander/client/BladderClient.java',
                 '**/bubblesalamander/client/ConnectedBladderModel.java'
     }
     exclude replacedSources

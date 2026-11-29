@@ -78,13 +78,14 @@ final class WeaselWork {
     }
 
     boolean active() {
-        return action != null;
+        return action != null || mob.postRun().active();
     }
 
     void cancel(ServerLevel level) {
         if (action != null && interaction > 0 && action.op() != Operation.CRAFT) {
             lid(level, action.pos(), false);
         }
+        mob.postRun().stop(level);
         reset();
     }
 
@@ -93,10 +94,12 @@ final class WeaselWork {
             advance(level, owner);
             return;
         }
+        if (mob.postRun().tick(level, owner)) return;
         long now = level.getGameTime();
         if (now < nextPlan || now % 5 != mob.getId() % 5) {
             return;
         }
+        mob.postRun().openBatch();
         WeaselTabs.prepare(level);
         BlockPos center = mob.workCenter();
         boolean rediscover = now >= nextDiscovery;
@@ -107,6 +110,7 @@ final class WeaselWork {
         }
         long revision = WeaselChestRevisions.since(level, center, WeaselChests.RANGE);
         if (!rediscover && mob.recipeJob() == null && mob.cargo().isEmpty() && revision == lastRevision) {
+            mob.postRun().poll(level, owner);
             nextPlan = now + IDLE_INTERVAL;
             return;
         }
@@ -117,6 +121,7 @@ final class WeaselWork {
         lastRevision = revision;
         Action next = choose(sites, level, owner, now);
         if (next == null) {
+            mob.postRun().poll(level, owner);
             nextPlan = Math.max(nextPlan, now + IDLE_INTERVAL);
             return;
         }
@@ -438,7 +443,9 @@ final class WeaselWork {
             }
             mob.setWorkPose(switch (task.op()) {
                 case CRAFT -> SnowcacheWeasel.Pose.CRAFT;
-                case SORT_PICK, MATERIALS -> SnowcacheWeasel.Pose.SEARCH;
+                // The downward reach is authored for a grounded approach at least one block above the container base.
+                case SORT_PICK, MATERIALS -> mob.onGround() && mob.getY() >= task.pos().getY() + 1
+                        ? SnowcacheWeasel.Pose.SEARCH_DOWN : SnowcacheWeasel.Pose.SEARCH;
                 default -> SnowcacheWeasel.Pose.STORE;
             });
             interaction = 1;

@@ -27,6 +27,7 @@ import yagen.waitmydawn.yagens_mobs.loot.AttackerEnchantmentLevel;
 import yagen.waitmydawn.yagens_mobs.registries.ModEntities;
 import yagen.waitmydawn.yagens_mobs.registries.ModBlocks;
 import yagen.waitmydawn.yagens_mobs.registries.ModItems;
+import yagen.waitmydawn.yagens_mobs.entity.slumbersnail.SlumberSnails;
 import yagen.waitmydawn.yagens_mobs.registries.ModSounds;
 import yagen.waitmydawn.yagens_mobs.entity.rockhanger.silk.LauncherMenu;
 import yagen.waitmydawn.yagens_mobs.entity.rockhanger.silk.RockSilkPackets;
@@ -51,6 +52,7 @@ public final class YagensMobs implements ModInitializer {
         SnowcacheFur.install();
         ServerTickEvents.END_LEVEL_TICK.register(level -> level.players().forEach(MoltVoidProtection::tick));
         LumenButterflies.register();
+        SlumberSnails.register();
         yagen.waitmydawn.yagens_mobs.entity.kavat.KavatMemories.register();
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.clientboundPlay().register(
                 yagen.waitmydawn.yagens_mobs.entity.kavat.KavatRescue.TYPE, yagen.waitmydawn.yagens_mobs.entity.kavat.KavatRescue.CODEC);

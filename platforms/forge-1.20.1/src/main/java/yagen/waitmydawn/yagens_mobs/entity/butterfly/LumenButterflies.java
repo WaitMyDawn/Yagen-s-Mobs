@@ -2,7 +2,6 @@ package yagen.waitmydawn.yagens_mobs.entity.butterfly;
 
 import com.mojang.serialization.Codec;
 import net.minecraft.core.particles.ParticleType;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -17,7 +16,6 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
@@ -69,12 +67,6 @@ public final class LumenButterflies {
         });
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, (LivingDamageEvent event) ->
                 event.setAmount(LumenSwarm.shield(event.getEntity(), event.getSource(), event.getAmount())));
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, (LivingExperienceDropEvent event) -> {
-            if (event.getEntity().level() instanceof ServerLevel level) {
-                event.setDroppedExperience(LumenSwarm.routeExperience(level, event.getEntity(),
-                        event.getAttackingPlayer(), event.getDroppedExperience()));
-            }
-        });
     }
 
     static void clearTotemEffects(LivingEntity entity) {

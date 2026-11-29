@@ -4,6 +4,7 @@
     "#minecraft:is_end",
     "#yagens_mobs:kavat_reduced_habitat",
     "minecraft:desert",
-    "minecraft:cherry_grove"
+    "minecraft:cherry_grove",
+    "minecraft:mushroom_fields"
   ]
 }

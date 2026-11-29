@@ -66,7 +66,7 @@ final class SpecimenPortrait {
                 if (!v[2].equals("green"))
                     texture += "/" + (v[2].equals("mixed") ? "mixed_0" : v[2]);
             }
-            case "rock_hanger" -> {
+            case "rock_hanger", "slumber_snail" -> {
             }
             default -> throw new IOException("Missing portrait model for " + species);
         }

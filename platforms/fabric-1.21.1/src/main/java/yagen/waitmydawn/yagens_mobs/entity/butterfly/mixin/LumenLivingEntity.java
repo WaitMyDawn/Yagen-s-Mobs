@@ -1,8 +1,10 @@
 package yagen.waitmydawn.yagens_mobs.entity.butterfly.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
@@ -15,9 +17,21 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import yagen.waitmydawn.yagens_mobs.entity.butterfly.LumenSwarm;
+import yagen.waitmydawn.yagens_mobs.entity.kavat.Kavat;
 
 @Mixin(LivingEntity.class)
 abstract class LumenLivingEntity {
+    @ModifyExpressionValue(method = "dropExperience", at = @At(value = "FIELD",
+            target = "Lnet/minecraft/world/entity/LivingEntity;lastHurtByPlayerTime:I"))
+    private int lumen$creditTamedKavat(int creditTicks, Entity attacker) {
+        // Vanilla has pet XP credit for wolves. Apply the same eligibility to a tamed Kavat before routing the award.
+        if (creditTicks <= 0 && attacker instanceof Kavat kavat && kavat.isTame() && !kavat.decoy()
+                && kavat.getOwner() instanceof ServerPlayer owner && owner.level() == kavat.level()) {
+            return 1;
+        }
+        return creditTicks;
+    }
+
     @WrapOperation(method = "dropExperience", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/ExperienceOrb;award(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/phys/Vec3;I)V"))
     private void lumen$routeXp(ServerLevel level, Vec3 position, int xp, Operation<Void> award, Entity attacker) {

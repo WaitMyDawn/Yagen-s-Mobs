@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
@@ -17,34 +18,10 @@ import org.jetbrains.annotations.Nullable;
 final class SalvageFlight {
     private static final double MAX_INTERCEPT_SPEED = 8;
     private static final int LEAD_TICKS = 32;
-    private static final int[] HEADINGS = {35, -35, 75, -75, 120, -120, 180};
 
     private SalvageFlight() {}
 
-    static Vec3 steer(SalvageRay ray, Vec3 target, double speed, boolean carryingPlayer) {
-        Vec3 delta = target.subtract(ray.position());
-        Vec3 direct = delta.normalize();
-        double lookAhead = Math.min(delta.length(), Math.max(2.5, speed));
-        double step = Math.min(delta.length(), speed);
-        if (clear(ray, direct.scale(lookAhead), carryingPlayer)) {
-            return direct.scale(step);
-        }
-        for (double rise : new double[]{.9, -.7, 1.8}) {
-            Vec3 candidate = direct.add(0, rise, 0).normalize();
-            if (clear(ray, candidate.scale(lookAhead), carryingPlayer)) {
-                return candidate.scale(step * .8);
-            }
-        }
-        for (int degrees : HEADINGS) {
-            Vec3 candidate = direct.yRot((float) Math.toRadians(degrees));
-            if (clear(ray, candidate.scale(lookAhead), carryingPlayer)) {
-                return candidate.scale(step * .7);
-            }
-        }
-        return Vec3.ZERO;
-    }
-
-    static Vec3 intercept(SalvageRay ray, Entity target, Vec3 point, Vec3 motion, double cruise) {
+    static Vec3 intercept(SalvageRay ray, SalvageNavigation navigation, Entity target, Vec3 point, Vec3 motion, double cruise) {
         double gravity = target.isNoGravity() ? 0 : target.getGravity();
         double bottom = ray.level().getMinY() - 62;
         double surface = ray.level() instanceof ServerLevel level ? surfaceBelow(level, target.position(), 192) : bottom;
@@ -67,7 +44,7 @@ final class SalvageFlight {
                 break;
             }
         }
-        return steer(ray, aim, speed, false);
+        return navigation.steer(ray, aim, speed, false, null);
     }
 
     static boolean sweptContact(Vec3 rayBefore, Vec3 rayNow, Vec3 targetBefore, Vec3 targetNow, double reach) {
@@ -105,16 +82,42 @@ final class SalvageFlight {
         return clear(ray, hull(ray, carryingPlayer), offset);
     }
 
-    private static AABB hull(SalvageRay ray, boolean carryingPlayer) {
-        AABB box = ray.getBoundingBox().deflate(.03);
+    static AABB hull(SalvageRay ray, boolean carryingPlayer) {
+        AABB box = ray.getBoundingBox();
         return carryingPlayer ? box.expandTowards(0, -SalvageRay.RIDER_DROP, 0) : box;
     }
 
-    private static boolean clear(SalvageRay ray, AABB hull, Vec3 offset) {
+    static boolean clear(SalvageRay ray, AABB hull, Vec3 offset) {
         AABB swept = hull.expandTowards(offset);
         // The loaded column can still be traversed below build height until the void kills the entity.
-        return ray.level().hasChunksAt(Mth.floor(swept.minX), Mth.floor(swept.minZ), Mth.floor(swept.maxX), Mth.floor(swept.maxZ))
-                && ray.level().getWorldBorder().isWithinBounds(swept) && ray.level().noCollision(ray, swept);
+        if (!ray.level().hasChunksAt(Mth.floor(swept.minX), Mth.floor(swept.minZ), Mth.floor(swept.maxX), Mth.floor(swept.maxZ))
+                || !ray.level().getWorldBorder().isWithinBounds(swept)) {
+            return false;
+        }
+        Vec3 center = hull.getCenter();
+        Vec3 end = center.add(offset);
+        for (var shape : ray.level().getBlockCollisions(ray, swept)) {
+            for (AABB obstacle : shape.toAabbs()) {
+                // Expanding the obstacle lets the center sweep account for the full hull without blocking empty corners.
+                AABB expanded = obstacle.inflate(hull.getXsize() * .5, hull.getYsize() * .5, hull.getZsize() * .5).deflate(1.e-7);
+                if (expanded.contains(center) ? !movingOut(expanded, center, offset)
+                        : expanded.contains(end) || expanded.clip(center, end).isPresent()) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static boolean movingOut(AABB box, Vec3 center, Vec3 offset) {
+        // A block placed against the ray can overlap its hull. Permit motion toward the nearest exit face.
+        double x = Math.min(center.x - box.minX, box.maxX - center.x);
+        double y = Math.min(center.y - box.minY, box.maxY - center.y);
+        double z = Math.min(center.z - box.minZ, box.maxZ - center.z);
+        double depth = Math.min(x, Math.min(y, z));
+        return (offset.x < 0 ? center.x - box.minX : box.maxX - center.x) <= depth && offset.x != 0
+                || (offset.y < 0 ? center.y - box.minY : box.maxY - center.y) <= depth && offset.y != 0
+                || (offset.z < 0 ? center.z - box.minZ : box.maxZ - center.z) <= depth && offset.z != 0;
     }
 
     static boolean overVoid(ServerLevel level, Vec3 point) {
@@ -155,7 +158,17 @@ final class SalvageFlight {
     }
 
     static boolean lineOfSight(SalvageRay ray, Vec3 target) {
-        return ray.level().clip(new ClipContext(ray.getEyePosition(), target,
+        return lineOfSight(ray, ray.getEyePosition(), target);
+    }
+
+    static boolean canPickUpAt(SalvageRay ray, ItemEntity item, Vec3 point) {
+        Vec3 offset = point.subtract(ray.position());
+        return ray.getBoundingBox().move(offset).inflate(.65).intersects(item.getBoundingBox())
+                && lineOfSight(ray, ray.getEyePosition().add(offset), item.position());
+    }
+
+    private static boolean lineOfSight(SalvageRay ray, Vec3 from, Vec3 target) {
+        return ray.level().clip(new ClipContext(from, target,
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ray)).getType() == HitResult.Type.MISS;
     }
 }

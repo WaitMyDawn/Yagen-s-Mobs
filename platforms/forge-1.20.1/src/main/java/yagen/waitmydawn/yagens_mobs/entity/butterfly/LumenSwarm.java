@@ -21,6 +21,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.portal.PortalInfo;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.ITeleporter;
+import yagen.waitmydawn.yagens_mobs.entity.kavat.Kavat;
 
 public final class LumenSwarm {
     private static final double RANGE_SQUARED = 32 * 32;
@@ -48,7 +49,9 @@ public final class LumenSwarm {
     }
 
     public static int routeExperience(ServerLevel level, LivingEntity defeated, Entity attacker, int xp) {
-        if (xp <= 0 || !(attacker instanceof ServerPlayer owner) || owner.level() != level) {
+        if (xp <= 0) return xp;
+        ServerPlayer owner = experienceOwner(attacker);
+        if (owner == null || owner.serverLevel() != level) {
             return xp;
         }
         List<LumenButterfly> swarm = followers(owner);
@@ -65,6 +68,16 @@ public final class LumenSwarm {
         rewardOnAbsorb(owner, swarm, LumenColor.SILVER, MobEffects.MOVEMENT_SPEED);
         rewardOnAbsorb(owner, swarm, LumenColor.RED, MobEffects.DAMAGE_BOOST);
         return 0;
+    }
+
+    private static ServerPlayer experienceOwner(Entity attacker) {
+        if (attacker instanceof ServerPlayer player) return player;
+        if (attacker instanceof Kavat cat && cat.isTame() && !cat.decoy() && !cat.isOrderedToSit()
+                && !cat.isLeashed() && !cat.isPassenger() && cat.getOwner() instanceof ServerPlayer owner
+                && owner.isAlive() && !owner.isSpectator()) {
+            return owner;
+        }
+        return null;
     }
 
     private static int count(List<LumenButterfly> swarm, LumenColor color) {

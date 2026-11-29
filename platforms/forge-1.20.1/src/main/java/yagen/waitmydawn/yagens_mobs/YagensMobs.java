@@ -20,6 +20,7 @@ import yagen.waitmydawn.yagens_mobs.network.LegacyNetwork;
 import yagen.waitmydawn.yagens_mobs.registries.ModBlocks;
 import yagen.waitmydawn.yagens_mobs.registries.ModEntities;
 import yagen.waitmydawn.yagens_mobs.registries.ModItems;
+import yagen.waitmydawn.yagens_mobs.entity.slumbersnail.SlumberSnails;
 import yagen.waitmydawn.yagens_mobs.registries.ModSounds;
 import yagen.waitmydawn.yagens_mobs.entity.rockhanger.silk.LauncherMenu;
 import yagen.waitmydawn.yagens_mobs.spawn.ConfiguredMobSpawns;
@@ -37,6 +38,7 @@ public final class YagensMobs {
         container.registerConfig(ModConfig.Type.SERVER, ServerConfigs.SPEC, ModIdentity.SERVER_CONFIG);
         ModEntities.register(modBus);
         LumenButterflies.register(modBus);
+        SlumberSnails.register(modBus);
         yagen.waitmydawn.yagens_mobs.entity.weasel.SnowcacheWeasels.register(modBus);
         yagen.waitmydawn.yagens_mobs.entity.salvage.SalvageRays.register(modBus);
         ModBlocks.register(modBus);

@@ -2,6 +2,7 @@
   "values": [
     "minecraft:plains",
     "minecraft:savanna",
-    "minecraft:snowy_plains"
+    "minecraft:snowy_plains",
+    "minecraft:dark_forest"
   ]
 }

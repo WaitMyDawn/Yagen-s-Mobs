@@ -1,13 +1,28 @@
 package yagen.waitmydawn.yagens_mobs.config;
 
+import com.electronwill.nightconfig.core.file.CommentedFileConfig;
+import com.electronwill.nightconfig.core.io.ParsingException;
+import com.electronwill.nightconfig.core.io.WritingMode;
+import com.electronwill.nightconfig.toml.TomlWriter;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraftforge.common.ForgeConfigSpec;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 import yagen.waitmydawn.yagens_mobs.core.SpawnDefaults;
+import yagen.waitmydawn.yagens_mobs.core.SpawnSettingsMigration;
+import net.minecraftforge.fml.loading.FMLConfig;
+import net.minecraftforge.fml.loading.FMLPaths;
 
 public final class ServerConfigs {
     private static final Map<ResourceLocation, Spawns> BY_ENTITY = new HashMap<>();
@@ -22,6 +37,10 @@ public final class ServerConfigs {
     public static final Spawns KAVAT = spawns(SpawnDefaults.KAVAT);
     public static final ForgeConfigSpec.IntValue KAVAT_MAIN_ISLAND_SPACING = BUILDER.defineInRange("spawns.kavat.mainIslandSpacing",64,0,128);
     public static final Spawns SNOWCACHE_WEASEL = spawns(SpawnDefaults.SNOWCACHE_WEASEL);
+    public static final Spawns SLUMBER_SNAIL = spawns(SpawnDefaults.SLUMBER_SNAIL);
+    public static final ForgeConfigSpec.IntValue WEASEL_POST_RANGE = BUILDER
+            .comment("Maximum horizontal distance between a Snowcache Weasel's work point and its linked Vulture Post. Zero disables pickup trips.")
+            .defineInRange("snowcacheWeasel.postRange", 256, 0, 1024);
     public static final ForgeConfigSpec.IntValue ROCK_HANGER_CEILING_CLEARANCE = BUILDER
             .comment("Minimum uninterrupted clearance measured from the ceiling for natural spawns, spawn eggs, and reattachment.")
             .defineInRange("spawns.rock_hanger.minimumAirBelow", SpawnDefaults.ROCK_HANGER_CEILING_CLEARANCE, 16, 256);
@@ -32,18 +51,16 @@ public final class ServerConfigs {
             .comment("Chance that a naturally spawned Condroc is a juvenile.")
             .defineInRange("spawns.condroc.juvenileChance", SpawnDefaults.CONDROC_JUVENILE_CHANCE, 0.0, 1.0);
     public static final NestSpawns SALVAGE_RAY = new NestSpawns(
-            BUILDER.comment("Generate Salvage Ray nests and their resident groups in new End chunks.")
-                    .worldRestart().define("spawns.salvage_ray.enabled", true),
-            BUILDER.comment("Probability that an eligible outer-island nest location generates a structure.")
+            BUILDER.comment("Probability that an eligible outer-island nest location generates a structure. Zero disables nest generation.")
                     .worldRestart().defineInRange("spawns.salvage_ray.nestChance", .75, 0, 1),
             BUILDER.worldRestart().defineInRange("spawns.salvage_ray.minGroupSize", 2, 1, 12),
             BUILDER.worldRestart().defineInRange("spawns.salvage_ray.maxGroupSize", 3, 1, 12));
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
-    public record NestSpawns(ForgeConfigSpec.BooleanValue enabled, ForgeConfigSpec.DoubleValue nestChance,
+    public record NestSpawns(ForgeConfigSpec.DoubleValue nestChance,
                              ForgeConfigSpec.IntValue minGroupSize, ForgeConfigSpec.IntValue maxGroupSize) {
         public boolean canSpawn() {
-            return enabled.get() && nestChance.get() > 0;
+            return nestChance.get() > 0;
         }
 
         public int maxGroupCount() {
@@ -54,6 +71,39 @@ public final class ServerConfigs {
     private ServerConfigs() {
     }
 
+    public static void migrateLegacySpawnSettings(MinecraftServer server) {
+        migrateFile(server.getWorldPath(LevelResource.ROOT).resolve("serverconfig").resolve(ModIdentity.SERVER_CONFIG));
+        migrateFile(FMLPaths.CONFIGDIR.get().resolve(ModIdentity.SERVER_CONFIG));
+        migrateFile(FMLPaths.GAMEDIR.get().resolve(FMLConfig.defaultConfigPath()).resolve(ModIdentity.SERVER_CONFIG));
+    }
+
+    private static void migrateFile(Path path) {
+        if (!Files.isRegularFile(path)) return;
+        try (var config = CommentedFileConfig.builder(path).sync().build()) {
+            config.load();
+            if (!SpawnSettingsMigration.migrate(config::get, config::set, key -> {
+                config.remove(key);
+                config.removeComment(key);
+            })) return;
+
+            Path replacement = Files.createTempFile(path.getParent(), path.getFileName().toString(), ".tmp");
+            try {
+                new TomlWriter().write(config, replacement, WritingMode.REPLACE);
+                try {
+                    Files.move(replacement, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException ignored) {
+                    Files.move(replacement, path, StandardCopyOption.REPLACE_EXISTING);
+                }
+            } finally {
+                Files.deleteIfExists(replacement);
+            }
+        } catch (ParsingException ignored) {
+            // Leave malformed configs to the loader's normal recovery.
+        } catch (IOException error) {
+            throw new UncheckedIOException("Cannot migrate spawn settings in " + path, error);
+        }
+    }
+
     public static Spawns forEntity(EntityType<?> type) {
         return BY_ENTITY.get(BuiltInRegistries.ENTITY_TYPE.getKey(type));
     }
@@ -61,8 +111,7 @@ public final class ServerConfigs {
     private static Spawns spawns(SpawnDefaults defaults) {
         BUILDER.push("spawns").push(defaults.path());
         var settings = new Spawns(
-                BUILDER.comment("Enable natural spawning.").worldRestart().define("enabled", true),
-                BUILDER.comment("Relative weight among the biome's eligible spawns. Zero disables this entry.")
+                BUILDER.comment("Base spawn weight before biome scaling. Zero disables natural spawning.")
                         .worldRestart().defineInRange("weight", defaults.weight(), 0, 1000),
                 BUILDER.comment("Minimum number of spawn attempts when a group is selected.")
                         .worldRestart().defineInRange("minGroupSize", defaults.minGroupSize(), 1, 16),
@@ -73,10 +122,10 @@ public final class ServerConfigs {
         return settings;
     }
 
-    public record Spawns(ForgeConfigSpec.BooleanValue enabled, ForgeConfigSpec.IntValue weight,
+    public record Spawns(ForgeConfigSpec.IntValue weight,
                          ForgeConfigSpec.IntValue minGroupSize, ForgeConfigSpec.IntValue maxGroupSize) {
         public boolean canSpawn() {
-            return enabled.get() && weight.get() > 0;
+            return weight.get() > 0;
         }
 
         public int maxGroupCount() {
