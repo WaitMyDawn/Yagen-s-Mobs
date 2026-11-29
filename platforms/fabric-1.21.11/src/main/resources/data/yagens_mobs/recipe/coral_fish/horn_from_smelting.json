@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": "yagens_mobs:raw_horn_coral_fish",
+  "result": {
+    "id": "yagens_mobs:cooked_horn_coral_fish"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

@@ -56,6 +56,7 @@ tasks.named('processResources') {
         include 'data/yagens_mobs/tags/item/kavat_raw_meat.json', 'data/yagens_mobs/tags/item/kavat_cooked_meat.json'
         include 'data/minecraft/tags/block/mineable/pickaxe.json'
         include 'data/yagens_mobs/tags/entity_type/slumber_immune.json', 'data/yagens_mobs/loot_table/entities/slumber_snail.json'
+        include 'data/yagens_mobs/tags/worldgen/biome/coral_fish_spawns.json'
         exclude 'assets/yagens_mobs/models/item/*_spawn_egg.json'
         includeEmptyDirs = false
         eachFile { asset ->
@@ -67,7 +68,7 @@ tasks.named('processResources') {
 
 tasks.named('processResources') {
     from('../fabric-1.21.11/src/main/resources') {
-        include 'assets/**', 'data/yagens_mobs/recipe/*slumber_snail_shell*.json'
+        include 'assets/**', 'data/yagens_mobs/recipe/*slumber_snail_shell*.json', 'data/yagens_mobs/recipe/coral_fish/**'
     }
 }
 
@@ -110,6 +111,19 @@ def stagedSnail = tasks.register('stageModernSlumberSnailSources', Sync) {
 }
 sourceSets.main.java.srcDir(stagedSnail)
 idea.module.generatedSourceDirs += layout.buildDirectory.dir('generated/sources/modern-slumber-snail').get().asFile
+
+def stagedCoralFish = tasks.register('stageModernCoralFishSources', Sync) {
+    from('../fabric-1.21.11/src/main/java') {
+        include 'yagen/waitmydawn/yagens_mobs/entity/coralfish/**/*.java'
+        exclude '**/CoralFishes.java', '**/CoralOilCoatings.java'
+        // These names changed in the 26.3 toolchain without changing the underlying APIs.
+        filter { line -> line.replace('software.bernie.geckolib.', 'com.geckolib.')
+                .replace('BlockPos.withinManhattan(', 'BlockPos.withinBoxByManhattanDistance(') }
+    }
+    into layout.buildDirectory.dir('generated/sources/modern-coral-fish')
+}
+sourceSets.main.java.srcDir(stagedCoralFish)
+idea.module.generatedSourceDirs += layout.buildDirectory.dir('generated/sources/modern-coral-fish').get().asFile
 
 
 repositories {

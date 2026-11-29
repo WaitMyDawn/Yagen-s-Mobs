@@ -10,7 +10,8 @@ public enum SpawnDefaults {
     SNOWCACHE_WEASEL("snowcache_weasel", 6, 1, 2),
     COLLECTOR("collector", 1, 1, 1),
     KAVAT("kavat", 10, 1, 4),
-    SLUMBER_SNAIL("slumber_snail", 4, 1, 2);
+    SLUMBER_SNAIL("slumber_snail", 4, 1, 2),
+    CORAL_FISH("coral_fish", 8, 2, 6);
 
     public static final double DESERT_SKATE_JUVENILE_CHANCE = 0.25;
     public static final double CONDROC_JUVENILE_CHANCE = 0.20;

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": {
+    "item": "yagens_mobs:raw_bubble_coral_fish"
+  },
+  "result": {
+    "id": "yagens_mobs:cooked_bubble_coral_fish"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

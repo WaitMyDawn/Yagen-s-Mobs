@@ -29,6 +29,7 @@ import yagen.waitmydawn.yagens_mobs.registries.ModEntities;
 import yagen.waitmydawn.yagens_mobs.registries.ModBlocks;
 import yagen.waitmydawn.yagens_mobs.registries.ModItems;
 import yagen.waitmydawn.yagens_mobs.entity.slumbersnail.SlumberSnails;
+import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralFishes;
 import yagen.waitmydawn.yagens_mobs.registries.ModSounds;
 import yagen.waitmydawn.yagens_mobs.entity.rockhanger.silk.LauncherMenu;
 import yagen.waitmydawn.yagens_mobs.entity.rockhanger.silk.RockSilkPackets;
@@ -50,6 +51,7 @@ public final class YagensMobs implements ModInitializer {
         ModBlocks.register();
         yagen.waitmydawn.yagens_mobs.entity.salvage.SalvageRays.register();
         yagen.waitmydawn.yagens_mobs.entity.weasel.SnowcacheWeasels.register();
+        CoralFishes.register();
         ModItems.register();
         SnowcacheFur.install();
         ServerTickEvents.END_WORLD_TICK.register(level -> level.players().forEach(MoltVoidProtection::tick));

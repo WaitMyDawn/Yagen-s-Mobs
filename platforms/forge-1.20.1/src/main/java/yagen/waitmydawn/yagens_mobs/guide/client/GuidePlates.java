@@ -105,7 +105,8 @@ public final class GuidePlates {
             float factor = switch (card.species()) {
                 case "velocipod" -> .18f; case "salvage_ray" -> .22f; case "condroc" -> .30f;
                 case "lumen_butterfly" -> 1.7f; case "snowcache_weasel" -> .49f;
-                case "kavat" -> .27f; case "desert_skate", "bubble_salamander" -> .39f; default -> .49f;
+                case "kavat" -> .27f; case "desert_skate", "bubble_salamander" -> .39f;
+                case "coral_fish" -> .69f; default -> .49f;
             };
             model.tickCount = mc.player.tickCount;
 

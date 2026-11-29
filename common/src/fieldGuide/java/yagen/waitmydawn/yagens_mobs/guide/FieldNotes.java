@@ -6,7 +6,10 @@ import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,6 +26,9 @@ import yagen.waitmydawn.yagens_mobs.entity.weasel.SnowcacheWeasel;
 
 public final class FieldNotes {
     public static final List<String> SPECIES = readSpecies();
+    private static final Map<String, Forms> PLATFORM_FORMS = new HashMap<>();
+
+    private record Forms(List<String> keys, Function<Mob, List<String>> observe) {}
 
     private static List<String> readSpecies() {
         var source = java.util.Objects.requireNonNull(FieldNotes.class.getResourceAsStream("species.txt"));
@@ -35,7 +41,18 @@ public final class FieldNotes {
 
     private FieldNotes() {}
 
+    public static <T extends Mob> void registerForms(String species, Class<T> type, List<String> forms,
+                                                     Function<T, String> form) {
+        var registration = new Forms(List.copyOf(forms),
+                mob -> type.isInstance(mob) ? List.of(form.apply(type.cast(mob))) : List.of());
+        if (!SPECIES.contains(species) || PLATFORM_FORMS.putIfAbsent(species, registration) != null) {
+            throw new IllegalStateException("Invalid field-guide form registration for " + species);
+        }
+    }
+
     public static List<String> variants(String species) {
+        var platform = PLATFORM_FORMS.get(species);
+        if (platform != null) return platform.keys();
         var result = new ArrayList<String>();
         if (species.equals("collector")) {
             return java.util.Arrays.stream(Collector.Coat.values()).map(coat -> coat.key).toList();
@@ -70,7 +87,9 @@ public final class FieldNotes {
         return List.copyOf(result);
     }
 
-    private static List<String> observed(Mob mob) {
+    private static List<String> observed(Mob mob, String species) {
+        var platform = PLATFORM_FORMS.get(species);
+        if (platform != null) return platform.observe().apply(mob);
         String age = mob.isBaby() ? "young" : "adult";
         if (mob instanceof Collector collector) return List.of(collector.coat());
         if (mob instanceof Kavat cat) {
@@ -122,7 +141,7 @@ public final class FieldNotes {
     static void recordSighting(ServerPlayer player, Mob mob, String species) {
         var notes = FieldGuide.notes(player);
         boolean changed = false;
-        for (var v : observed(mob)) {
+        for (var v : observed(mob, species)) {
             String key = species + "/" + v;
             if (FieldGuide.recordedDay(notes, key) == -1L) {
                 var server = FieldGuide.level(player).getServer();

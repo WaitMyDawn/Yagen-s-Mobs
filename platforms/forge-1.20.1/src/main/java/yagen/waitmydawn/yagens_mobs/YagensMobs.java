@@ -12,6 +12,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import yagen.waitmydawn.yagens_mobs.entity.butterfly.LumenButterflies;
+import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralFishes;
 import yagen.waitmydawn.yagens_mobs.config.ClientConfigs;
 import yagen.waitmydawn.yagens_mobs.config.ServerConfigs;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
@@ -39,6 +40,7 @@ public final class YagensMobs {
         ModEntities.register(modBus);
         LumenButterflies.register(modBus);
         SlumberSnails.register(modBus);
+        CoralFishes.register(modBus);
         yagen.waitmydawn.yagens_mobs.entity.weasel.SnowcacheWeasels.register(modBus);
         yagen.waitmydawn.yagens_mobs.entity.salvage.SalvageRays.register(modBus);
         ModBlocks.register(modBus);

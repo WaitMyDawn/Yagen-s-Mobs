@@ -31,6 +31,7 @@ public final class ServerConfigs {
     public static final Spawns VULTURE = spawns(SpawnDefaults.CONDROC);
     public static final Spawns ROCK_HANGER = spawns(SpawnDefaults.ROCK_HANGER);
     public static final Spawns BUBBLE_SALAMANDER = spawns(SpawnDefaults.BUBBLE_SALAMANDER);
+    public static final Spawns CORAL_FISH = spawns(SpawnDefaults.CORAL_FISH);
     public static final Spawns VELOCIPOD = spawns(SpawnDefaults.VELOCIPOD);
     public static final Spawns LUMEN_BUTTERFLY = spawns(SpawnDefaults.LUMEN_BUTTERFLY);
     public static final ModConfigSpec.IntValue ROCK_HANGER_CEILING_CLEARANCE = BUILDER
@@ -111,17 +112,15 @@ public final class ServerConfigs {
     }
 
     private static Spawns spawns(SpawnDefaults defaults) {
-        return spawns(defaults.path(), defaults.weight(), defaults.minGroupSize(), defaults.maxGroupSize());
-    }
-    private static Spawns spawns(String path,int weight,int min,int max) {
+        String path = defaults.path();
         BUILDER.push("spawns").push(path);
         var settings = new Spawns(
                 BUILDER.comment("Base spawn weight before biome scaling. Zero disables natural spawning.")
-                        .worldRestart().defineInRange("weight", weight, 0, 1000),
+                        .worldRestart().defineInRange("weight", defaults.weight(), 0, 1000),
                 BUILDER.comment("Minimum number of spawn attempts when a group is selected.")
-                        .worldRestart().defineInRange("minGroupSize", min, 1, 16),
+                        .worldRestart().defineInRange("minGroupSize", defaults.minGroupSize(), 1, 16),
                 BUILDER.comment("Maximum group size. Values below the minimum are raised to the minimum.")
-                        .worldRestart().defineInRange("maxGroupSize", max, 1, 16));
+                        .worldRestart().defineInRange("maxGroupSize", defaults.maxGroupSize(), 1, 16));
         BUILDER.pop(2);
         BY_ENTITY.put(ResourceLocation.fromNamespaceAndPath(ModIdentity.ID, path), settings);
         return settings;

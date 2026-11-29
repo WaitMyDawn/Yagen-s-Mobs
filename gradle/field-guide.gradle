@@ -1,5 +1,7 @@
 def shared = file('../../common/src/fieldGuide/resources')
-def catalog = new File(shared, 'yagen/waitmydawn/yagens_mobs/guide/species.txt')
+def catalogPath = 'yagen/waitmydawn/yagens_mobs/guide/species.txt'
+def catalog = new File(shared, catalogPath)
+def platformCatalog = file("src/main/fieldGuide/${catalogPath}")
 def legacyUi = projectDir.name != 'fabric-1.21.11'
 sourceSets.main.java.srcDir('../../common/src/fieldGuide/java')
 if (legacyUi) {
@@ -8,11 +10,15 @@ if (legacyUi) {
 def entries = 'assets/yagens_mobs/patchouli_books/field_guide/en_us/entries'
 def generated = layout.buildDirectory.dir('generated/specimenBook')
 def book = tasks.register('generateSpecimenBook') {
-    inputs.file(catalog)
+    inputs.files(catalog, fileTree('src/main/fieldGuide') { include catalogPath })
     outputs.dir(generated)
     doLast {
         def output = generated.get().dir(entries).asFile
-        def species = catalog.readLines('UTF-8').findAll { !it.isBlank() }
+        def species = (catalog.readLines('UTF-8') + (platformCatalog.isFile() ? platformCatalog.readLines('UTF-8') : []))
+                .collect { it.strip() }.findAll { !it.isEmpty() }.unique()
+        def mergedCatalog = generated.get().file(catalogPath).asFile
+        mergedCatalog.parentFile.mkdirs()
+        mergedCatalog.setText(species.join('\n') + '\n', 'UTF-8')
         def expected = (species + 'catalog').collect { it + '.json' }.toSet()
         output.listFiles()?.findAll { it.name.endsWith('.json') && !expected.contains(it.name) }?.each {
             java.nio.file.Files.delete(it.toPath())
@@ -32,6 +38,7 @@ tasks.named('processResources') {
     from(shared) {
         exclude 'assets/yagens_mobs/textures/gui/field_guide/**'
         exclude 'assets/yagens_mobs/patchouli_books/field_guide/en_us/entries/**'
+        exclude catalogPath
     }
     if (!legacyUi) {
         from('../../common/src/fieldGuide/modernResources')

@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "yagen.waitmydawn.yagens_mobs.entity.coralfish.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["CoralDrying", "CoralReplacement"],
+  "injectors": { "defaultRequire": 1 }
+}

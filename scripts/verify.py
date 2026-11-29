@@ -58,10 +58,15 @@ def verify_field_guide(project, archive, target, enabled):
     for source in shared.rglob("*"):
         if source.is_file():
             name = source.relative_to(shared).as_posix()
-            if not name.startswith((photographs, entry_directory)):
+            if name != roster and not name.startswith((photographs, entry_directory)):
                 require(archive.read(name) == source.read_bytes(), f"{target} differs from shared field guide: {name}")
-    species = archive.read(roster).decode().split()
-    require(bool(species) and len(species) == len(set(species)), f"{target} invalid species list")
+    sources = (shared / roster, project / "platforms" / target / "src/main/fieldGuide" / roster)
+    expected_species = list(dict.fromkeys(
+        line.strip() for source in sources if source.is_file()
+        for line in source.read_text(encoding="utf-8").splitlines() if line.strip()
+    ))
+    species = archive.read(roster).decode().splitlines()
+    require(bool(species) and species == expected_species, f"{target} invalid species list")
     pages = json.loads(archive.read(catalog))["pages"]
     require([p["offset"] for p in pages] == list(range((len(species) + 5) // 6)), f"{target} catalog pagination")
     for name in species:

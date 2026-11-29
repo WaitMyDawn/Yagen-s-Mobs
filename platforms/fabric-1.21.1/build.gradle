@@ -55,7 +55,6 @@ def stageReferenceSources = tasks.register('stageReferenceSources', Sync) {
     from('../fabric-1.21.11/src/main/java') {
         include '**/weasel/FabricSlotInventory.java', '**/guide/client/PatchouliReader.java'
     }
-    // Fabric's field guide uses the static gallery and its list-based discovery packet.
     from(new File(reference, 'java')) {
         exclude '**/yagens_mobs/guide/**', '**/entity/collector/client/CollectorCatalog.java'
         exclude '**/mixin/BladderWaterContact.java', '**/mixin/LegacySpawnConfig.java', '**/bubblesalamander/client/BladderClient.java',
@@ -73,7 +72,7 @@ idea.module.generatedSourceDirs += layout.buildDirectory.dir('generated/referenc
 tasks.named('processResources') {
     from new File(reference, 'resources'), {
         exclude 'data/yagens_mobs/tags/item/collector/**'
-        include 'assets/**', 'data/**'
+        include 'assets/**', 'data/**', 'yagens_mobs.coral_fish.mixins.json'
         exclude 'data/yagens_mobs/recipe/recipe_blueprint.json', 'data/yagens_mobs/recipe/field_guide.json'
         exclude '**/neoforge/**'
     }

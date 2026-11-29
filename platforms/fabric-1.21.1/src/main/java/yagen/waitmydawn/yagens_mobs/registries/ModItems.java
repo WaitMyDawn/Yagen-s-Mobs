@@ -1,5 +1,6 @@
 package yagen.waitmydawn.yagens_mobs.registries;
 
+import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralFishes;
 import yagen.waitmydawn.yagens_mobs.entity.slumbersnail.SlumberSnails;
 import java.util.Map;
 import java.util.EnumMap;
@@ -117,11 +118,13 @@ public final class ModItems {
                         .icon(() -> COOKED_DESERT_SKATE.get().getDefaultInstance())
                         .displayItems((parameters, output) -> {
                             SlumberSnails.addCreativeItems(output);
+                            CoralFishes.addCreativeItems(output);
                             ENTRIES.stream()
                                 .filter(item -> item != AIR_BLADDER.get())
                                 .filter(item -> item != FIELD_GUIDE.get() || FieldGuide.isAvailable())
                                 .sorted(Comparator.comparing(item -> item instanceof SpawnEggItem))
                                 .forEach(output::accept);
+                            output.accept(CoralFishes.EGG);
                         })
                         .build());
     }

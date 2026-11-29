@@ -53,6 +53,7 @@ The server config file is `yagens_mobs-server.toml`. NeoForge and Fabric use `co
 | `condroc` | 动物池。热带草原、热带高原、风袭热带草原、沙漠、恶地及符合地形条件的露天峡谷。黑森林和蘑菇岛排除在峡谷条目之外。 / Creature pool. Savannas, savanna plateaus, windswept savannas, deserts, badlands, and qualifying open ravines, excluding dark forests and mushroom fields from the ravine entry. | 16 / 3 / 1 | 1–3 |
 | `rock_hanger` | 怪物池。普通地下洞穴、溶洞和繁茂洞穴，跳过深暗之域和和平难度。 / Monster pool. Ordinary underground caves, dripstone caves, and lush caves, excluding the Deep Dark and Peaceful difficulty. | 普通、溶洞 10，繁茂 3 / 10 ordinary and dripstone, 3 lush | 1 |
 | `bubble_salamander` | 水生动物池。河流、温水海洋和暖水海洋。 / Water creature pool. Rivers, lukewarm oceans, and warm oceans. | 河流 5，海洋 3 / 5 river, 3 ocean | 1–2 |
+| `coral_fish` | 水生环境池。暖水海洋中活珊瑚附近的水域。 / Water ambient pool. Water near live coral in warm oceans. | 8 | 2–6 |
 | `velocipod` | 动物池。沼泽、红树林沼泽的露天干燥地面。 / Creature pool. Dry ground under open sky in swamps and mangrove swamps. | 6 | 1–2 |
 | `lumen_butterfly` | 动物池。繁花森林、平原、向日葵平原和草甸。 / Creature pool. Flower forests, plains, sunflower plains, and meadows. | 8 | 2–4 |
 | `salvage_ray` | 末地外岛巢穴结构。 / Outer End nest structure. | `nestChance = 0.75` | 2–3 |
@@ -461,6 +462,27 @@ A Slumber Snail has **12 health**. It prioritizes visible burning creatures with
 - **烹饪与重新激活。** 用熔炉、烟熏炉或营火烤一遍得到失活的眠菌螺壳，它仍可喷射气雾灭火。失活壳和三个昏睡孢子瓶可无序合成一枚活壳。失活壳再烤一遍得到熟眠菌螺壳，可食用，恢复 8 饱食度和 8 饱和度。Thirst Was Taken 2、Homeostatic 和 Tough As Nails 可通过数据包读取 4 水分和 4 水分饱和度。
 - **Slumber Snail Shells.** A snail always drops one shell on death. Hold Use to spray in the direction you aim for up to four seconds. Range grows from eight to sixteen blocks over the burst. The cooldown lasts twice the time spent spraying. Each usable shell type has its own cooldown. Live shells put out fire and build up Slumber on each target. The base duration is ten times the time that target spends in the spray, up to 40 seconds. Existing resistance at first contact shortens the duration, and a burst adds at most one resistance mark per target. Shell spores cannot be bottled.
 - **Cooking and reactivation.** Cook the shell in a furnace, smoker, or campfire to deactivate it. An inactive shell still sprays a fire-suppressing mist. Shapelessly craft it with three Bottles of Slumber Spores to reactivate it. Cook it a second time for a food that restores 8 hunger and 8 saturation. Data for Thirst Was Taken 2, Homeostatic, and Tough As Nails provides 4 thirst and 4 water saturation.
+
+## 珊瑚鱼 / Coral Fish
+
+珊瑚鱼是有 **8 点生命值**的被动鱼类，有管珊瑚、脑纹珊瑚、气泡珊瑚、火珊瑚和鹿角珊瑚五种外观。
+
+Coral Fish are passive fish with **8 health**. Their five variants match tube, brain, bubble, fire and horn coral.
+
+- **生成。** 在暖水海洋中成组生成，生成点上方必须仍是水，且距活珊瑚、珊瑚扇或珊瑚块不超过 6 格曼哈顿距离。最近的活珊瑚决定个体的变种。五种共用水生环境池里的一个条目，默认为权重 8、每组尝试 2–6 只，可在 `spawns.coral_fish` 中配置。将权重设为 0 可关闭自然生成。以 NeoForge 1.21.1 为例，同池的热带鱼权重为 25，河豚为 15。
+- **巡游。** 单独活动的鱼和领游鱼偏爱同变种活珊瑚块周围的水域，尤其是被数面珊瑚围出的缝隙和凹处。找不到合适通路时会尝试在开放水域巡游，空间不足时会悬停。转弯和接近目的地时会减速。
+- **结群。** 成年鱼和幼鱼都会加入 10 格内可见的同变种鱼群。成员在领游鱼的侧后方保持间距。受惊、被海泡菜吸引或进入繁殖时会暂时散开。领游鱼离开水域、距离超过 14 格或长期无法跟上时，成员会寻找其他同伴或自行巡游。
+- **繁殖。** 在水下分别给两只同变种的成年鱼喂海泡菜，每窝有 1–4 只同变种幼鱼。父母的冷却为 5 分钟，幼鱼 20 分钟长大。可以用海泡菜加快幼鱼成长。
+- **掉落与烹饪。** 死亡掉落 1–3 份对应的生鱼肉和 0–1 份对应的鱼油。每级抢夺分别为鱼肉和鱼油各判定一次 50% 的额外掉落，单次成功加一份。生鱼肉恢复 4 饱食度和 3 饱和度，可用熔炉、烟熏炉或营火烤成对应的熟鱼肉，恢复 8 饱食度和 6 饱和度。
+- **鱼油。** 手持对应鱼油右键活珊瑚植株、立置珊瑚扇、墙挂珊瑚扇或珊瑚块即可防止它干死。对匹配的失活变种使用会先复活，墙挂扇保留朝向，植株和珊瑚扇仍需要支撑。鱼油保护随存档保存，原珊瑚被拆除后，新放的珊瑚需要重新涂抹。
+- **图鉴与小地图。** 支持帕秋莉的版本在生物图鉴中提供一个珊瑚鱼条目。用望远镜观察成鱼或幼鱼都能记录对应体色，共五种。开启 Xaero 小地图的生物雷达后，五种珊瑚鱼分别显示各自的头像。
+- **Spawning.** In warm oceans, groups spawn at submerged positions within six blocks of Manhattan distance of live coral plants, fans or blocks. The nearest live coral determines each fish's variant. The five variants share a water ambient entry with weight 8 and 2–6 spawn attempts per group. Change these settings under `spawns.coral_fish`. Set the weight to 0 to disable natural spawning. On NeoForge 1.21.1, tropical fish have weight 25 and pufferfish have weight 15 in the same pool.
+- **Cruising.** Solo fish and school leaders favor water near matching live coral blocks, especially gaps and pockets bordered by coral on several sides. They try open water when they cannot find a route through the reef and hover when space is tight. They slow down when turning or approaching a destination.
+- **Schooling.** Adults and juveniles join visible same-variant fish within 10 blocks. Followers swim alongside and behind the leader, leaving room between fish. Panic, temptation and breeding temporarily interrupt schooling. Followers look for another school or resume roaming if the leader leaves the water, moves more than 14 blocks away or becomes unreachable.
+- **Breeding.** Feed two submerged adults of the same variant a sea pickle each. Each litter has 1–4 young of that variant. Adults have a five-minute breeding cooldown, and young mature in 20 minutes. Sea pickles speed up their growth.
+- **Drops and cooking.** A fish drops 1–3 raw fish and 0–1 oil of its own variant. Each Looting level rolls a separate 50% chance to add one meat and one oil. Raw fish restores 4 hunger and 3 saturation. Cook it in a furnace, smoker or campfire to get the matching cooked fish, which restores 8 hunger and 6 saturation.
+- **Oil.** Use the corresponding oil on a living coral plant, floor fan, wall fan or full coral block to keep it alive out of water. Oil revives dead coral of the same type and keeps wall fans facing the same way. Plants and fans still need support. Coatings persist across saves. Apply oil again after removing and replacing a coral.
+- **Field guide and minimap.** Platforms with Patchouli integration list a single Coral Fish entry. Observe an adult or a juvenile with a spyglass to record one of the five colors. With Xaero's entity radar enabled, the minimap shows a different face for each color.
 
 ## 维护索引 / Maintenance index
 

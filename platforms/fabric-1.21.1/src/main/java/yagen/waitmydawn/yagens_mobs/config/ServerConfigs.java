@@ -26,6 +26,7 @@ public final class ServerConfigs {
     public static final Supplier<Integer> KAVAT_MAIN_ISLAND_SPACING = register(FabricConfig.integer(
             "spawns.kavat.mainIslandSpacing", 64, 0, 128, "Minimum separation of wild Kavats on the central End island."));
     public static final Spawns SNOWCACHE_WEASEL = spawns(SpawnDefaults.SNOWCACHE_WEASEL);
+    public static final Spawns CORAL_FISH = spawns(SpawnDefaults.CORAL_FISH);
     public static final Spawns SLUMBER_SNAIL = spawns(SpawnDefaults.SLUMBER_SNAIL);
     public static final Supplier<Integer> WEASEL_POST_RANGE = register(FabricConfig.integer(
             "snowcacheWeasel.postRange", 256, 0, 1024, "Maximum horizontal distance between a Snowcache Weasel's work point and its linked Vulture Post. Zero disables pickup trips."));

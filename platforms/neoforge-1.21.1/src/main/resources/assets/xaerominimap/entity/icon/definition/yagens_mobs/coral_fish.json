@@ -1,0 +1,11 @@
+{
+  "variantMethod": "yagen.waitmydawn.yagens_mobs.entity.coralfish.client.CoralFishRadar.radarVariant",
+  "variants": {
+    "tube": "normal_sprite:yagens_mobs/coral_fish_tube.png",
+    "brain": "normal_sprite:yagens_mobs/coral_fish_brain.png",
+    "bubble": "normal_sprite:yagens_mobs/coral_fish_bubble.png",
+    "fire": "normal_sprite:yagens_mobs/coral_fish_fire.png",
+    "horn": "normal_sprite:yagens_mobs/coral_fish_horn.png",
+    "default": "normal_sprite:yagens_mobs/coral_fish_tube.png"
+  }
+}

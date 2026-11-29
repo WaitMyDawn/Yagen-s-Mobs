@@ -38,6 +38,7 @@ public final class ServerConfigs {
     public static final ForgeConfigSpec.IntValue KAVAT_MAIN_ISLAND_SPACING = BUILDER.defineInRange("spawns.kavat.mainIslandSpacing",64,0,128);
     public static final Spawns SNOWCACHE_WEASEL = spawns(SpawnDefaults.SNOWCACHE_WEASEL);
     public static final Spawns SLUMBER_SNAIL = spawns(SpawnDefaults.SLUMBER_SNAIL);
+    public static final Spawns CORAL_FISH = spawns(SpawnDefaults.CORAL_FISH);
     public static final ForgeConfigSpec.IntValue WEASEL_POST_RANGE = BUILDER
             .comment("Maximum horizontal distance between a Snowcache Weasel's work point and its linked Vulture Post. Zero disables pickup trips.")
             .defineInRange("snowcacheWeasel.postRange", 256, 0, 1024);
