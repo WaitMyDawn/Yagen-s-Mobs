@@ -70,6 +70,7 @@ sourceSets.main.java.srcDir(stageReferenceSources)
 idea.module.generatedSourceDirs += layout.buildDirectory.dir('generated/reference/java').get().asFile
 
 tasks.named('processResources') {
+    from('../neoforge-1.21.1/src/plate/resources')
     from new File(reference, 'resources'), {
         exclude 'data/yagens_mobs/tags/item/collector/**'
         include 'assets/**', 'data/**', 'yagens_mobs.coral_fish.mixins.json'
@@ -98,6 +99,12 @@ dependencies {
 
 
 repositories {
+    exclusiveContent {
+        forRepository {
+            maven { url = providers.gradleProperty('farmersDelightRepository').orElse('https://api.modrinth.com/maven').get() }
+        }
+        filter { includeModule('maven.modrinth', 'farmers-delight-refabricated') }
+    }
     maven {
         url = providers.gradleProperty('storagePortRepository').orElse('https://api.modrinth.com/maven').get()
         content { includeGroup('maven.modrinth') }
@@ -109,6 +116,10 @@ repositories {
 }
 
 dependencies {
+    modCompileOnly('maven.modrinth:farmers-delight-refabricated:wbVXT4Ua') { transitive = false }
+    if (providers.gradleProperty('withFarmersDelight').isPresent()) {
+        modRuntimeOnly('maven.modrinth:farmers-delight-refabricated:wbVXT4Ua') { transitive = false }
+    }
     modCompileOnly('curse.maven:ironchest-498534:5782222') { transitive = false }
     modCompileOnly('maven.modrinth:refined-storage:PMoDGaFz') { transitive = false }
     modCompileOnly('maven.modrinth:sophisticated-backpacks-unoffical-fabric-port:nHhuPdda') { transitive = false }

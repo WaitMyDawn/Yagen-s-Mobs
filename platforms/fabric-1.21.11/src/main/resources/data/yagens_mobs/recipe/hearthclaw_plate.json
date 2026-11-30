@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "QQQ",
+    "QSQ",
+    "QQQ"
+  ],
+  "key": {
+    "Q": "minecraft:quartz",
+    "S": "yagens_mobs:hearthclaw_shell_fragment"
+  },
+  "result": {
+    "id": "yagens_mobs:hearthclaw_plate",
+    "count": 8
+  }
+}

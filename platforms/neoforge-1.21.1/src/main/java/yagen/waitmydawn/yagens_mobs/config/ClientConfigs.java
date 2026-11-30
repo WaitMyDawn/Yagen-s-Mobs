@@ -17,6 +17,16 @@ public final class ClientConfigs {
                 var fields = java.util.Arrays.stream(s.split(",", -1)).map(String::trim).toList();
                 return fields.size() == 4 && fields.containsAll(java.util.List.of("breed","coat","ear","tail"));
             });
+    public enum CookingProgressPosition { LEFT, SURROUND }
+
+    public static final ModConfigSpec.EnumValue<CookingProgressPosition> HEARTHCLAW_PROGRESS_POSITION = BUILDER
+            .comment("Cooking progress in the Hearthclaw Crab bubble. LEFT puts a compact ring before the dish. SURROUND draws a ring around it.")
+            .defineEnum("hearthclawProgressPosition", CookingProgressPosition.LEFT);
+    public enum PlateDisplay { FLAT, UPRIGHT }
+
+    public static final ModConfigSpec.EnumValue<PlateDisplay> HEARTHCLAW_PLATE_DISPLAY = BUILDER
+            .comment("Food display on serving plates. FLAT stacks items on the plate. UPRIGHT faces the camera.")
+            .defineEnum("hearthclawPlateDisplay", PlateDisplay.FLAT);
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private ClientConfigs() {

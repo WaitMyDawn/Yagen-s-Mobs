@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "yagens_mobs:block/hearthclaw_food_cabinet_body",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "yagens_mobs:block/hearthclaw_food_cabinet_body",
+      "y": 270
+    },
+    "facing=south": {
+      "model": "yagens_mobs:block/hearthclaw_food_cabinet_body"
+    },
+    "facing=west": {
+      "model": "yagens_mobs:block/hearthclaw_food_cabinet_body",
+      "y": 90
+    }
+  }
+}

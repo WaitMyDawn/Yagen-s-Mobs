@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "yagens_mobs:kavat_incubator"
+    "yagens_mobs:kavat_incubator",
+    { "id": "yagens_mobs:hearthclaw_kitchen", "required": false }
   ]
 }

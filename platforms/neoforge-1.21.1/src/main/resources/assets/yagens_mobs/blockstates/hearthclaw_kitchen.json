@@ -1,0 +1,110 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "yagens_mobs:block/hearthclaw_kitchen",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "facing": "north",
+            "working": "true"
+          },
+          {
+            "facing": "north",
+            "lit": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "yagens_mobs:block/hearthclaw_kitchen_fire",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "yagens_mobs:block/hearthclaw_kitchen",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "facing": "east",
+            "working": "true"
+          },
+          {
+            "facing": "east",
+            "lit": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "yagens_mobs:block/hearthclaw_kitchen_fire",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "yagens_mobs:block/hearthclaw_kitchen"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "facing": "south",
+            "working": "true"
+          },
+          {
+            "facing": "south",
+            "lit": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "yagens_mobs:block/hearthclaw_kitchen_fire"
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "yagens_mobs:block/hearthclaw_kitchen",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "facing": "west",
+            "working": "true"
+          },
+          {
+            "facing": "west",
+            "lit": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "yagens_mobs:block/hearthclaw_kitchen_fire",
+        "y": 90
+      }
+    }
+  ]
+}

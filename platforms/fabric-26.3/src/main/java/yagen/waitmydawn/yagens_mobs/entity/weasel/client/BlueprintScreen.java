@@ -123,7 +123,8 @@ final class BlueprintScreen extends Screen {
 
     @Override
     protected void init() {
-        if (restoredFilter == null && WeaselJei.runtime() != null) restoredFilter = WeaselJei.runtime().getIngredientFilter().getFilterText();
+        var filter = WeaselJei.ingredientFilter();
+        if (restoredFilter == null && filter != null) restoredFilter = filter.getFilterText();
         int limit = editorWidth();
         search = addRenderableWidget(new EditBox(font, 38, 37, Math.max(48, limit - 191), 18, tr("search")));
         search.setMaxLength(128);
@@ -166,11 +167,11 @@ final class BlueprintScreen extends Screen {
     }
 
     private void filter(String query) {
-        var runtime = WeaselJei.runtime();
-        if (runtime == null) return;
-        runtime.getIngredientFilter().setFilterText(query);
+        var filter = WeaselJei.ingredientFilter();
+        if (filter == null) return;
+        filter.setFilterText(query);
         var unique = new LinkedHashMap<Identifier, ItemStack>();
-        for (ItemStack stack : runtime.getIngredientFilter().getFilteredItemStacks()) {
+        for (ItemStack stack : filter.getFilteredItemStacks()) {
             Identifier key = BuiltInRegistries.ITEM.getKey(stack.getItem());
             if (!known.forOutput(key).isEmpty()) {
                 unique.putIfAbsent(key, stack);
@@ -304,7 +305,8 @@ final class BlueprintScreen extends Screen {
 
     @Override
     public void removed() {
-        if (WeaselJei.runtime() != null && restoredFilter != null) WeaselJei.runtime().getIngredientFilter().setFilterText(restoredFilter);
+        var filter = WeaselJei.ingredientFilter();
+        if (filter != null && restoredFilter != null) filter.setFilterText(restoredFilter);
     }
 
     @Override

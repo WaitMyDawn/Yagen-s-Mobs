@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " B ",
+    "PFP",
+    "SSS"
+  ],
+  "key": {
+    "B": "minecraft:bowl",
+    "P": "#minecraft:planks",
+    "F": "minecraft:furnace",
+    "S": "minecraft:smooth_stone"
+  },
+  "result": {
+    "id": "yagens_mobs:hearthclaw_kitchen"
+  }
+}

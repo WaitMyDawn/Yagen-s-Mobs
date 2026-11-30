@@ -9,6 +9,9 @@ ext.platformLoader = 'neoforge'
 apply from: '../../gradle/platform.gradle'
 apply from: '../../gradle/fml-common.gradle'
 
+// The plate ports also use these models and textures, with recipes selected for each Minecraft version.
+sourceSets.main.resources.srcDir('src/plate/resources')
+
 repositories {
     mavenCentral()
     exclusiveContent {
@@ -35,6 +38,7 @@ repositories {
         }
         filter {
             includeModule('maven.modrinth', 'patchouli')
+            includeModule('maven.modrinth', 'R2OftAxM')
             includeModule('maven.modrinth', 'create')
             includeModule('maven.modrinth', 'refined-storage')
             includeModule('maven.modrinth', 'sophisticated-backpacks')
@@ -66,6 +70,7 @@ dependencies {
     compileOnly('org.apiguardian:apiguardian-api:1.1.2')
     compileOnly('net.createmod.ponder:ponder-neoforge:1.0.82+mc1.21.1') { transitive = false }
     compileOnly('maven.modrinth:patchouli:BIogJv2D') { transitive = false }
+    compileOnly('maven.modrinth:R2OftAxM:XTVZDOol') { transitive = false }
     compileOnly('maven.modrinth:create:UjX6dr61') { transitive = false }
     compileOnly('maven.modrinth:refined-storage:lHHiI26k') { transitive = false }
     compileOnly('maven.modrinth:sophisticated-backpacks:8YikAvYD') { transitive = false }

@@ -1,0 +1,39 @@
+{
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "fire": "yagens_mobs:block/hearthclaw_kitchen_fire",
+    "particle": "yagens_mobs:block/hearthclaw_kitchen"
+  },
+  "elements": [
+    {
+      "from": [
+        3.16,
+        4.31,
+        14.688
+      ],
+      "to": [
+        8.33,
+        7.96,
+        14.708
+      ],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "south": {
+          "texture": "#fire",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

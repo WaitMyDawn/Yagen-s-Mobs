@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "TCT",
+    "PPP"
+  ],
+  "key": {
+    "P": "#minecraft:planks",
+    "T": "#minecraft:wooden_trapdoors",
+    "C": "minecraft:chest"
+  },
+  "result": {
+    "id": "yagens_mobs:hearthclaw_food_cabinet"
+  }
+}

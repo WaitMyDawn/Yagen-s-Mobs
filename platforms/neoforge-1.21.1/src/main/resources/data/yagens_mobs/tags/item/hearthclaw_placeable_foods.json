@@ -1,0 +1,9 @@
+{
+  "values": [
+    "minecraft:cake",
+    {
+      "id": "#c:foods/edible_when_placed",
+      "required": false
+    }
+  ]
+}

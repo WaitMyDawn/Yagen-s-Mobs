@@ -1,0 +1,9 @@
+gradle.beforeProject { project ->
+    if (project.projectDir.name == 'neoforge-1.21.1') {
+        project.afterEvaluate {
+            project.repositories.named('GeckoLib') {
+                url = project.providers.gradleProperty('offlineNeoGeckoRepository').get()
+            }
+        }
+    }
+}

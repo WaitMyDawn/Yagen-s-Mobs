@@ -14,6 +14,8 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
+import mezz.jei.api.runtime.IIngredientFilter;
+import mezz.jei.api.runtime.IIngredientListOverlay;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -37,17 +39,22 @@ import yagen.waitmydawn.yagens_mobs.entity.weasel.mixin.WeaselInventoryPosition;
 @JeiPlugin
 public final class WeaselJei implements IModPlugin {
     private static IJeiRuntime jei;
+    private static @Nullable IIngredientFilter ingredientFilter;
+    private static @Nullable IIngredientListOverlay ingredientListOverlay;
     private static @Nullable InventoryScreen dragScreen;
     private static boolean inventoryDragRegistered;
     private static ItemStack dragged = ItemStack.EMPTY;
 
     static @Nullable IJeiRuntime runtime() { return jei; }
 
+    static @Nullable IIngredientFilter ingredientFilter() { return ingredientFilter; }
+
     @Override
     public Identifier getPluginUid() { return SnowcacheWeasels.id("recipe_blueprint"); }
 
     @Override
     public void onRuntimeAvailable(IJeiRuntime runtime) {
+        bindGuiRuntime(runtime);
         jei = runtime;
         clientRecipes = null;
         if (!inventoryDragRegistered) {
@@ -64,9 +71,28 @@ public final class WeaselJei implements IModPlugin {
         }
     }
 
+    private static void bindGuiRuntime(IJeiRuntime runtime) {
+        try {
+            var gui = runtime.getGuiRuntime();
+            ingredientFilter = gui.getIngredientFilter();
+            ingredientListOverlay = gui.getIngredientListOverlay();
+        } catch (NoSuchMethodError legacyRuntime) {
+            bindLegacyGuiRuntime(runtime);
+        }
+    }
+
+    @SuppressWarnings("removal")
+    private static void bindLegacyGuiRuntime(IJeiRuntime runtime) {
+        // JEI versions before 31.22 expose the GUI services directly on the runtime.
+        ingredientFilter = runtime.getIngredientFilter();
+        ingredientListOverlay = runtime.getIngredientListOverlay();
+    }
+
     @Override
     public void onRuntimeUnavailable() {
         jei = null;
+        ingredientFilter = null;
+        ingredientListOverlay = null;
         clientRecipes = null;
         resetDrag();
         var game = Minecraft.getInstance();
@@ -173,9 +199,9 @@ public final class WeaselJei implements IModPlugin {
         // JEI reserves the vanilla inventory screen. Only intercept drops on a blueprint slot.
         public static void start(Screen view, double mouseX, double mouseY, int button) {
             resetDrag();
-            if (button != 0 || jei == null || !(view instanceof InventoryScreen screen)
+            if (button != 0 || ingredientListOverlay == null || !(view instanceof InventoryScreen screen)
                     || blueprintSlots(screen).isEmpty()) return;
-            var stack = jei.getIngredientListOverlay().getIngredientUnderMouse()
+            var stack = ingredientListOverlay.getIngredientUnderMouse()
                     .flatMap(item -> item.getIngredient(VanillaTypes.ITEM_STACK)).orElse(ItemStack.EMPTY);
             var level = Minecraft.getInstance().level;
             if (stack.isEmpty() || level == null || catalog(level).forOutput(BuiltInRegistries.ITEM.getKey(stack.getItem())).isEmpty()) return;

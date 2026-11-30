@@ -37,6 +37,12 @@ type="optional"
 ordering="AFTER"
 side="BOTH"
 
+[[dependencies."${mod_id}"]]
+modId="farmersdelight"
+type="optional"
+ordering="AFTER"
+side="BOTH"
+
 [[mixins]]
 config="yagens_mobs.mixins.json"
 
@@ -57,3 +63,6 @@ config="yagens_mobs.slumber_snail.mixins.json"
 
 [[mixins]]
 config="yagens_mobs.coral_fish.mixins.json"
+
+[[mixins]]
+config="yagens_mobs.hearthclaw.mixins.json"

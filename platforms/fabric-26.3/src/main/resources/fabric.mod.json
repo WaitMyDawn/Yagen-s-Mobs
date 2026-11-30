@@ -14,7 +14,10 @@
     "main": [
       "yagen.waitmydawn.yagens_mobs.YagensMobs"
     ],
-    "jei_mod_plugin": ["yagen.waitmydawn.yagens_mobs.entity.weasel.client.WeaselJei"],
+    "jei_mod_plugin": [
+      "yagen.waitmydawn.yagens_mobs.entity.weasel.client.WeaselJei",
+      "yagen.waitmydawn.yagens_mobs.entity.hearthclaw.client.HearthclawJei"
+    ],
     "client": [
       "yagen.waitmydawn.yagens_mobs.client.ClientSetup"
     ]
@@ -28,6 +31,7 @@
   },
   "mixins": [
     "yagens_mobs.coral_fish.mixins.json",
+    "yagens_mobs.hearthclaw.mixins.json",
     "yagens_mobs.slumber_snail.mixins.json",
     "yagens_mobs.bladder.mixins.json", "yagens_mobs.mixins.json",
     "yagens_mobs.lumen_butterfly.mixins.json",

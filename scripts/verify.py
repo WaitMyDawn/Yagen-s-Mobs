@@ -161,6 +161,25 @@ def verify_jar(project, target, jar):
             require(model in entries, f"Missing Kavat rig: {model}")
         recipe_folder = "recipes" if minecraft == "1.20.1" else "recipe"
         data = f"data/{shared['mod_id']}"
+        plate = "hearthclaw_plate"
+        plate_assets = reference.parents[1] / "plate/resources"
+        for source in (plate_assets / assets).rglob("*"):
+            if source.is_file():
+                relative = source.relative_to(plate_assets).as_posix()
+                require(archive.read(relative) == source.read_bytes(), f"{target} differs from the shared plate asset: {relative}")
+        plate_recipe = json.loads(archive.read(f"{data}/{recipe_folder}/{plate}.json"))
+        require(plate_recipe["pattern"] == ["QQQ", "QSQ", "QQQ"], f"{target} serving plate shape differs")
+        expected_ingredients = {"Q": "minecraft:quartz", "S": f"{shared['mod_id']}:hearthclaw_shell_fragment"}
+        ingredients = {key: ingredient.get("item") if isinstance(ingredient, dict) else ingredient
+                       for key, ingredient in plate_recipe["key"].items()}
+        require(ingredients == expected_ingredients, f"{target} serving plate ingredients differ")
+        plate_output = plate_recipe["result"]
+        require(plate_output.get("id", plate_output.get("item")) == f"{shared['mod_id']}:{plate}"
+                and plate_output.get("count") == 8, f"{target} serving plate output differs")
+        plate_registry = f"yagen/waitmydawn/{shared['mod_id']}/entity/hearthclaw/plate/ServingPlates.class"
+        require(plate_registry in entries, f"{target} missing serving plate registration")
+        if minecraft in ("1.21.11", "26.3"):
+            require(f"{assets}/items/{plate}.json" in entries, f"{target} missing serving plate item definition")
         for path in (reference / data / "recipe").glob("kavat_*.json"):
             require(f"{data}/{recipe_folder}/{path.name}" in entries, f"Missing Kavat recipe: {path.name}")
         require(f"{data}/tags/worldgen/biome/kavat_habitat.json" in entries, "Missing Kavat habitat tag")

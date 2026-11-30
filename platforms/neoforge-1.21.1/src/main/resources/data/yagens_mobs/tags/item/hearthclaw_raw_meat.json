@@ -1,0 +1,25 @@
+{
+  "values": [
+    "minecraft:beef",
+    "minecraft:porkchop",
+    "minecraft:chicken",
+    "minecraft:mutton",
+    "minecraft:rabbit",
+    "minecraft:cod",
+    "minecraft:salmon",
+    "yagens_mobs:raw_desert_skate",
+    "yagens_mobs:raw_tube_coral_fish",
+    "yagens_mobs:raw_brain_coral_fish",
+    "yagens_mobs:raw_bubble_coral_fish",
+    "yagens_mobs:raw_fire_coral_fish",
+    "yagens_mobs:raw_horn_coral_fish",
+    {
+      "id": "#c:foods/raw_meat",
+      "required": false
+    },
+    {
+      "id": "#c:foods/raw_fish",
+      "required": false
+    }
+  ]
+}

@@ -28,6 +28,7 @@ import yagen.waitmydawn.yagens_mobs.entity.salvage.SalvageRays;
 import yagen.waitmydawn.yagens_mobs.entity.salvage.MoltVoidProtection;
 import yagen.waitmydawn.yagens_mobs.entity.slumbersnail.SlumberSnails;
 import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralFishes;
+import yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs;
 import yagen.waitmydawn.yagens_mobs.entity.weasel.SnowcacheWeasels;
 import yagen.waitmydawn.yagens_mobs.entity.weasel.SnowcacheFur;
 import yagen.waitmydawn.yagens_mobs.entity.rockhanger.silk.LauncherMenu;
@@ -50,6 +51,7 @@ public final class YagensMobs {
         SnowcacheWeasels.register(modBus);
         SlumberSnails.register(modBus);
         CoralFishes.register(modBus);
+        HearthclawCrabs.register(modBus);
         SnowcacheFur.install();
         ModBlocks.register(modBus);
         ModItems.register(modBus);

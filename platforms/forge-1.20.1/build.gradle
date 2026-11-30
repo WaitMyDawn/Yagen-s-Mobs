@@ -32,7 +32,7 @@ minecraft {
 
 tasks.named('jar') {
     destinationDirectory = layout.buildDirectory.dir('devlibs')
-    manifest.attributes 'MixinConfigs': 'yagens_mobs.mixins.json,yagens_mobs.lumen_butterfly.mixins.json,yagens_mobs.salvage.mixins.json,yagens_mobs.weasel.mixins.json,yagens_mobs.slumber_snail.mixins.json,yagens_mobs.coral_fish.mixins.json'
+    manifest.attributes 'MixinConfigs': 'yagens_mobs.mixins.json,yagens_mobs.lumen_butterfly.mixins.json,yagens_mobs.salvage.mixins.json,yagens_mobs.weasel.mixins.json,yagens_mobs.slumber_snail.mixins.json,yagens_mobs.coral_fish.mixins.json,yagens_mobs.hearthclaw.mixins.json'
     finalizedBy 'reobfJar'
 }
 
@@ -62,16 +62,21 @@ dependencies { compileOnly files(fileTree(layout.buildDirectory.dir('gecko-math'
 
 
 tasks.named('processResources') {
+    from('../neoforge-1.21.1/src/plate/resources') {
+        include 'assets/**'
+    }
     from('../neoforge-1.21.1/src/main/resources') {
         include 'data/yagens_mobs/tags/worldgen/biome/collector/**'
         include 'assets/**', 'data/yagens_mobs/worldgen/**/salvage_ray*.json', 'data/yagens_mobs/tags/worldgen/biome/salvage_ray_nests.json'
         include 'data/yagens_mobs/tags/worldgen/biome/snowcache_weasel_spawns.json'
+        include 'data/yagens_mobs/tags/worldgen/biome/hearthclaw_crab_spawns.json'
         include 'data/yagens_mobs/tags/worldgen/biome/kavat_adjusted_habitat.json'
         include 'data/yagens_mobs/tags/worldgen/biome/kavat_reduced_habitat.json'
         include 'data/yagens_mobs/tags/worldgen/biome/condroc_ravine_exclusions.json'
     }
     from('../neoforge-1.21.1/src/main/resources/data/yagens_mobs/tags/item') {
-        include 'kavat_raw_meat.json', 'kavat_cooked_meat.json'
+        include 'kavat_raw_meat.json', 'kavat_cooked_meat.json', 'hearthclaw_*.json'
+        exclude 'hearthclaw_knives.json'
         into 'data/yagens_mobs/tags/items'
     }
 }
@@ -92,11 +97,12 @@ mixin {
     config 'yagens_mobs.weasel.mixins.json'
     config 'yagens_mobs.slumber_snail.mixins.json'
     config 'yagens_mobs.coral_fish.mixins.json'
+    config 'yagens_mobs.hearthclaw.mixins.json'
 }
 tasks.named('jarJar') {
     archiveClassifier = ''
     from file('../../LICENSE.md')
-    manifest.attributes 'MixinConfigs': 'yagens_mobs.mixins.json,yagens_mobs.lumen_butterfly.mixins.json,yagens_mobs.salvage.mixins.json,yagens_mobs.weasel.mixins.json,yagens_mobs.slumber_snail.mixins.json,yagens_mobs.coral_fish.mixins.json'
+    manifest.attributes 'MixinConfigs': 'yagens_mobs.mixins.json,yagens_mobs.lumen_butterfly.mixins.json,yagens_mobs.salvage.mixins.json,yagens_mobs.weasel.mixins.json,yagens_mobs.slumber_snail.mixins.json,yagens_mobs.coral_fish.mixins.json,yagens_mobs.hearthclaw.mixins.json'
     finalizedBy 'reobfJarJar'
 }
 tasks.named('build') { dependsOn 'jarJar' }
@@ -135,6 +141,9 @@ dependencies {
     def patchouli = fg.deobf('maven.modrinth:patchouli:94dtOLgZ') { transitive = false }
     compileOnly(patchouli)
     if (providers.gradleProperty('withPatchouli').isPresent()) runtimeOnly(patchouli)
+    def farmersDelight = fg.deobf('maven.modrinth:farmers-delight:igQdwIqn') { transitive = false }
+    compileOnly(farmersDelight)
+    if (providers.gradleProperty('withFarmersDelight').isPresent()) runtimeOnly(farmersDelight)
     compileOnly(fg.deobf('maven.modrinth:iron-chests:YjbOtYwN') { transitive = false })
     compileOnly(fg.deobf('maven.modrinth:sophisticated-backpacks:kHCIrzhV') { transitive = false })
     compileOnly(fg.deobf('maven.modrinth:sophisticated-core:45N2w0YX') { transitive = false })

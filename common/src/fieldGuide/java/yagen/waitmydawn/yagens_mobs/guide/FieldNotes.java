@@ -19,6 +19,7 @@ import net.minecraft.world.phys.AABB;
 import yagen.waitmydawn.yagens_mobs.entity.bubblesalamander.*;
 import yagen.waitmydawn.yagens_mobs.entity.collector.Collector;
 import yagen.waitmydawn.yagens_mobs.entity.butterfly.*;
+import yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrab;
 import yagen.waitmydawn.yagens_mobs.entity.kavat.*;
 import yagen.waitmydawn.yagens_mobs.entity.salvage.SalvageRay;
 import yagen.waitmydawn.yagens_mobs.entity.velocipod.Velocipod;
@@ -57,6 +58,11 @@ public final class FieldNotes {
         if (species.equals("collector")) {
             return java.util.Arrays.stream(Collector.Coat.values()).map(coat -> coat.key).toList();
         }
+        if (species.equals("hearthclaw_crab")) {
+            result.add("young");
+            for (int stage = 0; stage <= 5; stage++) result.add("adult/stage_" + stage);
+            return List.copyOf(result);
+        }
         if (species.equals("kavat")) {
             for (var breed : KavatGenes.BREEDS) for (var coat : KavatGenes.COATS)
                 for (var ear : KavatGenes.EARS) for (var tail : KavatGenes.TAILS)
@@ -92,6 +98,7 @@ public final class FieldNotes {
         if (platform != null) return platform.observe().apply(mob);
         String age = mob.isBaby() ? "young" : "adult";
         if (mob instanceof Collector collector) return List.of(collector.coat());
+        if (mob instanceof HearthclawCrab crab) return List.of(crab.isBaby() ? age : age + "/stage_" + crab.stage());
         if (mob instanceof Kavat cat) {
             var g = cat.genes();
             return cat.decoy() ? List.of() : List.of(String.join("/", KavatGenes.BREEDS.get(g.breed()),

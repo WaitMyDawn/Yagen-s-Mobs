@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "yagen.waitmydawn.yagens_mobs.entity.hearthclaw.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "KitchenCraftingStorage"
+  ],
+  "client": ["ServingPlateItemRender"],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "refmap": "yagens_mobs.refmap.json"
+}

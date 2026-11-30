@@ -128,12 +128,14 @@ public final class ModItems {
                         .displayItems((parameters, output) -> {
                             SlumberSnails.addCreativeItems(output);
                             CoralFishes.addCreativeItems(output);
+                            yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs.addCreativeItems(output);
                             ENTRIES.stream()
                                 .filter(item -> item != AIR_BLADDER.get())
                                 .filter(item -> item != FIELD_GUIDE.get() || FieldGuide.isAvailable())
                                 .sorted(Comparator.comparing(item -> item instanceof SpawnEggItem))
                                 .forEach(output::accept);
                             output.accept(CoralFishes.EGG);
+                            output.accept(yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs.EGG);
                         })
                         .build());
     }

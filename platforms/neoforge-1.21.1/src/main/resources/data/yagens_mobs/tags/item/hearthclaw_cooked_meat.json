@@ -1,0 +1,25 @@
+{
+  "values": [
+    "minecraft:cooked_beef",
+    "minecraft:cooked_porkchop",
+    "minecraft:cooked_chicken",
+    "minecraft:cooked_mutton",
+    "minecraft:cooked_rabbit",
+    "minecraft:cooked_cod",
+    "minecraft:cooked_salmon",
+    "yagens_mobs:cooked_desert_skate",
+    "yagens_mobs:cooked_tube_coral_fish",
+    "yagens_mobs:cooked_brain_coral_fish",
+    "yagens_mobs:cooked_bubble_coral_fish",
+    "yagens_mobs:cooked_fire_coral_fish",
+    "yagens_mobs:cooked_horn_coral_fish",
+    {
+      "id": "#c:foods/cooked_meat",
+      "required": false
+    },
+    {
+      "id": "#c:foods/cooked_fish",
+      "required": false
+    }
+  ]
+}

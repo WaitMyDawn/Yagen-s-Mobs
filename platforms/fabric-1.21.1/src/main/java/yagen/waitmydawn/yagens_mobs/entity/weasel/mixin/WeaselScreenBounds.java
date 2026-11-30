@@ -8,5 +8,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface WeaselScreenBounds {
     @Accessor("leftPos") int yagensMobs$left();
     @Accessor("topPos") int yagensMobs$top();
+    @Accessor("imageWidth") int yagensMobs$width();
     @Accessor("imageHeight") int yagensMobs$height();
 }

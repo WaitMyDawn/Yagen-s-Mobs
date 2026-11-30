@@ -1,0 +1,28 @@
+{
+  "model": {
+    "type": "minecraft:condition",
+    "property": "minecraft:has_component",
+    "component": "minecraft:container",
+    "ignore_default": true,
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "yagens_mobs:item/hearthclaw_plate"
+    },
+    "on_true": {
+      "type": "minecraft:composite",
+      "models": [
+        {
+          "type": "minecraft:model",
+          "model": "yagens_mobs:item/hearthclaw_plate"
+        },
+        {
+          "type": "minecraft:special",
+          "base": "yagens_mobs:item/hearthclaw_plate",
+          "model": {
+            "type": "yagens_mobs:serving_plate_food"
+          }
+        }
+      ]
+    }
+  }
+}

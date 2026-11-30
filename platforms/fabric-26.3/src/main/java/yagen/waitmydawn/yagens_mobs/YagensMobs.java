@@ -50,6 +50,7 @@ public final class YagensMobs implements ModInitializer {
         yagen.waitmydawn.yagens_mobs.entity.salvage.SalvageRays.register();
         yagen.waitmydawn.yagens_mobs.entity.weasel.SnowcacheWeasels.register();
         CoralFishes.register();
+        yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs.register();
         ModItems.register();
         SnowcacheFur.install();
         ServerTickEvents.END_LEVEL_TICK.register(level -> level.players().forEach(MoltVoidProtection::tick));

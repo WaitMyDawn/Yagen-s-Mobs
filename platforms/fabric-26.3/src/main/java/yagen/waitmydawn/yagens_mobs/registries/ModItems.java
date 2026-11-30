@@ -124,10 +124,12 @@ public final class ModItems {
                         .icon(() -> COOKED_DESERT_SKATE.get().getDefaultInstance())
                         .displayItems((parameters, output) -> {
                             SlumberSnails.addCreativeItems(output);
+                            yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs.addCreativeItems(output);
                             ENTRIES.stream()
                                 .filter(item -> item != AIR_BLADDER.get())
                                 .sorted(Comparator.comparing(item -> item instanceof SpawnEggItem))
                                 .forEach(output::accept);
+                            output.accept(yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs.EGG);
                         })
                         .build());
     }

@@ -77,6 +77,7 @@ public final class ClientSetup implements ClientModInitializer {
         MenuScreens.register(ModBlocks.INCUBATOR_MENU.get(),yagen.waitmydawn.yagens_mobs.entity.kavat.IncubatorScreen::new);
         LumenRenderer.register();
         CoralFishRenderer.register();
+        yagen.waitmydawn.yagens_mobs.entity.hearthclaw.client.HearthclawClient.register();
         SlumberSnailRenderer.register();
         yagen.waitmydawn.yagens_mobs.entity.weasel.client.WeaselClient.register();
         yagen.waitmydawn.yagens_mobs.entity.salvage.SalvageClient.register();

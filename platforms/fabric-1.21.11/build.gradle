@@ -44,7 +44,14 @@ repositories {
 dependencies { modImplementation "maven.modrinth:geckolib:${geckolib_artifact}" }
 
 tasks.named('processResources') {
+    from('../neoforge-1.21.1/src/plate/resources') {
+        include 'assets/**'
+    }
     from('../neoforge-1.21.1/src/main/resources') {
+        exclude 'assets/yagens_mobs/models/block/hearthclaw_kitchen_fire.json'
+        include 'data/yagens_mobs/tags/block/hearthclaw_*.json', 'data/yagens_mobs/tags/item/hearthclaw_*.json'
+        include 'data/yagens_mobs/tags/worldgen/biome/hearthclaw_*.json'
+        include 'data/yagens_mobs/loot_table/blocks/hearthclaw_*.json', 'data/yagens_mobs/loot_table/entities/hearthclaw_*.json'
         include 'data/yagens_mobs/tags/worldgen/biome/collector/**'
         include 'assets/**', 'data/yagens_mobs/**/salvage_ray*.json', 'data/yagens_mobs/loot_table/blocks/salvage_nest_box.json'
         include 'data/yagens_mobs/tags/worldgen/biome/snowcache_weasel_spawns.json'
@@ -114,3 +121,18 @@ dependencies {
 apply from: '../../gradle/bladder.gradle'
 apply from: '../../gradle/gathering.gradle'
 apply from: '../../gradle/collector-pools.gradle'
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven { url = providers.gradleProperty('farmersDelightRepository').orElse('https://api.modrinth.com/maven').get() }
+        }
+        filter { includeModule('maven.modrinth', 'farmers-delight-refabricated') }
+    }
+}
+dependencies {
+    modCompileOnly('maven.modrinth:farmers-delight-refabricated:z70iEKnH') { transitive = false }
+    if (providers.gradleProperty('withFarmersDelight').isPresent()) {
+        modRuntimeOnly('maven.modrinth:farmers-delight-refabricated:z70iEKnH') { transitive = false }
+    }
+}

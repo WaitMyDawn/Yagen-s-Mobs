@@ -1,6 +1,7 @@
 package yagen.waitmydawn.yagens_mobs.config;
 
 import com.electronwill.nightconfig.core.CommentedConfig;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Supplier;
 import net.fabricmc.loader.api.FabricLoader;
@@ -20,16 +21,45 @@ public final class ClientConfigs {
                     && s.split(",", -1).length == 4 ? s : DEFAULT_KAVAT_ORDER,
             "Field guide dictionary sort. Use breed, coat, ear and tail once each, separated by commas.");
     private static volatile CommentedConfig active = CommentedConfig.inMemory();
+    public enum ProgressPosition { LEFT, SURROUND }
+
+    private static final FabricConfig.Value<String> PROGRESS = new FabricConfig.Value<>("hearthclawProgressPosition", "LEFT",
+            raw -> raw instanceof String value && "SURROUND".equalsIgnoreCase(value) ? "SURROUND" : "LEFT",
+            "Cooking progress in the Hearthclaw Crab bubble. LEFT puts a compact ring before the dish. SURROUND draws a ring around it.");
+    public static final Supplier<ProgressPosition> HEARTHCLAW_PROGRESS_POSITION = () ->
+            "SURROUND".equalsIgnoreCase(PROGRESS.value(active)) ? ProgressPosition.SURROUND : ProgressPosition.LEFT;
+
     public static final Supplier<Boolean> SAND_TRAILS = () -> TRAILS.value(active);
     public static final Supplier<Double> VELOCIPOD_MAX_CAMERA_PULLBACK = () -> PULLBACK.value(active);
 
     public static final Supplier<String> KAVAT_SORT_ORDER = () -> KAVAT_ORDER.value(active);
 
+    public enum PlateDisplay { FLAT, UPRIGHT }
+
+    private static final FabricConfig.Value<String> PLATE_DISPLAY = new FabricConfig.Value<>("hearthclawPlateDisplay", "FLAT",
+            raw -> raw instanceof String value && "UPRIGHT".equalsIgnoreCase(value) ? "UPRIGHT" : "FLAT",
+            "Food display on serving plates. FLAT stacks items on the plate. UPRIGHT faces the camera.");
+    public static final Supplier<PlateDisplay> HEARTHCLAW_PLATE_DISPLAY =
+            () -> PlateDisplay.valueOf(PLATE_DISPLAY.value(active));
+    private static final List<FabricConfig.Value<?>> SETTINGS = List.of(TRAILS, PULLBACK, KAVAT_ORDER, PROGRESS, PLATE_DISPLAY);
+
     private ClientConfigs() {
     }
 
     public static void reload() {
-        var path = FabricLoader.getInstance().getConfigDir().resolve(ModIdentity.CLIENT_CONFIG);
-        active = FabricConfig.load(path, List.of(TRAILS, PULLBACK, KAVAT_ORDER));
+        active = FabricConfig.load(path(), SETTINGS);
+    }
+
+    public static PlateDisplay togglePlateDisplay() {
+        PlateDisplay next = HEARTHCLAW_PLATE_DISPLAY.get() == PlateDisplay.FLAT ? PlateDisplay.UPRIGHT : PlateDisplay.FLAT;
+        active = FabricConfig.load(path(), SETTINGS, file -> {
+            file.set(PLATE_DISPLAY.key(), next.name());
+            return true;
+        });
+        return next;
+    }
+
+    private static Path path() {
+        return FabricLoader.getInstance().getConfigDir().resolve(ModIdentity.CLIENT_CONFIG);
     }
 }

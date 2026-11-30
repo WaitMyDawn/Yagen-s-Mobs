@@ -70,6 +70,10 @@ final class SpecimenPortrait {
                 model += "_" + v[1];
                 texture = model;
             }
+            case "hearthclaw_crab" -> {
+                String stage = young ? "stage_0" : v[2];
+                if (!stage.equals("stage_5")) texture += "_" + stage;
+            }
             case "rock_hanger", "slumber_snail" -> {
             }
             default -> throw new IOException("Missing portrait model for " + species);
@@ -104,6 +108,9 @@ final class SpecimenPortrait {
                 }
                 mat.translate(-pivot.x, -pivot.y, -pivot.z);
                 transforms.put(name, mat);
+                // The stage-zero portrait depicts the unassigned crab. Later stages depict working chefs.
+                if (species.equals("hearthclaw_crab") && name.equals("chef_hat") && (young || v[2].equals("stage_0")))
+                    continue;
                 if (!bone.has("cubes") || (name.equals("female_frills") && !v[v.length - 1].equals("female")))
                     continue;
                 for (var c : bone.getAsJsonArray("cubes")) {
@@ -157,6 +164,8 @@ final class SpecimenPortrait {
             float scale = Math.min((W - 8) / Math.max(.01f, x1 - x0), (H - 8) / Math.max(.01f, y1 - y0));
             if (young && species.equals("salvage_ray"))
                 scale *= .72f;
+            if (young && species.equals("hearthclaw_crab"))
+                scale *= .5f;
             var img = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
             float[] depth = new float[W * H];
             Arrays.fill(depth, Float.NEGATIVE_INFINITY);

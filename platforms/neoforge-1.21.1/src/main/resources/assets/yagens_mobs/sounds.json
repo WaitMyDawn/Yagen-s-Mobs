@@ -17,5 +17,39 @@
   "slumber_snail.spore_spray": {
     "subtitle": "subtitles.yagens_mobs.slumber_snail.spore_spray",
     "sounds": ["yagens_mobs:entity/slumber_snail/spore_spray"]
+  },
+  "hearthclaw_cabinet.open": {
+    "sounds": [
+      {
+        "name": "minecraft:block.wooden_trapdoor.open",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.yagens_mobs.hearthclaw_cabinet.open"
+  },
+  "hearthclaw_cabinet.close": {
+    "sounds": [
+      {
+        "name": "minecraft:block.wooden_trapdoor.close",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.yagens_mobs.hearthclaw_cabinet.close"
+  },
+  "hearthclaw_cabinet.latch_open": {
+    "sounds": [
+      {
+        "name": "minecraft:block.barrel.open",
+        "type": "event"
+      }
+    ]
+  },
+  "hearthclaw_cabinet.latch_close": {
+    "sounds": [
+      {
+        "name": "minecraft:block.barrel.close",
+        "type": "event"
+      }
+    ]
   }
 }

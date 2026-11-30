@@ -45,6 +45,10 @@ dependencies { implementation "maven.modrinth:geckolib:${geckolib_artifact}" }
 
 tasks.named('processResources') {
     from('../neoforge-1.21.1/src/main/resources') {
+        exclude 'assets/yagens_mobs/models/block/hearthclaw_kitchen_fire.json'
+        include 'data/yagens_mobs/tags/block/hearthclaw_*.json', 'data/yagens_mobs/tags/item/hearthclaw_*.json'
+        include 'data/yagens_mobs/tags/worldgen/biome/hearthclaw_*.json'
+        include 'data/yagens_mobs/loot_table/blocks/hearthclaw_*.json', 'data/yagens_mobs/loot_table/entities/hearthclaw_*.json'
         include 'data/yagens_mobs/tags/worldgen/biome/collector/**'
         exclude 'assets/yagens_mobs/models/block/void_cloud*.json'
         include 'assets/**', 'data/yagens_mobs/**/salvage_ray*.json', 'data/yagens_mobs/loot_table/blocks/salvage_nest_box.json'
@@ -67,8 +71,11 @@ tasks.named('processResources') {
 }
 
 tasks.named('processResources') {
+    from('../neoforge-1.21.1/src/plate/resources') {
+        include 'assets/**'
+    }
     from('../fabric-1.21.11/src/main/resources') {
-        include 'assets/**', 'data/yagens_mobs/recipe/*slumber_snail_shell*.json', 'data/yagens_mobs/recipe/coral_fish/**'
+        include 'assets/**', 'data/yagens_mobs/recipe/*slumber_snail_shell*.json', 'data/yagens_mobs/recipe/coral_fish/**', 'data/yagens_mobs/recipe/hearthclaw_*.json'
     }
 }
 
@@ -125,6 +132,83 @@ def stagedCoralFish = tasks.register('stageModernCoralFishSources', Sync) {
 sourceSets.main.java.srcDir(stagedCoralFish)
 idea.module.generatedSourceDirs += layout.buildDirectory.dir('generated/sources/modern-coral-fish').get().asFile
 
+def stagedHearthclaw = tasks.register('stageModernHearthclawSources', Sync) {
+    inputs.file(layout.projectDirectory.file('build.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    from('../fabric-1.21.11/src/main/java') {
+        include 'yagen/waitmydawn/yagens_mobs/entity/hearthclaw/**/*.java'
+        exclude '**/FoodCabinetRenderer.java', '**/HearthclawRenderer.java'
+        // The same state and behavior run on both modern versions. Adapt only renamed APIs and changed value types.
+        filter { line -> line.replace('software.bernie.geckolib.', 'com.geckolib.')
+                .replace('net.fabricmc.fabric.api.screenhandler.v1.', 'net.fabricmc.fabric.api.menu.v1.')
+                .replace('ExtendedScreenHandlerType', 'ExtendedMenuType')
+                .replace('ExtendedScreenHandlerFactory', 'ExtendedMenuProvider')
+                .replace('import net.fabricmc.fabric.api.object.builder.v1.world.poi.PointOfInterestHelper;', 'import net.minecraft.world.entity.ai.village.poi.PoiTypes;')
+                .replace('PointOfInterestHelper.register(key.identifier(), 0, 1, block);',
+                         'PoiTypes.register(BuiltInRegistries.POINT_OF_INTEREST_TYPE, key, java.util.Set.copyOf(block.getStateDefinition().getPossibleStates()), 0, 1);')
+                .replace('InventoryStorage', 'ContainerStorage')
+                .replace('PathType.DAMAGE_FIRE', 'PathType.FIRE')
+                .replace('PathType.DAMAGE_OTHER', 'PathType.DAMAGING')
+                .replace('player.getInventory().placeItemBackInInventory(carried)', 'player.getInventory().placeItemBackInInventory(carried, net.minecraft.util.Prediction.SERVER_ONLY)')
+                .replace('        player.getInventory().placeItemBackInInventory(stack);',
+                         '        player.getInventory().placeItemBackInInventory(stack, net.minecraft.util.Prediction.SERVER_ONLY);')
+                .replace('        player.displayClientMessage(Component.translatable(key), true);',
+                         '        player.sendOverlayMessage(Component.translatable(key));')
+                .replace('    private static final MapCodec<KitchenBlock> CODEC = simpleCodec(KitchenBlock::new);', '')
+                .replace('    private static final MapCodec<FoodCabinetBlock> CODEC = simpleCodec(FoodCabinetBlock::new);', '')
+                .replace('    private static final MapCodec<ServingPlateBlock> CODEC = simpleCodec(ServingPlateBlock::new);', '')
+                .replace('    @Override protected MapCodec<KitchenBlock> codec() { return CODEC; }', '')
+                .replace('    @Override protected MapCodec<FoodCabinetBlock> codec() { return CODEC; }', '')
+                .replace('    @Override protected MapCodec<ServingPlateBlock> codec() { return CODEC; }', '')
+                .replace('net.minecraft.client.renderer.state.CameraRenderState', 'net.minecraft.client.renderer.state.level.CameraRenderState')
+                .replace('poses.mulPose(Axis.', 'yagen.waitmydawn.yagens_mobs.client.RenderPose.rotate(poses, Axis.')
+                .replace('pose.mulPose(Axis.XP.rotationDegrees(-67))',
+                         'yagen.waitmydawn.yagens_mobs.client.RenderPose.rotate(pose, Axis.XP.rotationDegrees(-67))')
+                .replace('ItemStack item = latest;', 'ItemStack item = latest.create();')
+                .replace('submit(@Nullable FoodDisplay food, ItemDisplayContext context, PoseStack pose,',
+                         'submit(@Nullable FoodDisplay food, PoseStack pose,')
+                .replace('implements SpecialModelRenderer.Unbaked {', 'implements SpecialModelRenderer.Unbaked<FoodDisplay> {')
+                .replace('public SpecialModelRenderer<?> bake(SpecialModelRenderer.BakingContext context)',
+                         'public SpecialModelRenderer<FoodDisplay> bake(SpecialModelRenderer.BakingContext context)')
+                .replace('for (ItemStack food : contents.nonEmptyItems()) {',
+                         'for (var item : contents.nonEmptyItems()) {\n            ItemStack food = item.create();')
+                .replace('import net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap;', '')
+                .replace('import net.minecraft.client.renderer.chunk.ChunkSectionLayer;', '')
+                .replace('        BlockRenderLayerMap.putBlock(HearthclawCrabs.KITCHEN, ChunkSectionLayer.CUTOUT);', '')
+                .replace('BlockPos.withinManhattan(', 'BlockPos.withinBoxByManhattanDistance(')
+                .replace('.getDayTime()', '.getOverworldClockTime()')
+                .replace('PayloadTypeRegistry.playC2S()', 'PayloadTypeRegistry.serverboundPlay()')
+                .replace('PayloadTypeRegistry.playS2C()', 'PayloadTypeRegistry.clientboundPlay()')
+                .replace('container == null ? ItemStack.EMPTY : container.copy()', 'container == null ? ItemStack.EMPTY : container.create()')
+                .replace('recipe.assemble(input, level.registryAccess())', 'recipe.assemble(input)')
+                .replace('cutting.getResults().stream().filter',
+                         'cutting.getResults().stream().filter(java.util.Objects::nonNull).map(net.minecraft.world.item.ItemStackTemplate::create).filter')
+                .replace('GuiGraphics', 'GuiGraphicsExtractor')
+                .replace('client.setScreen(', 'client.gui.setScreen(')
+                .replace('minecraft.setScreen(', 'minecraft.gui.setScreen(')
+                .replace('.screen instanceof KitchenRecipePicker', '.gui.screen() instanceof KitchenRecipePicker')
+                .replace('Screens.getButtons(', 'Screens.getWidgets(')
+                .replace('public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tick)', 'public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tick)')
+                .replace('super.render(graphics, mouseX, mouseY, tick)', 'super.extractRenderState(graphics, mouseX, mouseY, tick)')
+                .replace('renderBackground(', 'extractBackground(')
+                .replace('protected void renderBg(GuiGraphicsExtractor graphics, float tick, int x, int y) {',
+                         'public void extractBackground(GuiGraphicsExtractor graphics, int x, int y, float tick) { super.extractBackground(graphics, x, y, tick);')
+                .replace('super(menu, inventory, title);', 'super(menu, inventory, title, 176, KitchenMenus.CABINET_BODY + 96);')
+                .replace('            imageHeight = KitchenMenus.CABINET_BODY + 96;', '')
+                .replace('renderTooltip(graphics, mouseX, mouseY)', 'extractTooltip(graphics, mouseX, mouseY)')
+                .replace('ScreenEvents.beforeRender(', 'ScreenEvents.beforeExtract(')
+                .replace('renderContents(GuiGraphicsExtractor', 'extractContents(GuiGraphicsExtractor')
+                .replace('renderDefaultSprite(', 'extractDefaultSprite(')
+                .replace('.drawCenteredString(', '.centeredText(')
+                .replace('.drawString(', '.text(')
+                .replace('.renderItem(', '.item(')
+                .replace('.renderItemDecorations(font, stack, x + 1, y + 1)', '.itemDecorations(font, stack, x + 1, y + 1, null)')
+                .replace('.renderItemDecorations(Minecraft.getInstance().font, stack, x, y)', '.itemDecorations(Minecraft.getInstance().font, stack, x, y, null)') }
+    }
+    into layout.buildDirectory.dir('generated/sources/modern-hearthclaw')
+}
+sourceSets.main.java.srcDir(stagedHearthclaw)
+idea.module.generatedSourceDirs += layout.buildDirectory.dir('generated/sources/modern-hearthclaw').get().asFile
+
 
 repositories {
     maven {
@@ -148,3 +232,18 @@ dependencies {
 apply from: '../../gradle/bladder.gradle'
 apply from: '../../gradle/gathering.gradle'
 apply from: '../../gradle/collector-pools.gradle'
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven { url = providers.gradleProperty('farmersDelightRepository').orElse('https://api.modrinth.com/maven').get() }
+        }
+        filter { includeModule('maven.modrinth', 'farmers-delight-refabricated') }
+    }
+}
+dependencies {
+    compileOnly('maven.modrinth:farmers-delight-refabricated:Zdr0cHIz') { transitive = false }
+    if (providers.gradleProperty('withFarmersDelight').isPresent()) {
+        runtimeOnly('maven.modrinth:farmers-delight-refabricated:Zdr0cHIz') { transitive = false }
+    }
+}

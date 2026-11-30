@@ -11,7 +11,8 @@ public enum SpawnDefaults {
     COLLECTOR("collector", 1, 1, 1),
     KAVAT("kavat", 10, 1, 4),
     SLUMBER_SNAIL("slumber_snail", 4, 1, 2),
-    CORAL_FISH("coral_fish", 8, 2, 6);
+    CORAL_FISH("coral_fish", 8, 2, 6),
+    HEARTHCLAW_CRAB("hearthclaw_crab", 20, 1, 2);
 
     public static final double DESERT_SKATE_JUVENILE_CHANCE = 0.25;
     public static final double CONDROC_JUVENILE_CHANCE = 0.20;

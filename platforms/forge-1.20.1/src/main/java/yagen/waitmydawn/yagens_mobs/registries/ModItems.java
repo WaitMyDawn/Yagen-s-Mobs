@@ -1,6 +1,7 @@
 package yagen.waitmydawn.yagens_mobs.registries;
 
 import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralFishes;
+import yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs;
 import yagen.waitmydawn.yagens_mobs.entity.slumbersnail.SlumberSnails;
 import java.util.function.Supplier;
 import java.util.Map;
@@ -78,6 +79,7 @@ public final class ModItems {
                     .displayItems((parameters, output) -> {
                         SlumberSnails.addCreativeItems(output);
                         CoralFishes.addCreativeItems(output);
+                        HearthclawCrabs.addCreativeItems(output);
                         ITEMS.getEntries().stream()
                             .map(RegistryObject::get)
                             .filter(item -> item != ModItems.AIR_BLADDER.get())
@@ -85,6 +87,7 @@ public final class ModItems {
                             .sorted(Comparator.comparing(item -> item instanceof SpawnEggItem))
                             .forEach(output::accept);
                         output.accept(CoralFishes.EGG.get());
+                        output.accept(HearthclawCrabs.EGG.get());
                     })
                     .build());
 

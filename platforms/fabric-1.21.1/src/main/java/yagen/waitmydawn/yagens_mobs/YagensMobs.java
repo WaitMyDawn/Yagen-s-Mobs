@@ -64,6 +64,7 @@ public final class YagensMobs implements ModInitializer {
         LumenButterflies.register();
         SlumberSnails.register();
         CoralFishes.register();
+        yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs.register();
         KavatMemories.register();
         PayloadTypeRegistry.playS2C().register(
                 KavatRescue.TYPE, KavatRescue.CODEC);

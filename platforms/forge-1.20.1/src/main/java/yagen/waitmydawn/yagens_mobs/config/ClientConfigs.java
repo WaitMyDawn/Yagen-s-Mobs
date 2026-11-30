@@ -17,6 +17,18 @@ public final class ClientConfigs {
                     .map(String::trim).collect(java.util.stream.Collectors.toSet())
                     .equals(java.util.Set.of("breed", "coat", "ear", "tail"))
                     && s.split(",", -1).length == 4);
+    public enum CookingProgressPosition { LEFT, SURROUND }
+
+    public static final ForgeConfigSpec.EnumValue<CookingProgressPosition> HEARTHCLAW_PROGRESS_POSITION = BUILDER
+            .comment("Cooking progress in the Hearthclaw Crab bubble. LEFT puts a compact ring before the dish. SURROUND draws a ring around it.")
+            .defineEnum("hearthclawProgressPosition", CookingProgressPosition.LEFT);
+
+    public enum PlateDisplay { FLAT, UPRIGHT }
+
+    public static final ForgeConfigSpec.EnumValue<PlateDisplay> HEARTHCLAW_PLATE_DISPLAY = BUILDER
+            .comment("Food display on serving plates. FLAT stacks items on the plate. UPRIGHT faces the camera.")
+            .defineEnum("hearthclawPlateDisplay", PlateDisplay.FLAT);
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     private ClientConfigs() {

@@ -1,8 +1,8 @@
 # 游戏机制 / Gameplay
 
-本页记录当前仓库中已实现的玩法，数值以 **NeoForge 1.21.1** 为基准。十一种生物均已接入五个构建目标。版本和前置依赖见 [README](README.md)，版本变更见 [更新日志](docs/changelog/)。
+本页记录当前仓库中已实现的玩法，数值以 **NeoForge 1.21.1** 为基准。所有生物均已接入五个构建目标。版本和前置依赖见 [README](README.md)，版本变更见 [更新日志](docs/changelog/)。
 
-This guide documents implemented gameplay in the current source tree, using **NeoForge 1.21.1** for its values. All eleven creatures are available on all five build targets. See the [README](README.md) for versions and dependencies and the [changelog](docs/changelog/) for release history.
+This guide documents implemented gameplay in the current source tree, using **NeoForge 1.21.1** for its values. All creatures are available on all five build targets. See the [README](README.md) for versions and dependencies and the [changelog](docs/changelog/) for release history.
 
 ## 目录 / Contents
 
@@ -18,6 +18,7 @@ This guide documents implemented gameplay in the current source tree, using **Ne
 - [雪藏鼬 / Snowcache Weasel](#snowcache-weasel)
 - [库娃与孵化器 / Kavat and incubator](#kavat)
 - [眠菌螺 / Slumber Snail](#slumber-snail)
+- [灶钳蟹 / Hearthclaw Crab](#hearthclaw-crab)
 - [Xaero 生物头像 / Xaero entity icons](#xaero-entity-icons)
 - [合成与获取 / Crafting and acquisition](#recipes)
 
@@ -54,6 +55,7 @@ The server config file is `yagens_mobs-server.toml`. NeoForge and Fabric use `co
 | `rock_hanger` | 怪物池。普通地下洞穴、溶洞和繁茂洞穴，跳过深暗之域和和平难度。 / Monster pool. Ordinary underground caves, dripstone caves, and lush caves, excluding the Deep Dark and Peaceful difficulty. | 普通、溶洞 10，繁茂 3 / 10 ordinary and dripstone, 3 lush | 1 |
 | `bubble_salamander` | 水生动物池。河流、温水海洋和暖水海洋。 / Water creature pool. Rivers, lukewarm oceans, and warm oceans. | 河流 5，海洋 3 / 5 river, 3 ocean | 1–2 |
 | `coral_fish` | 水生环境池。暖水海洋中活珊瑚附近的水域。 / Water ambient pool. Water near live coral in warm oceans. | 8 | 2–6 |
+| `hearthclaw_crab` | 动物池。丛林、竹林和稀疏丛林的合适地面。 / Creature pool. Suitable ground in jungles, bamboo jungles and sparse jungles. | 20 | 1–2 |
 | `velocipod` | 动物池。沼泽、红树林沼泽的露天干燥地面。 / Creature pool. Dry ground under open sky in swamps and mangrove swamps. | 6 | 1–2 |
 | `lumen_butterfly` | 动物池。繁花森林、平原、向日葵平原和草甸。 / Creature pool. Flower forests, plains, sunflower plains, and meadows. | 8 | 2–4 |
 | `salvage_ray` | 末地外岛巢穴结构。 / Outer End nest structure. | `nestChance = 0.75` | 2–3 |
@@ -65,7 +67,7 @@ The server config file is `yagens_mobs-server.toml`. NeoForge and Fabric use `co
 
 Regular creature entries use `weight`, `minGroupSize`, and `maxGroupSize`. Set `weight` to zero to disable natural spawning. Weight determines the relative share of selection within the same biome and pool. Spawn attempts also pass mob cap and placement checks. Group sizes count attempts. A maximum below the minimum is raised to the minimum. Condroc weights are scaled by 0.4 in arid biomes and 0.13 in other biomes with qualifying ravines. Ocean salamanders use 0.5 and lush-cave Rock Hangers use 0.3. Scaling rounds to the nearest integer and keeps nonzero entries at a minimum of 1. Salvage Rays use `nestChance` for structure candidates and a chance of zero disables new nests. Legacy `enabled = false` settings migrate to the corresponding zero value.
 
-NeoForge 1.21.1 中，十一种生物都可以随区块保存，远离玩家也会保留。秃鹫可在露天陆地或树冠上方 0–3 格入场；吊岩兽也会从距洞顶 1–4 格的空气中寻找天然锚点，仍须满足黑暗与 16 格净空。 / On NeoForge 1.21.1, all eleven species survive distance-based despawning and save with their chunks. Condrocs can spawn up to three blocks above exposed ground or foliage. Rock Hangers can also find an anchor from air within four blocks of a cave ceiling. Darkness and 16 blocks of clearance still apply.
+NeoForge 1.21.1 中，模组生物都可以随区块保存，远离玩家也会保留。秃鹫可在露天陆地或树冠上方 0–3 格入场；吊岩兽也会从距洞顶 1–4 格的空气中寻找天然锚点，仍须满足黑暗与 16 格净空。 / On NeoForge 1.21.1, the mod's creatures survive distance-based despawning and save with their chunks. Condrocs can spawn up to three blocks above exposed ground or foliage. Rock Hangers can also find an anchor from air within four blocks of a cave ceiling. Darkness and 16 blocks of clearance still apply.
 
 ### 宠物停火与避险 / Pet commands and hazards
 
@@ -483,6 +485,55 @@ Coral Fish are passive fish with **8 health**. Their five variants match tube, b
 - **Drops and cooking.** A fish drops 1–3 raw fish and 0–1 oil of its own variant. Each Looting level rolls a separate 50% chance to add one meat and one oil. Raw fish restores 4 hunger and 3 saturation. Cook it in a furnace, smoker or campfire to get the matching cooked fish, which restores 8 hunger and 6 saturation.
 - **Oil.** Use the corresponding oil on a living coral plant, floor fan, wall fan or full coral block to keep it alive out of water. Oil revives dead coral of the same type and keeps wall fans facing the same way. Plants and fans still need support. Coatings persist across saves. Apply oil again after removing and replacing a coral.
 - **Field guide and minimap.** Platforms with Patchouli integration list a single Coral Fish entry. Observe an adult or a juvenile with a spyglass to record one of the five colors. With Xaero's entity radar enabled, the minimap shows a different face for each color.
+
+<a id="hearthclaw-crab"></a>
+## 灶钳蟹 / Hearthclaw Crab
+
+灶钳蟹是被动陆生生物，有 **16 点生命值**和 **2 点护甲**。它在丛林、竹林和稀疏丛林的合适地面上自然生成，包括长有草或蕨的地方，也可以用刷怪蛋放置。成年蟹能繁殖，也会自行认领空闲厨房。安装 Xaero 小地图并开启生物图标后，可在小地图上通过专用头像识别灶钳蟹。
+
+在支持帕秋莉联动的版本，生物图鉴有一张灶钳蟹卡片。用望远镜观察幼体和阶段 0–5 的成年蟹，可以分别记录这七种外观。
+
+The Hearthclaw Crab is a passive land animal with **16 health** and **2 armor**. It spawns on suitable ground in jungles, bamboo jungles and sparse jungles, including among grass and ferns. A spawn egg is also available. Adults can breed and claim vacant kitchens on their own. With entity icons enabled, Xaero's Minimap displays a dedicated Hearthclaw Crab face.
+
+The Patchouli Field Guide lists the crab on platforms with the integration. Observe a juvenile and adults at stages 0–5 through a spyglass to record the seven forms individually.
+
+厨房用镐采集，食材柜用斧采集，木制工具也能完整采集。
+
+Use a pickaxe to collect the kitchen and an axe to collect the food cabinet. Wooden tools are sufficient for both blocks.
+
+- **偏好食物和繁殖。** 野生或闲置的灶钳蟹会被手持西瓜片的玩家吸引。分别给两只成年蟹喂一片西瓜片即可繁殖。西瓜片也可加快幼蟹成长。
+- **壳片。** 成年灶钳蟹死亡时掉落 1–3 片灶钳蟹壳片，抢夺每级独立有 50% 概率额外掉落一片。每喂一片西瓜都有 5% 概率掉落一片壳片，在求偶和繁殖冷却期间仍可投喂。成功繁殖时两只亲代各掉一片，幼蟹长成时掉一片，厨师每次晋升也掉一片。幼蟹死亡时无壳片。
+- **认领厨房。** 灶钳蟹会在 16 格内找自己能走到的空闲厨房。一座厨房只有一只厨师蟹，成年蟹认领后会戴上厨师帽。幼年体是阶段 0，需要长大后才能认领。厨房前留空，放一个下半砖踏台可以让钳子更贴合台面的高度。
+- **每日菜单和指定菜品。** 认领时和之后每天日出时，蟹会从含有至少两种实际食材的合成或厨锅配方中抽取一道菜。头顶的气泡显示菜品和每批会提供的一整种食材，例如两根胡萝卜。做菜时，气泡内会在菜品左侧显示一个较小、粗线条的进度环。客户端配置 `hearthclawProgressPosition` 默认为 `LEFT`，设为 `SURROUND` 可让进度环围绕菜品。左键点击「指定菜品」可按产物所属模组浏览。每种成品只显示一次，进入后可翻看完整配方并确认。方形菜品按钮优先显示指定菜品，其次显示已认领厨房的灶钳蟹每日菜品，两者都没有时显示问号。右键清除指定并恢复每日菜单。安装 JEI 时优先用 JEI 显示配方，未安装 JEI 时仍可查看农夫乐事厨锅的原生布局和餐具。
+- **开停业。** 厨房初始停业。熄灭的营火表示停业，亮着的营火表示开业。打开后会连续出菜，填入次数则每成功交付一批扣减一次，减到零就停业，留空时一直制作。持续红石信号会反转开停业。比如停业时通电会开业，通电期间手动停业后再断电，厨房会重新开业。
+- **备料与取餐。** 把食材放进厨房 8 格内的食材柜。自动做菜使用独立餐具页中的空碗、玻璃瓶、空桶或南瓜。食材柜有 63 格，收纳可食用物品以及当前食物配方使用的食材，包括农夫乐事的稻米。食材资格随配方和标签重新加载。炉口做菜时发出 13 级方块光，伴有营火的噼啪声。玩家开关食材柜或灶钳蟹取放食材时，双门会开合并发声。灶钳蟹会先装盘，剩余成品再入柜。缺料或交付位置不足时保留原料。
+- **厨师阶段。** 新生成的灶钳蟹是阶段 0，五对肢体和身体同色。累计完成 8、32、128、512、2048 批菜后依次进入阶段 1–5。钳子先变红，再依次染红从前往后的步足。每升一阶，每批制作时间从 10 秒减少 1 秒。厨房 3 格内每只有经验的褐色蓄辉蝶额外推进一份进度，沿用褐色蓄辉蝶的工作加速消耗。例如阶段 5 加一只蝶需要 2.5 秒。
+- **自动处理肉类。** 缺少熟肉时，蟹可按熔炉配方用对应的生肉现做，计入原本的制作时间。餐具页可放农夫乐事的刀。蟹优先用厨房 4 格内放在砧板上的适配刀具。也可从餐具页取刀，在范围内的空砧板上切肉。猪肉和培根都可用时优先用培根，手头只有猪肉也能现切。成品、剩余食材和刀具耐久随成功交付结算。能存入食材柜的余料会入柜，其余副产物掉在厨房旁。
+- **手动使用。** 用页眉箭头切换原版工作台、熔炉、农夫乐事厨锅和餐具页。每页放入的物品可留在厨房，下次打开继续使用。手动熔炼需要燃料。安装农夫乐事后，厨锅页使用厨房自带的热源。安装 JEI 后，工作台和厨锅页可用 JEI 的「转移物品」从玩家物品栏填入食材。手动烹煮时，把碗等餐具放进厨锅自己的餐具槽。厨房用碗、木板、熔炉和平滑石头制作，食材柜用木板、木质活板门和箱子制作。
+
+- **Favorite food and breeding.** Wild or unassigned crabs approach players holding melon slices. Feed one slice each to two adults to breed them. Melon slices can also help juveniles grow.
+- **Shell fragments.** Adults drop 1–3 Hearthclaw Shell Fragments on death. Each level of Looting independently has a 50% chance to add one. Every melon feeding has a 5% chance to yield one fragment. Crabs still accept melon while in love or on breeding cooldown. Each parent sheds a fragment after successful breeding, a juvenile sheds one when it grows up, and a chef sheds one at each promotion. Juveniles do not drop fragments on death.
+- **Claiming a kitchen.** A crab looks for a reachable, unclaimed kitchen within 16 blocks. Each kitchen can have one chef. An adult puts on a chef hat after claiming it. Juveniles are stage 0 and can claim a kitchen once grown. Keep the front of the kitchen accessible. A bottom slab makes it easier for the crab's claws to reach the counter.
+- **Daily and custom dishes.** The crab picks a crafting or cooking-pot recipe with at least two distinct food ingredients when it claims a kitchen and at each sunrise. Its bubbles show the dish and the full amount of one ingredient it contributes to each batch. A small, thick ring to the left of the dish shows cooking progress. Change the client setting `hearthclawProgressPosition` from `LEFT` to `SURROUND` to draw the ring around the dish. Choose Dish groups outputs by mod and lists each item once. Open an item to page through its recipes and confirm one. The square dish button shows the selected dish, the chef's daily dish if no order is set, or a question mark if neither is available. Right-click to return to the daily dish. The preview uses JEI when available and can display the native Farmer's Delight cooking-pot layout, including its serving container, without JEI.
+- **Business hours.** Kitchens start closed. A lit campfire icon shows the kitchen is open. An unlit campfire shows it is closed. Open the kitchen and leave the batch field blank for continuous cooking. Enter a limit to close after that many successful batches. Continuous redstone power reverses the business setting. A closed kitchen opens while powered. Close it by hand while it is powered and it will open again when power goes away.
+- **Stocking and serving.** Put ingredients into 63-slot food cabinets within eight blocks. Their accepted ingredients follow loaded food recipes, including raw rice from Farmer's Delight. The separate Serving Supplies page holds bowls, glass bottles, empty buckets and pumpkins for automatic cooking. The hearth emits block light level 13 and crackles while cooking. The chef fills serving plates first, then puts the rest in cabinets. Cabinet doors animate and play a sound when a player opens or closes them, or when the crab accesses stock. Missing ingredients or insufficient space for the finished batch leave the stock intact.
+- **Chef stages.** Newly spawned crabs are stage 0 and their limbs match the shell. Successful batch totals of 8, 32, 128, 512 and 2,048 unlock stages 1–5. Claws turn red first, then the legs turn red in pairs from front to back. Batch time starts at ten seconds and falls by one second per stage. Each charged brown Lumen Butterfly within three blocks of the kitchen adds one share of progress at its normal workstation XP cost. A stage 5 chef takes 2.5 seconds with one helper.
+- **Preparing meat.** When cooked meat runs short, the crab can heat the corresponding raw meat during the normal work cycle. With Farmer's Delight, the crab prefers a compatible knife stored on a cutting board within four blocks. It can also use a knife from Serving Supplies at an empty board within that range. If a recipe accepts both porkchops and bacon, the crab prefers bacon and can cut it from raw porkchops. Knife durability, ingredients and output are settled together on delivery. Extra ingredients go into the cabinet, and byproducts the cabinet cannot store are dropped by the kitchen.
+- **Using the kitchen yourself.** Page arrows switch between vanilla crafting, smelting, the native Farmer's Delight cooking pot when installed, and Serving Supplies. Each page stores its contents with the kitchen. Manual smelting needs fuel. The cooking pot uses the kitchen's built-in heat source. JEI can transfer ingredients from the player's inventory into the crafting and cooking pot grids. For manual cooking, put bowls and other vessels into the cooking pot's own serving slot. Craft a kitchen from a bowl, planks, a furnace and smooth stone. Craft a food cabinet from planks, wooden trapdoors and a chest.
+
+### 盘子 / Serving plates
+
+用八个下界石英围住一片灶钳蟹壳片，一次可合成八个盘子。手持食物右键可放上一份，每盘最多九份，可混放。空手右键中心会吃最上面一份，右键边缘可把它取回。蛋糕按原版方式逐片吃。部分其他模组的食物需要放到地上才能食用，可先从边缘取下。空手左键能立刻拆下盘子。潜行右键盘子可将盘子连同食物一起收回，再摆放仍保留原有食物和顺序。
+
+手持盘子时潜行对空右键可切换当前客户端的显示方式。默认 `FLAT`，食物平放叠在盘中，各自保留放入时朝向玩家或灶钳蟹的角度。整盘收起、重新摆放后也会保留角度。`UPRIGHT` 模式下，食物图标从正面供玩家查看，最新一份在前，其余交错排成 V 形。配置键为 `hearthclawPlateDisplay`。灶钳蟹优先将成品放入厨房 8 格内的盘子，从最近的盘子开始。
+
+收起的盘子在手持、物品栏和掉落时会显示最上面的一份食物，摆回地面时可看到全部内容。
+
+Surround one Hearthclaw Shell Fragment with eight Nether Quartz to craft eight serving plates. Use food on a plate to add one portion. A plate holds up to nine portions and accepts mixed foods. With an empty hand, use the center to eat the top portion or the rim to take it. Cake retains its vanilla slices. Placeable dishes that need their own block interaction can be taken from the rim. Break a plate instantly with an empty hand, or sneak-use it to pick it up with the food in place. Setting it back down retains the contents and order.
+
+Sneak-use a held plate in the air to switch your client display. In the default `FLAT` mode, food stacks on the plate. Each portion faces the side from which the player or chef served it. Packing and replacing the plate preserves those angles. In `UPRIGHT` mode, icons face the camera and spread into a V with the newest portion in front. This uses the `hearthclawPlateDisplay` client setting. Chefs serve onto the nearest plates within eight blocks of the kitchen before using cabinets.
+
+A packed plate shows its top portion in hand, in the inventory and when dropped. Place the plate to see all its servings.
 
 ## 维护索引 / Maintenance index
 
