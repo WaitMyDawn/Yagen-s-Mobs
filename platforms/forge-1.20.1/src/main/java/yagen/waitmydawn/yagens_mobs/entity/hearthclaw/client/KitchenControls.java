@@ -6,10 +6,13 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.PageButton;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.api.distmarker.Dist;
@@ -39,6 +42,8 @@ public final class KitchenControls {
     private final DishButton order;
     private boolean syncing;
     private boolean edited;
+    private boolean draggingFromInventory;
+    private int pendingOrderRelease = -1;
     private @Nullable KitchenMenus.View last;
 
     private KitchenControls(AbstractContainerScreen<?> screen, KitchenMenus.Context context) {
@@ -94,6 +99,7 @@ public final class KitchenControls {
         if (controls == null || controls.screen != event.getScreen()) return;
         controls.layout();
         controls.refresh();
+        controls.order.dropReady = controls.acceptsDish(controls.screen.getMenu().getCarried());
     }
 
     @SubscribeEvent
@@ -108,11 +114,76 @@ public final class KitchenControls {
     public static void mouse(ScreenEvent.MouseButtonPressed.Pre event) {
         var controls = current;
         if (controls == null || controls.screen != event.getScreen()) return;
+        int button = event.getButton();
+        if (controls.pendingOrderRelease == button) controls.pendingOrderRelease = -1;
+        controls.draggingFromInventory = false;
         if (!controls.limit.isMouseOver(event.getMouseX(), event.getMouseY())) controls.commit();
-        if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT && controls.order.isMouseOver(event.getMouseX(), event.getMouseY())) {
+        boolean onOrder = controls.order.isMouseOver(event.getMouseX(), event.getMouseY());
+        if (onOrder && button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
             controls.send(Request.CLEAR, 0, "");
+            controls.pendingOrderRelease = button;
             event.setCanceled(true);
+        } else if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            ItemStack carried = controls.screen.getMenu().getCarried();
+            if (onOrder && !carried.isEmpty()) {
+                controls.selectDish(carried);
+                controls.pendingOrderRelease = button;
+                event.setCanceled(true);
+            } else if (carried.isEmpty() && !Screen.hasShiftDown()) {
+                controls.draggingFromInventory = controls.overInventorySlot(event.getMouseX(), event.getMouseY());
+            }
         }
+    }
+
+    @SubscribeEvent
+    public static void release(ScreenEvent.MouseButtonReleased.Pre event) {
+        var controls = current;
+        if (controls == null || controls.screen != event.getScreen()) return;
+        if (controls.pendingOrderRelease == event.getButton()) {
+            // The header lies outside the container. Releasing a consumed click there would drop the carried stack.
+            controls.pendingOrderRelease = -1;
+            event.setCanceled(true);
+            return;
+        }
+        if (event.getButton() != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
+        boolean dragging = controls.draggingFromInventory;
+        controls.draggingFromInventory = false;
+        if (!dragging || !controls.order.isMouseOver(event.getMouseX(), event.getMouseY())) return;
+        ItemStack stack = controls.screen.getMenu().getCarried();
+        if (stack.isEmpty()) return;
+        controls.selectDish(stack);
+        // Vanilla still releases the original slot click and clears its drag state.
+    }
+
+    private boolean overInventorySlot(double mouseX, double mouseY) {
+        double x = mouseX - screen.getGuiLeft(), y = mouseY - screen.getGuiTop();
+        return screen.getMenu().slots.stream().anyMatch(slot -> slot.container instanceof Inventory && slot.isActive()
+                && x >= slot.x && x < slot.x + 16 && y >= slot.y && y < slot.y + 16);
+    }
+
+    static @Nullable KitchenControls on(AbstractContainerScreen<?> screen) {
+        return current != null && current.screen == screen ? current : null;
+    }
+
+    Rect2i orderArea() {
+        return new Rect2i(order.getX(), order.getY(), order.getWidth(), order.getHeight());
+    }
+
+    boolean acceptsDish(ItemStack stack) {
+        var level = Minecraft.getInstance().level;
+        return level != null && KitchenRecipes.hasOrderFor(level, stack);
+    }
+
+    void selectDish(ItemStack stack) {
+        var game = Minecraft.getInstance();
+        if (game.level == null || game.player == null || game.player.containerMenu != screen.getMenu()) return;
+        var recipe = KitchenRecipes.orderFor(game.level, stack, context.view().order());
+        if (recipe == null) {
+            game.player.displayClientMessage(text("drop_unavailable", stack.getHoverName()), true);
+            return;
+        }
+        commit();
+        send(Request.DISH, 0, recipe.toString());
     }
 
     @SubscribeEvent
@@ -178,12 +249,14 @@ public final class KitchenControls {
             order.dish = level.getRecipeManager().byKey(recipeId)
                     .map(recipe -> recipe.getResultItem(level.registryAccess())).orElse(ItemStack.EMPTY);
         }
+        Component tooltip;
         if (recipeId == null) {
-            order.setTooltip(Tooltip.create(text("order_hint")));
+            tooltip = text("order_hint");
         } else {
             Component name = order.dish.isEmpty() ? Component.literal(recipeId.toString()) : order.dish.getHoverName();
-            order.setTooltip(Tooltip.create(text(view.order() == null ? "daily_hint" : "ordered_hint", name)));
+            tooltip = text(view.order() == null ? "daily_hint" : "ordered_hint", name);
         }
+        order.setTooltip(Tooltip.create(tooltip.copy().append("\n").append(text("drop_hint"))));
     }
 
     private void layout() {
@@ -203,6 +276,7 @@ public final class KitchenControls {
 
     private static final class DishButton extends Button {
         private ItemStack dish = ItemStack.EMPTY;
+        private boolean dropReady;
 
         private DishButton(OnPress press) {
             super(0, 0, 20, 20, text("order"), press, DEFAULT_NARRATION);
@@ -212,6 +286,7 @@ public final class KitchenControls {
         public void renderString(GuiGraphics graphics, Font font, int color) {
             if (dish.isEmpty()) graphics.drawCenteredString(font, "?", getX() + 10, getY() + 6, color);
             else graphics.renderItem(dish, getX() + 2, getY() + 2);
+            if (dropReady) graphics.renderOutline(getX(), getY(), getWidth(), getHeight(), 0xFFFFD56B);
         }
     }
 

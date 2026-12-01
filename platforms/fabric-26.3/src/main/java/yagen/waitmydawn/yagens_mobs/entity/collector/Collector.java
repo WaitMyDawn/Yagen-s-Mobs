@@ -1,5 +1,6 @@
 package yagen.waitmydawn.yagens_mobs.entity.collector;
 
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -182,6 +183,8 @@ public final class Collector extends PathfinderMob implements GeoEntity {
         Player player = recipient == null ? null : level().getPlayerByUUID(recipient);
         var direction = player != null ? player.position().subtract(position()).multiply(1,0,1).normalize() : forward;
         drop.setDeltaMovement(direction.scale(.19).add(0,.13,0));
+        if (recipient != null && level() instanceof net.minecraft.server.level.ServerLevel server)
+            CreatureAdvancements.markCollectorGift(drop, server, recipient);
         if (level().addFreshEntity(drop)) pending = ItemStack.EMPTY;
     }
     @Override protected void dropCustomDeathLoot(net.minecraft.server.level.ServerLevel level, DamageSource damage, boolean recentlyHit) {

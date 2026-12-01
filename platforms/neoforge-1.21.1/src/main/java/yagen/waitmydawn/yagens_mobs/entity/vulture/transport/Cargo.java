@@ -8,6 +8,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -17,6 +18,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.level.block.Block;
@@ -47,6 +49,22 @@ public record Cargo(List<Part> parts) {
 
     public int size() {
         return parts.size();
+    }
+
+    boolean hasFullDoubleChest(HolderLookup.Provider registries) {
+        for (int half = 0; half < parts.size(); half++) {
+            int mate = chestMate(half);
+            if (mate > half && fullChestHalf(parts.get(half), registries) && fullChestHalf(parts.get(mate), registries))
+                return true;
+        }
+        return false;
+    }
+
+    private static boolean fullChestHalf(Part part, HolderLookup.Provider registries) {
+        if (part.entity() == null) return false;
+        var items = NonNullList.withSize(27, ItemStack.EMPTY);
+        ContainerHelper.loadAllItems(part.entity(), items, registries);
+        return items.stream().noneMatch(ItemStack::isEmpty);
     }
 
     int chestMate(int index) {

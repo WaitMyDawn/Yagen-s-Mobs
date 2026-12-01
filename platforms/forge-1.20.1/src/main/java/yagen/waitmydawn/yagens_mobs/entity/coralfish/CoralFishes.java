@@ -11,7 +11,12 @@ import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.common.MinecraftForge;
@@ -27,8 +32,12 @@ import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 import yagen.waitmydawn.yagens_mobs.guide.FieldNotes;
 
 public final class CoralFishes {
+    private static final String NURSERY_ID = "coral_nursery_bed";
     private static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ModIdentity.ID);
+    private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, ModIdentity.ID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, ModIdentity.ID);
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ModIdentity.ID);
     private static final Map<CoralFishVariant, RegistryObject<Item>> RAW_MEAT = new EnumMap<>(CoralFishVariant.class);
     private static final Map<CoralFishVariant, RegistryObject<Item>> COOKED_MEAT = new EnumMap<>(CoralFishVariant.class);
@@ -41,6 +50,14 @@ public final class CoralFishes {
                     .sized(.53F, .51F).clientTrackingRange(6).updateInterval(2).build(id("coral_fish").toString()));
     public static final RegistryObject<ForgeSpawnEggItem> EGG = ITEMS.register("coral_fish_spawn_egg",
             () -> new ForgeSpawnEggItem(TYPE, 0x365678, 0x6ed1c8, new Item.Properties()));
+
+    private static final RegistryObject<CoralNurseryBlock> NURSERY = BLOCKS.register(NURSERY_ID,
+            () -> new CoralNurseryBlock(BlockBehaviour.Properties.of().strength(1.5F, 6F)
+                    .sound(SoundType.STONE).noOcclusion().requiresCorrectToolForDrops()));
+    private static final RegistryObject<Item> NURSERY_ITEM = ITEMS.register(NURSERY_ID,
+            () -> new BlockItem(NURSERY.get(), new Item.Properties()));
+    static final RegistryObject<BlockEntityType<CoralNursery>> NURSERY_ENTITY = BLOCK_ENTITIES.register(NURSERY_ID,
+            () -> BlockEntityType.Builder.of(CoralNursery::new, NURSERY.get()).build(null));
 
     static {
         for (var variant : CoralFishVariant.values()) {
@@ -62,6 +79,8 @@ public final class CoralFishes {
                 Arrays.stream(CoralFishVariant.values()).map(CoralFishVariant::id).toList(), fish -> fish.variant().id());
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
+        BLOCKS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
         modBus.addListener((EntityAttributeCreationEvent event) -> event.put(TYPE.get(), CoralFish.attributes().build()));
         modBus.addListener((SpawnPlacementRegisterEvent event) -> event.register(TYPE.get(), SpawnPlacements.Type.IN_WATER,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, CoralFish::canSpawn, SpawnPlacementRegisterEvent.Operation.REPLACE));
@@ -73,6 +92,7 @@ public final class CoralFishes {
     }
 
     public static void addCreativeItems(CreativeModeTab.Output output) {
+        output.accept(NURSERY_ITEM.get());
         for (var variant : CoralFishVariant.values()) {
             output.accept(RAW_MEAT.get(variant).get());
             output.accept(COOKED_MEAT.get(variant).get());

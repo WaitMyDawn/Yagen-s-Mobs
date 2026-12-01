@@ -1,5 +1,6 @@
 package yagen.waitmydawn.yagens_mobs.entity.butterfly;
 
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -63,6 +64,7 @@ public final class LumenSwarm {
         }
         rewardOnAbsorb(owner, swarm, LumenColor.SILVER, MobEffects.SPEED);
         rewardOnAbsorb(owner, swarm, LumenColor.RED, MobEffects.STRENGTH);
+        if (attacker instanceof Kavat && swarm.size() >= 2) CreatureAdvancements.KAVAT_SWARM.award(owner);
         return 0;
     }
 
@@ -239,7 +241,7 @@ public final class LumenSwarm {
             if (level.getEntity(pet) instanceof LumenButterfly rainbow && rainbow.isAlive() && rainbow.isRainbow()
                     && !rainbow.isOrderedToSit() && owner.getUUID().equals(rainbow.ownerId())
                     && rainbow.distanceToSqr(owner) <= RANGE_SQUARED) {
-                remaining -= rainbow.fundShield(remaining);
+                remaining -= rainbow.fundShield(remaining, rainbow != butterfly);
                 if (remaining <= 0) {
                     return 0;
                 }

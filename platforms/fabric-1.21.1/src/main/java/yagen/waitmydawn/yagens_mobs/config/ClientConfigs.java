@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Supplier;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.resources.ResourceLocation;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 
 public final class ClientConfigs {
@@ -36,8 +37,14 @@ public final class ClientConfigs {
                     .equals(java.util.Set.of("breed", "coat", "ear", "tail"))
                     && s.split(",", -1).length == 4 ? s : DEFAULT_KAVAT_ORDER,
             "Field guide dictionary sort. Use breed, coat, ear and tail once each, separated by commas.");
+    private static final FabricConfig.Value<List<String>> HEARTHCLAW_FAVORITES = new FabricConfig.Value<>(
+            "hearthclawFavoriteDishes", List.of(), value -> value instanceof List<?> dishes
+                    ? dishes.stream().filter(String.class::isInstance).map(String.class::cast)
+                            .filter(id -> ResourceLocation.tryParse(id) != null).toList()
+                    : List.of(),
+            "Item identifiers pinned to the top of the kitchen dish list.");
     private static final List<FabricConfig.Value<?>> SETTINGS =
-            List.of(TRAILS, PULLBACK, KAVAT_ORDER, HEARTHCLAW_PROGRESS, PLATE_DISPLAY);
+            List.of(TRAILS, PULLBACK, KAVAT_ORDER, HEARTHCLAW_PROGRESS, PLATE_DISPLAY, HEARTHCLAW_FAVORITES);
     private static volatile CommentedConfig active = CommentedConfig.inMemory();
     public static final Supplier<Boolean> SAND_TRAILS = () -> TRAILS.value(active);
     public static final Supplier<Double> VELOCIPOD_MAX_CAMERA_PULLBACK = () -> PULLBACK.value(active);
@@ -61,6 +68,19 @@ public final class ClientConfigs {
             if (mode.name().equals(config.get(PLATE_DISPLAY.key()))) return false;
             config.set(PLATE_DISPLAY.key(), mode.name());
             config.setComment(PLATE_DISPLAY.key(), PLATE_DISPLAY.comment());
+            return true;
+        });
+    }
+
+    public static List<String> hearthclawFavoriteDishes() {
+        return HEARTHCLAW_FAVORITES.value(active);
+    }
+
+    public static void setHearthclawFavoriteDishes(List<String> dishes) {
+        active = FabricConfig.load(configPath(), SETTINGS, config -> {
+            if (dishes.equals(HEARTHCLAW_FAVORITES.value(config))) return false;
+            config.set(HEARTHCLAW_FAVORITES.key(), List.copyOf(dishes));
+            config.setComment(HEARTHCLAW_FAVORITES.key(), HEARTHCLAW_FAVORITES.comment());
             return true;
         });
     }

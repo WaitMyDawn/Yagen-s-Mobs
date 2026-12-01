@@ -1,5 +1,7 @@
 package yagen.waitmydawn.yagens_mobs.entity.hearthclaw.plate;
 
+import java.util.HashSet;
+import net.minecraft.world.item.Item;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
@@ -19,9 +21,13 @@ import net.minecraft.world.phys.Vec3;
 public final class ServingPlate extends BlockEntity {
     static final int CAPACITY = 9;
     private static final String YAW_TAG = "FoodYaws";
+    private static final String COOKED_TAG = "YagensCookedPortions";
     private final NonNullList<ItemStack> foods = NonNullList.withSize(CAPACITY, ItemStack.EMPTY);
     private final float[] yaws = new float[CAPACITY];
+    private int cookedPortions;
     private int count;
+
+    boolean topCookedByCrab() { return count > 0 && (cookedPortions & (1 << (count - 1))) != 0; }
 
     ServingPlate(BlockPos pos, BlockState state) {
         super(ServingPlates.ENTITY.get(), pos, state);
@@ -43,16 +49,28 @@ public final class ServingPlate extends BlockEntity {
         return count == 0 ? ItemStack.EMPTY : foods.get(count - 1);
     }
 
+    boolean hasNineChefDishes() {
+        if (count != CAPACITY || cookedPortions != (1 << CAPACITY) - 1) return false;
+        var dishes = new HashSet<Item>();
+        for (var stack : foods) if (!dishes.add(stack.getItem())) return false;
+        return true;
+    }
+
     int space() {
         return CAPACITY - count;
     }
 
     void add(ItemStack stack, int units, Vec3 source) {
+        add(stack, units, source, false);
+    }
+
+    void add(ItemStack stack, int units, Vec3 source, boolean cooked) {
         double dx = source.x - worldPosition.getX() - .5;
         double dz = source.z - worldPosition.getZ() - .5;
         float yaw = (float) Math.atan2(dx, dz);
         for (int i = 0; i < units; i++) {
             yaws[count] = yaw;
+            if (cooked) cookedPortions |= 1 << count;
             foods.set(count++, stack.copyWithCount(1));
         }
         syncContents();
@@ -60,6 +78,7 @@ public final class ServingPlate extends BlockEntity {
 
     ItemStack removeTop() {
         ItemStack stack = foods.set(--count, ItemStack.EMPTY);
+        cookedPortions &= ~(1 << count);
         syncContents();
         return stack;
     }
@@ -96,6 +115,8 @@ public final class ServingPlate extends BlockEntity {
     private void loadContents(CompoundTag tag) {
         var saved = readFoods(tag);
         ListTag angles = tag.getList(YAW_TAG, Tag.TAG_FLOAT);
+        int storedCooked = tag.getInt(COOKED_TAG);
+        cookedPortions = 0;
         foods.clear();
         count = 0;
         for (int slot = 0; slot < saved.size(); slot++) {
@@ -104,6 +125,7 @@ public final class ServingPlate extends BlockEntity {
             float yaw = slot < angles.size() ? angles.getFloat(slot) : 0;
             for (int i = 0; i < stack.getCount() && count < CAPACITY; i++) {
                 yaws[count] = Float.isFinite(yaw) ? yaw : 0;
+                if ((storedCooked & (1 << slot)) != 0) cookedPortions |= 1 << count;
                 foods.set(count++, stack.copyWithCount(1));
             }
             if (count == CAPACITY) break;
@@ -116,6 +138,7 @@ public final class ServingPlate extends BlockEntity {
         var angles = new ListTag();
         for (int i = 0; i < count; i++) angles.add(FloatTag.valueOf(yaws[i]));
         tag.put(YAW_TAG, angles);
+        if (cookedPortions != 0) tag.putInt(COOKED_TAG, cookedPortions);
     }
 
     @Override

@@ -44,6 +44,10 @@ repositories {
 dependencies { modImplementation "maven.modrinth:geckolib:${geckolib_artifact}" }
 
 tasks.named('processResources') {
+    from('../neoforge-1.21.1/src/creatureAdvancements/resources')
+    from('../neoforge-1.21.1/src/nursery/resources') {
+        include 'assets/**', 'data/yagens_mobs/loot_table/blocks/coral_nursery_bed.json'
+    }
     from('../neoforge-1.21.1/src/plate/resources') {
         include 'assets/**'
     }

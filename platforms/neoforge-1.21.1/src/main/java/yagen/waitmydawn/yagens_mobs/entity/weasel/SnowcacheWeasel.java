@@ -214,6 +214,10 @@ public final class SnowcacheWeasel extends TamableAnimal implements GeoEntity {
     }
 
     void cycleStorage(WeaselChests.Site site) {
+        if (site.cabinet() != null) {
+            tell("mode.deposit");
+            return;
+        }
         var bag = site.endpoint().bag();
         var next = site.mode(this).next();
         if (bag != null) {
@@ -399,6 +403,7 @@ public final class SnowcacheWeasel extends TamableAnimal implements GeoEntity {
         }
         cargo.forEach(unload::add);
         cargo.clear();
+        postRun.discardCargoOrigin();
         delivery.moveTo(unload);
         setLastPickup(null, false);
         recipeJob = new WeaselRecipeJob(plan);
@@ -432,6 +437,7 @@ public final class SnowcacheWeasel extends TamableAnimal implements GeoEntity {
         transferred += delivery.give(player);
         transferred += unload.give(player);
         transferred += giveList(player, cargo);
+        if (cargo.isEmpty()) postRun.discardCargoOrigin();
         refreshCarried();
         if (transferred != 0) {
             player.displayClientMessage(Component.translatable("message.yagens_mobs.snowcache_weasel.retrieved", transferred), true);

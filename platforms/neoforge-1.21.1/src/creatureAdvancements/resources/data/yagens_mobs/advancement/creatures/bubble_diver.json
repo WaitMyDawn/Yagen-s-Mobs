@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "yagens_mobs:bubble_salamander_bucket"
+    },
+    "title": {
+      "translate": "advancements.yagens_mobs.creatures.bubble_diver.title"
+    },
+    "description": {
+      "translate": "advancements.yagens_mobs.creatures.bubble_diver.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "yagens_mobs:creatures/root"
+}

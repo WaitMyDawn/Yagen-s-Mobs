@@ -1,5 +1,7 @@
 package yagen.waitmydawn.yagens_mobs.entity.rockhanger;
 
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
+
 import net.minecraft.sounds.SoundEvent;
 import yagen.waitmydawn.yagens_mobs.compat.SaveTag;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -814,6 +816,7 @@ public final class RockHanger extends Monster implements GeoEntity {
         }
         if (phase() != Phase.FEEDING || !isTuftClipped()) {
             spawnAtLocation(level, new ItemStack(ModItems.ROCK_SILK.get(), tether ? 1 : 2));
+            if (phase() == Phase.FEEDING) CreatureAdvancements.ROCK_SILK.award(player);
         }
         entityData.set(TUFT_CLIPPED, true);
         player.getItemInHand(hand).hurtAndBreak(1, player, hand == InteractionHand.MAIN_HAND ? net.minecraft.world.entity.EquipmentSlot.MAINHAND : net.minecraft.world.entity.EquipmentSlot.OFFHAND);

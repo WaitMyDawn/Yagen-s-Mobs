@@ -4,9 +4,14 @@
 
 This guide documents implemented gameplay in the current source tree, using **NeoForge 1.21.1** for its values. All creatures are available on all five build targets. See the [README](README.md) for versions and dependencies and the [changelog](docs/changelog/) for release history.
 
+打开创造物品栏时，Yagen's Mobs 标签页的图标每 3 秒依次展示一个当前标签页内的物品。
+
+While the creative inventory is open, the Yagen's Mobs tab icon cycles through the items listed in that tab, showing each for three seconds.
+
 ## 目录 / Contents
 
 - [生物图鉴 / Field Guide](#field-guide)
+- [万物作伴 / Among Creatures](#creature-advancements)
 - [生成与配置 / Spawning and configuration](#spawning)
 - [沙漠鳐鱼 / Desert Skate](#desert-skate)
 - [秃鹫 / Condroc](#condroc)
@@ -40,6 +45,52 @@ Each player receives a Field Guide on their first login with the reader installe
 Aim a spyglass at an unobstructed creature within 64 blocks to record a sighting, even without carrying the guide. Discoveries belong to the player and survive death. Mixed salamanders share a coat category and use a representative photograph.
 
 On all four platforms with the Field Guide, sections flow across the spread. The gallery counts discovered variants and shows only those you have seen. The server renders a static image from the mod assets and shares that image across the save. Hover over a card to see your own first sighting to the nearest tenth of a game day. Click the icon on the first gallery page to cycle between a daytime clock (oldest first), a nighttime clock (newest first), and a book (alphabetical). Each of the 960 Kavat appearances has its own entry. Set `kavatGuideSortOrder` in the client config to reorder the four traits. It defaults to `breed,coat,ear,tail`. Earlier Kavat notebooks recorded independent traits, so sight the animal again to register its combination. Other unambiguous discoveries from older worlds remain visible with an unknown date.
+
+<a id="creature-advancements"></a>
+## 万物作伴 / Among Creatures
+
+五个版本都可以在原版进度页的「万物作伴」标签查看生物互动进度。进度与图鉴分别保存，独立于帕秋莉和 JEI。普通进度只给完成者弹窗，挑战沿用原版进度播报规则。沙漠鳐鱼的「多汁的肉」保留原进度 ID。
+
+All five versions include the Among Creatures tab in the vanilla Advancements screen. It uses vanilla player advancement data and works without Patchouli or JEI. Tasks and goals notify the player who earns them. Challenges use the vanilla chat announcement rules. Juicy Meat keeps its original ID.
+
+| 进度 / Advancement | 条件 / How to earn it |
+| --- | --- |
+| 多汁的肉 / Juicy Meat | 获得熟沙漠鳐鱼肉。 / Obtain cooked Desert Skate meat. |
+| 有信自远方来 / A Letter from Afar | 领回秃鹫送达的邮袋。 / Collect a delivered Mailbag from a Vulture Post. |
+| 天上掉下了神仙索 / A Silk Thread from Above | 在吊岩兽进食时剪得岩丝。 / Shear silk from a Rock Hanger while it feeds. |
+| 借一口气 / A Breath to Borrow | 戴上自己的成年泡囊鲵。 / Wear your adult Bubble Salamander. |
+| 接下来是天空！ / The Sky Is Next! | 骑着已驯服的迅敏节虫在空中冲刺。 / Sprint through the air on a tamed Velocipod. |
+| 一翅微光 / A Glimmer on the Wing | 从自己的蓄辉蝶身上取回经验。 / Withdraw XP from your Lumen Butterfly. |
+| 岛那边见 / See You Across the Void | 乘拾遗鳐完成巢匣间直线距离超过 64 格的航线。 / Complete a Salvage Ray route with Nest Boxes more than 64 blocks apart. |
+| 各归其位 / Everything in Its Place | 雪藏鼬按绒毛标记将匹配物品存进容器。 / Have your Snowcache Weasel deposit a matching item in a fur-labeled container. |
+| 从今天起 / From This Day On | 用孵化器培育库娃。 / Hatch a Kavat in an incubator. |
+| 礼尚往来 / A Fair Exchange | 捡起收藏者给自己的交易回礼。 / Pick up the gift a Collector tosses to you after a trade. |
+| 趁烟未散 / Before the Cloud Clears | 装取眠菌螺喷出的孢子。 / Bottle spores released by a Slumber Snail. |
+| 礁石开花 / A Reef in Bloom | 自己接种的育苗床长出珊瑚或珊瑚扇。 / Inoculate a nursery bed that subsequently grows a coral plant or fan. |
+| 开饭了 / Dinner Is Served | 从盘子上吃到灶钳蟹直接盛进去的菜。 / Eat a dish directly from a plate served by a Hearthclaw Crab. |
+| 见者有份 / A Share for Everyone | 两只或更多跟随蝶吸收同一次库娃击杀的经验。 / Have at least two followers absorb XP from the same Kavat kill. |
+| 空邮到家 / Airmail to the Stockroom | 雪藏鼬把从驿站领到的邮袋内容至少存入一件。 / Have your weasel store at least one item from a delivered Mailbag it collected. |
+| 后厨有人 / Help in the Kitchen | 灶钳蟹成功使用你的雪藏鼬补进食材柜的食材。 / Have a Hearthclaw Crab finish a dish with an ingredient stocked by your weasel. |
+| 好久不见 / Long Time No See | 在孵化器复活一只自己的库娃。 / Revive one of your Kavats in an incubator. |
+| 上菜咯 / Coming Right Up | 自己经营的厨房让灶钳蟹把一份现做的菜盛进盘子。 / Have a Hearthclaw Crab serve a fresh dish from your kitchen onto a plate. |
+| 我蟹牛才是厨神！ / Now That’s a Master Chef! | 担任同一只灶钳蟹的厨房主理人期间完成至少 32 批，且这只蟹升到阶段 5。 / Steward at least 32 batches by the same crab and have it reach stage 5. |
+| 九宫格盛宴 / A Feast in Nine Bites | 由厨房给同一个盘子盛满九种不同的菜。每一份都需要直接由灶钳蟹装盘，进度归最后上菜的厨房主理人。 / Fill a plate with nine different dishes served directly by Hearthclaw Crabs. The kitchen that serves the ninth dish earns credit for its steward. |
+| 一条龙服务 / Full Service | 同一批菜用掉雪藏鼬补的食材、受褐色蓄辉蝶加速，并由灶钳蟹装盘。 / Have one crab-plated batch consume weasel stock and receive a brown butterfly’s speed boost. |
+| 小心轻放 / Handle with Care | 委托秃鹫送达并卸下一座 54 格都有物品的大箱子，每格有一件即可。 / Dispatch and unload a double chest with all 54 slots occupied, even at one item per slot. |
+| 虚空旅游（自力更生版） / Void Tourism (Self-Guided) | 借拾遗鳐架一条超过 64 格的岩丝，连续抓握从一端爬到另一端。 / Rig a line over 64 blocks long with a Salvage Ray, then traverse it in a single grip. |
+| 五色成礁 / A Reef in Five Colors | 让育苗床实际长出五种颜色各自的珊瑚块、珊瑚和珊瑚扇，共 15 项。墙挂扇也计入该色的珊瑚扇。 / Grow a block, plant, and fan of each of the five colors using nursery beds. Wall fans count toward their color’s fan. |
+| 厨师睡过头 / The Chef Slept In | 自己厨房的灶钳蟹因昏睡错过日出换菜。等它醒来，用闪烁的西瓜片让它换一道菜。 / Have your sleeping chef miss the sunrise menu change, then reroll the dish with glistering melon after it wakes. |
+| 还有机会！ / There’s Still a Chance! | 虚空保护生效后，在云雾消失前放好落脚方块，并在云雾消失后站到它上面。 / Place a foothold after Void Protection triggers and stand on it after the clouds vanish. |
+| 九色一脉 / Nine Colors in One Line | 让同属自己的蓄辉蝶成功培育出彩蝶。 / Breed a Rainbow Lumen Butterfly from two butterflies you own. |
+| 这笔我来还 / This One’s on Me | 用自己的经验还清彩蝶替另一只跟随蝶挡伤欠下的债。 / Repay the XP debt your Rainbow Lumen Butterfly took on to shield a companion. |
+| 箭还没低头 / Before the Arrow Dips | 长羽箭发射后两秒内，命中距离发射点超过 64 格的生物。 / Hit a living target more than 64 blocks away in the first two seconds of a Long Feather Arrow’s flight. |
+| 沼泽托儿所 / Swamp Nursery | 驯服的迅敏节虫猎杀最大体型的史莱姆后成功育幼，幼体捕猎小型史莱姆并加快成长时发给亲本主人。 / Have a tamed Velocipod kill a full-sized slime and produce a juvenile that hastens its growth by hunting a small slime. |
+| 海底换气站 / Underwater Breathing Station | 从水里进入至少八格相连的泡囊，在里面补满空气，再从另一端游回水中。 / Swim from water through at least eight connected Air Bladders, refill your air, and exit into water at the far end. |
+
+新放置的厨房以放置者为主理人。尚无主理人的旧厨房，以首次手动开业的玩家为主理人。主理人身份用于厨房进度归属。厨神按同一只蟹分别累计各主理人的批次，在这只蟹晋升阶段 5 时结算。共同开席时，厨房主理人、提供被使用食材的雪藏鼬主人和参与加速的蓄辉蝶主人均可获奖。玩家离线时，下次上线补发。
+
+The player who places a kitchen becomes its steward. The first player to switch an unassigned old kitchen to open manually becomes its steward. Stewardship assigns advancement credit. The master chef challenge counts each steward’s batches with the same crab and resolves when it reaches stage 5. Full Service credits the kitchen steward, the owners of weasels whose supplies were used, and the owners of butterflies that accelerated the batch. Offline recipients receive their credits on login.
+
 
 <a id="spawning"></a>
 ## 生成与配置 / Spawning and configuration
@@ -311,6 +362,10 @@ NeoForge 1.21.1 中，模组生物都可以随区块保存，远离玩家也会�
 
 雪藏鼬从容器取出分类物品或配方材料时，如果站在比容器底部高至少一格的位置，就会探身向下翻找。 / When a weasel retrieves sorting items or recipe ingredients from a container whose base is at least one block below its feet, it leans down to rummage.
 
+**厨房补货。** 工作中的雪藏鼬把食材柜当作只存容器。厨房有灶钳蟹和有效目标菜品时，雪藏鼬会从工作范围内可取物的容器取料，送到厨房 8 格内且在其工作范围内的食材柜。补货会合计厨房附近食材柜里的存量，补齐一批所缺的直接食材。灶钳蟹自备的食材和需要放到餐具页的容器由原有流程处理。已指定菜品时按指定配方补货。更换菜品后，实际取放前会按新配方重新计算缺口。
+
+**Kitchen restocking.** A working Snowcache Weasel treats Food Cabinets as deposit-only. A kitchen with a Hearthclaw chef and an active dish requests ingredients from accessible storage in the weasel's work area. Deliveries use a Food Cabinet within eight blocks of the kitchen and within the weasel's work area. The weasel counts nearby cabinets together and supplies missing direct ingredients for one batch. The chef's contribution and items for the Serving Supplies page follow the existing cooking rules. A selected order takes precedence over the daily dish. The weasel rechecks the recipe and its shortages when picking up and depositing items.
+
 ### 配方图 / Recipe Blueprint
 
 - 同时安装 JEI 后，模组标签页和工作台配方会提供配方图。多人游戏中，客户端与服务端均需安装 JEI 才能编辑并派发配方图。配方用五张纸、一个墨囊和一个淡蓝色染料。
@@ -477,6 +532,7 @@ Coral Fish are passive fish with **8 health**. Their five variants match tube, b
 - **繁殖。** 在水下分别给两只同变种的成年鱼喂海泡菜，每窝有 1–4 只同变种幼鱼。父母的冷却为 5 分钟，幼鱼 20 分钟长大。可以用海泡菜加快幼鱼成长。
 - **掉落与烹饪。** 死亡掉落 1–3 份对应的生鱼肉和 0–1 份对应的鱼油。每级抢夺分别为鱼肉和鱼油各判定一次 50% 的额外掉落，单次成功加一份。生鱼肉恢复 4 饱食度和 3 饱和度，可用熔炉、烟熏炉或营火烤成对应的熟鱼肉，恢复 8 饱食度和 6 饱和度。
 - **鱼油。** 手持对应鱼油右键活珊瑚植株、立置珊瑚扇、墙挂珊瑚扇或珊瑚块即可防止它干死。对匹配的失活变种使用会先复活，墙挂扇保留朝向，植株和珊瑚扇仍需要支撑。鱼油保护随存档保存，原珊瑚被拆除后，新放的珊瑚需要重新涂抹。
+- **珊瑚育苗床。** 用两块砂岩、一块沙砾和三块海晶石合成。把育苗床放进水源，对它使用一份鱼油即可接种同种珊瑚。床下两层各 3×3 格中的沙子和沙砾会逐格变成活珊瑚块。与床同高的八个相邻格若有水源和支撑，会长出珊瑚植株或珊瑚扇。底面不能承托时可沿侧面长出墙挂扇。每 10 秒生长一格，断水时暂停。被埋住的珊瑚块有鱼油保护。原有方块和植物按可生长条件保留，完成后可再次接种。
 - **图鉴与小地图。** 支持帕秋莉的版本在生物图鉴中提供一个珊瑚鱼条目。用望远镜观察成鱼或幼鱼都能记录对应体色，共五种。开启 Xaero 小地图的生物雷达后，五种珊瑚鱼分别显示各自的头像。
 - **Spawning.** In warm oceans, groups spawn at submerged positions within six blocks of Manhattan distance of live coral plants, fans or blocks. The nearest live coral determines each fish's variant. The five variants share a water ambient entry with weight 8 and 2–6 spawn attempts per group. Change these settings under `spawns.coral_fish`. Set the weight to 0 to disable natural spawning. On NeoForge 1.21.1, tropical fish have weight 25 and pufferfish have weight 15 in the same pool.
 - **Cruising.** Solo fish and school leaders favor water near matching live coral blocks, especially gaps and pockets bordered by coral on several sides. They try open water when they cannot find a route through the reef and hover when space is tight. They slow down when turning or approaching a destination.
@@ -485,17 +541,18 @@ Coral Fish are passive fish with **8 health**. Their five variants match tube, b
 - **Drops and cooking.** A fish drops 1–3 raw fish and 0–1 oil of its own variant. Each Looting level rolls a separate 50% chance to add one meat and one oil. Raw fish restores 4 hunger and 3 saturation. Cook it in a furnace, smoker or campfire to get the matching cooked fish, which restores 8 hunger and 6 saturation.
 - **Oil.** Use the corresponding oil on a living coral plant, floor fan, wall fan or full coral block to keep it alive out of water. Oil revives dead coral of the same type and keeps wall fans facing the same way. Plants and fans still need support. Coatings persist across saves. Apply oil again after removing and replacing a coral.
 - **Field guide and minimap.** Platforms with Patchouli integration list a single Coral Fish entry. Observe an adult or a juvenile with a spyglass to record one of the five colors. With Xaero's entity radar enabled, the minimap shows a different face for each color.
+- **Coral Nursery Bed.** Craft it from two sandstone blocks, one gravel and three prismarine blocks. Place the bed in source water and use one fish oil to inoculate it with matching coral. Sand and gravel in the two 3×3 layers below the bed become live coral blocks. Source water in the eight cells around the bed can grow coral plants or fans where there is support. Wall fans can use side support when the floor cannot support a plant. One cell grows every ten seconds, and growth pauses when the bed dries out. Buried coral blocks receive the oil's protection. Eligible cells are checked again during growth. Inoculate again after the bed finishes.
 
 <a id="hearthclaw-crab"></a>
 ## 灶钳蟹 / Hearthclaw Crab
 
 灶钳蟹是被动陆生生物，有 **16 点生命值**和 **2 点护甲**。它在丛林、竹林和稀疏丛林的合适地面上自然生成，包括长有草或蕨的地方，也可以用刷怪蛋放置。成年蟹能繁殖，也会自行认领空闲厨房。安装 Xaero 小地图并开启生物图标后，可在小地图上通过专用头像识别灶钳蟹。
 
-在支持帕秋莉联动的版本，生物图鉴有一张灶钳蟹卡片。用望远镜观察幼体和阶段 0–5 的成年蟹，可以分别记录这七种外观。
+在支持帕秋莉联动的版本，可用望远镜记录灶钳蟹的 **18 种外观**。幼蟹、无帽成年蟹、戴厨师帽的成年蟹，各有阶段 0–5。旧记录会按原图卡的外观迁移并保留观察日期。图鉴只展示已记录的外观。
 
 The Hearthclaw Crab is a passive land animal with **16 health** and **2 armor**. It spawns on suitable ground in jungles, bamboo jungles and sparse jungles, including among grass and ferns. A spawn egg is also available. Adults can breed and claim vacant kitchens on their own. With entity icons enabled, Xaero's Minimap displays a dedicated Hearthclaw Crab face.
 
-The Patchouli Field Guide lists the crab on platforms with the integration. Observe a juvenile and adults at stages 0–5 through a spyglass to record the seven forms individually.
+On platforms with the Patchouli integration, the Field Guide records **18 forms** through the spyglass. Juveniles, adults without hats, and adults with chef hats each have stages 0–5. Older records keep their dates and migrate according to the appearance on the original card. The guide displays your recorded forms.
 
 厨房用镐采集，食材柜用斧采集，木制工具也能完整采集。
 
@@ -503,8 +560,10 @@ Use a pickaxe to collect the kitchen and an axe to collect the food cabinet. Woo
 
 - **偏好食物和繁殖。** 野生或闲置的灶钳蟹会被手持西瓜片的玩家吸引。分别给两只成年蟹喂一片西瓜片即可繁殖。西瓜片也可加快幼蟹成长。
 - **壳片。** 成年灶钳蟹死亡时掉落 1–3 片灶钳蟹壳片，抢夺每级独立有 50% 概率额外掉落一片。每喂一片西瓜都有 5% 概率掉落一片壳片，在求偶和繁殖冷却期间仍可投喂。成功繁殖时两只亲代各掉一片，幼蟹长成时掉一片，厨师每次晋升也掉一片。幼蟹死亡时无壳片。
-- **认领厨房。** 灶钳蟹会在 16 格内找自己能走到的空闲厨房。一座厨房只有一只厨师蟹，成年蟹认领后会戴上厨师帽。幼年体是阶段 0，需要长大后才能认领。厨房前留空，放一个下半砖踏台可以让钳子更贴合台面的高度。
-- **每日菜单和指定菜品。** 认领时和之后每天日出时，蟹会从含有至少两种实际食材的合成或厨锅配方中抽取一道菜。头顶的气泡显示菜品和每批会提供的一整种食材，例如两根胡萝卜。做菜时，气泡内会在菜品左侧显示一个较小、粗线条的进度环。客户端配置 `hearthclawProgressPosition` 默认为 `LEFT`，设为 `SURROUND` 可让进度环围绕菜品。左键点击「指定菜品」可按产物所属模组浏览。每种成品只显示一次，进入后可翻看完整配方并确认。方形菜品按钮优先显示指定菜品，其次显示已认领厨房的灶钳蟹每日菜品，两者都没有时显示问号。右键清除指定并恢复每日菜单。安装 JEI 时优先用 JEI 显示配方，未安装 JEI 时仍可查看农夫乐事厨锅的原生布局和餐具。
+- **认领厨房。** 灶钳蟹会在 16 格内找自己能走到的空闲厨房。一座厨房只有一只厨师蟹，成年蟹认领后会戴上厨师帽。幼蟹需要长大后才能认领。繁殖出的幼蟹暂时继承一方亲本的阶段配色，成年后按自己的制作批次升阶。厨房前留空，放一个下半砖踏台可以让钳子更贴合台面的高度。
+- **每日菜单。** 成年蟹首次认领厨房时，会从含有至少两种实际食材的合成或厨锅配方中抽取一道菜。之后按主世界时钟每 24,000 游戏刻的日出换菜。用指令把时钟向前跨日也会换菜。回拨只校准日期，等时钟再次向前跨过日出才换菜。日出时处于昏睡状态的蟹会沿用旧菜，醒来后也不会补抽。给清醒的厨师蟹喂一片闪烁的西瓜片可立即重抽。日出刷新和投喂重抽时，有其他菜可选就会换一道。喂食不会改变下次日出的时间。昏睡时投喂不会消耗西瓜片。头顶的气泡显示菜品和每批会提供的一整种食材，例如两根胡萝卜。做菜时，气泡内会在菜品左侧显示一个较小、粗线条的进度环。客户端配置 `hearthclawProgressPosition` 默认为 `LEFT`，设为 `SURROUND` 可让进度环围绕菜品。
+- **指定菜品。** 指定后厨师一直按该配方制作，每日菜单仍照常更新。左键点击「指定菜品」可按产物所属模组浏览。每种成品只显示一次，进入后可翻看完整配方并确认。方形菜品按钮优先显示指定菜品，其次显示已认领厨房的灶钳蟹每日菜品，两者都没有时显示问号。右键清除指定并恢复每日菜单。安装 JEI 时优先用 JEI 显示配方，未安装 JEI 时仍可查看农夫乐事厨锅的原生布局和餐具。
+- **菜品筛选与拖拽。** 在选择器中可跨模组查看所有菜品，切换药水效果筛选，按名称、饱食度、饱和度、两者之和、用料最多的配方所占材料格数或配方数量排序。箭头切换排序方向。右键菜品可加星置顶，再点取消。把玩家物品栏或 JEI 的菜品拖到厨房页眉的「指定菜品」图标，可直接设定配方，不消耗食物。有多个配方时，优先保留当前匹配的配方，也可在选择器中手动改选。
 - **开停业。** 厨房初始停业。熄灭的营火表示停业，亮着的营火表示开业。打开后会连续出菜，次数栏的 `∞` 表示留空且不限次数。填入次数后，每成功交付一批扣减一次，减到零就停业。持续红石信号会反转开停业。比如停业时通电会开业，通电期间手动停业后再断电，厨房会重新开业。
 - **备料与取餐。** 把食材放进厨房 8 格内的食材柜。自动做菜使用独立餐具页中的空碗、玻璃瓶、空桶或南瓜。食材柜有 63 格，收纳可食用物品以及当前食物配方使用的食材，包括农夫乐事的稻米。食材资格随配方和标签重新加载。炉口做菜时发出 13 级方块光，伴有营火的噼啪声。玩家开关食材柜或灶钳蟹取放食材时，双门会开合并发声。灶钳蟹会先装盘，剩余成品再入柜。缺料或交付位置不足时保留原料。
 - **厨师阶段。** 新生成的灶钳蟹是阶段 0，五对肢体和身体同色。累计完成 8、32、128、512、2048 批菜后依次进入阶段 1–5。钳子先变红，再依次染红从前往后的步足。每升一阶，每批制作时间从 10 秒减少 1 秒。厨房 3 格内每只有经验的褐色蓄辉蝶额外推进一份进度，沿用褐色蓄辉蝶的工作加速消耗。例如阶段 5 加一只蝶需要 2.5 秒。
@@ -513,8 +572,10 @@ Use a pickaxe to collect the kitchen and an axe to collect the food cabinet. Woo
 
 - **Favorite food and breeding.** Wild or unassigned crabs approach players holding melon slices. Feed one slice each to two adults to breed them. Melon slices can also help juveniles grow.
 - **Shell fragments.** Adults drop 1–3 Hearthclaw Shell Fragments on death. Each level of Looting independently has a 50% chance to add one. Every melon feeding has a 5% chance to yield one fragment. Crabs still accept melon while in love or on breeding cooldown. Each parent sheds a fragment after successful breeding, a juvenile sheds one when it grows up, and a chef sheds one at each promotion. Juveniles do not drop fragments on death.
-- **Claiming a kitchen.** A crab looks for a reachable, unclaimed kitchen within 16 blocks. Each kitchen can have one chef. An adult puts on a chef hat after claiming it. Juveniles are stage 0 and can claim a kitchen once grown. Keep the front of the kitchen accessible. A bottom slab makes it easier for the crab's claws to reach the counter.
-- **Daily and custom dishes.** The crab picks a crafting or cooking-pot recipe with at least two distinct food ingredients when it claims a kitchen and at each sunrise. Its bubbles show the dish and the full amount of one ingredient it contributes to each batch. A small, thick ring to the left of the dish shows cooking progress. Change the client setting `hearthclawProgressPosition` from `LEFT` to `SURROUND` to draw the ring around the dish. Choose Dish groups outputs by mod and lists each item once. Open an item to page through its recipes and confirm one. The square dish button shows the selected dish, the chef's daily dish if no order is set, or a question mark if neither is available. Right-click to return to the daily dish. The preview uses JEI when available and can display the native Farmer's Delight cooking-pot layout, including its serving container, without JEI.
+- **Claiming a kitchen.** A crab looks for a reachable, unclaimed kitchen within 16 blocks. Each kitchen can have one chef. An adult puts on a chef hat after claiming it. Juveniles can claim a kitchen once grown. Offspring temporarily inherit one parent's stage color. Their own cooked batches determine their adult stage. Keep the front of the kitchen accessible. A bottom slab makes it easier for the crab's claws to reach the counter.
+- **Daily menu.** The adult crab picks a crafting or cooking-pot recipe with at least two distinct food ingredients when it first claims a kitchen. After that, the menu changes at Overworld sunrise every 24,000 clock ticks. A command that advances the clock into a later day also refreshes the menu. Rewinding the clock only resets the tracked date, so the menu changes when the clock next crosses a sunrise moving forward. A crab under Slumber at sunrise keeps its previous dish for that day. Feed an awake chef a Glistering Melon Slice to reroll the daily dish immediately. Sunrise and feeding both choose a different dish when one is available. Feeding leaves the next sunrise unchanged, and a sleeping chef does not consume the slice. The chef's bubbles show the dish and the full amount of one ingredient it contributes to each batch. A small, thick ring to the left of the dish shows cooking progress. Change the client setting `hearthclawProgressPosition` from `LEFT` to `SURROUND` to draw the ring around the dish.
+- **Custom orders.** The selected recipe stays active while the daily menu updates. Choose Dish groups outputs by mod and lists each item once. Open an item to page through its recipes and confirm one. The square dish button shows the selected dish, the chef's daily dish if no order is set, or a question mark if neither is available. Right-click to return to the daily dish. The preview uses JEI when available and can display the native Farmer's Delight cooking-pot layout, including its serving container, without JEI.
+- **Dish filters and drag-and-drop.** Browse dishes from all mods together and filter by status effects. Sort by name, hunger, saturation, their sum, the largest recipe's ingredient slot count, or the number of recipes. The arrow reverses the order. Right-click a dish to pin or unpin it. Drag food from your inventory or JEI onto the Choose Dish icon to set its recipe and keep the real food. A drop retains a matching current recipe when possible. Use the picker to choose a specific alternative.
 - **Business hours.** Kitchens start closed. A lit campfire icon shows the kitchen is open. An unlit campfire shows it is closed. The `∞` placeholder marks a blank batch field for continuous cooking. Enter a limit to close after that many successful batches. Continuous redstone power reverses the business setting. A closed kitchen opens while powered. Close it by hand while it is powered and it will open again when power goes away.
 - **Stocking and serving.** Put ingredients into 63-slot food cabinets within eight blocks. Their accepted ingredients follow loaded food recipes, including raw rice from Farmer's Delight. The separate Serving Supplies page holds bowls, glass bottles, empty buckets and pumpkins for automatic cooking. The hearth emits block light level 13 and crackles while cooking. The chef fills serving plates first, then puts the rest in cabinets. Cabinet doors animate and play a sound when a player opens or closes them, or when the crab accesses stock. Missing ingredients or insufficient space for the finished batch leave the stock intact.
 - **Chef stages.** Newly spawned crabs are stage 0 and their limbs match the shell. Successful batch totals of 8, 32, 128, 512 and 2,048 unlock stages 1–5. Claws turn red first, then the legs turn red in pairs from front to back. Batch time starts at ten seconds and falls by one second per stage. Each charged brown Lumen Butterfly within three blocks of the kitchen adds one share of progress at its normal workstation XP cost. A stage 5 chef takes 2.5 seconds with one helper.

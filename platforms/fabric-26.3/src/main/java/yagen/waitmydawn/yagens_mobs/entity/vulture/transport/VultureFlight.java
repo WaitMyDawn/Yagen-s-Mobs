@@ -1,5 +1,6 @@
 package yagen.waitmydawn.yagens_mobs.entity.vulture.transport;
 
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 import yagen.waitmydawn.yagens_mobs.compat.SaveTag;
 import java.util.Comparator;
 import net.minecraft.server.level.TicketType;
@@ -494,6 +495,9 @@ final class VultureFlight {
 
     private boolean arrive(ServerLevel level, StationData data, List<Vulture> birds, StationData.Station home) {
         if (state == State.OUTBOUND) {
+            var achievement = CreatureAdvancements.FULL_CHEST;
+            boolean fullChest = achievement.available(level)
+                    && cargo.stream().anyMatch(load -> load.hasFullDoubleChest(level.registryAccess()));
             int cursor = 0;
             for (Cargo load : cargo) {
                 data.stage(level, new StationData.Staged(load, destinations.subList(cursor, cursor + load.size())));
@@ -501,6 +505,7 @@ final class VultureFlight {
             }
             cargo.clear();
             data.releaseReservations(this);
+            if (fullChest) achievement.award(level, sender);
             birds.forEach(Vulture::clearCarriedBlock);
             if (returnBirds && data.station(source) != null) {
                 state = State.RETURNING;

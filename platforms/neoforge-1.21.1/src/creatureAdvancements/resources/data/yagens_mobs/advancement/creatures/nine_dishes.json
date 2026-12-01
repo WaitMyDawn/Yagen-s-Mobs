@@ -1,0 +1,23 @@
+{
+  "parent": "yagens_mobs:creatures/plated_dish",
+  "display": {
+    "icon": {
+      "id": "minecraft:pumpkin_pie"
+    },
+    "title": {
+      "translate": "advancements.yagens_mobs.creatures.nine_dishes.title"
+    },
+    "description": {
+      "translate": "advancements.yagens_mobs.creatures.nine_dishes.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

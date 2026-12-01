@@ -1,5 +1,5 @@
 {
-  "parent": "minecraft:husbandry/root",
+  "parent": "yagens_mobs:creatures/root",
   "display": {
     "icon": {
       "item": "yagens_mobs:cooked_desert_skate"
@@ -12,7 +12,7 @@
     },
     "frame": "task",
     "show_toast": true,
-    "announce_to_chat": true
+    "announce_to_chat": false
   },
   "criteria": {
     "obtain_cooked_desert_skate": {
@@ -20,7 +20,9 @@
       "conditions": {
         "items": [
           {
-            "items": ["yagens_mobs:cooked_desert_skate"]
+            "items": [
+              "yagens_mobs:cooked_desert_skate"
+            ]
           }
         ]
       }

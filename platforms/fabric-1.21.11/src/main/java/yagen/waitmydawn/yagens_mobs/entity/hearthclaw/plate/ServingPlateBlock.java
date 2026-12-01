@@ -1,5 +1,7 @@
 package yagen.waitmydawn.yagens_mobs.entity.hearthclaw.plate;
 
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
+
 import com.mojang.serialization.MapCodec;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -114,11 +116,13 @@ final class ServingPlateBlock extends BaseEntityBlock {
 
     private static void eatTop(Level level, BlockPos pos, Player player, ServingPlate plate) {
         ItemStack food = plate.top();
+        boolean cookedByCrab = plate.topCookedByCrab();
         var properties = food.get(DataComponents.FOOD);
         if (properties != null) {
             if (level.isClientSide() || !player.canEat(properties.canAlwaysEat())) return;
             ItemStack original = plate.removeTop();
             ItemStack remainder = original.copy().finishUsingItem(level, player);
+            if (cookedByCrab) CreatureAdvancements.CRAB_MEAL.award(player);
             if (!remainder.isEmpty() && !ItemStack.isSameItemSameComponents(original, remainder)) {
                 giveItem(player, remainder);
             }
@@ -128,6 +132,7 @@ final class ServingPlateBlock extends BaseEntityBlock {
             int eaten = bites == null ? 0 : bites;
             player.getFoodData().eat(2, .1F);
             player.awardStat(Stats.EAT_CAKE_SLICE);
+            if (cookedByCrab) CreatureAdvancements.CRAB_MEAL.award(player);
             level.gameEvent(player, GameEvent.EAT, pos);
             if (eaten >= CakeBlock.MAX_BITES) {
                 plate.removeTop();

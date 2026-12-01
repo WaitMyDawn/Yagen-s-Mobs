@@ -4,7 +4,9 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import java.util.List;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -17,23 +19,24 @@ public final class KitchenPackets {
 
     public static void register() {
         PayloadTypeRegistry.playC2S().register(Request.TYPE, Request.CODEC);
+        PayloadTypeRegistry.playC2S().register(OrderItem.TYPE, OrderItem.CODEC);
         PayloadTypeRegistry.playS2C().register(Status.TYPE, Status.CODEC);
         PayloadTypeRegistry.playS2C().register(Choices.TYPE, Choices.CODEC);
         PayloadTypeRegistry.playS2C().register(Detail.TYPE, Detail.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Request.TYPE, (request, context) -> {
             var player = context.player();
-            if (player.isSpectator()
-                    || player.containerMenu.containerId != request.container()
-                    || !(player.containerMenu instanceof KitchenMenus.Page page)) return;
-            KitchenEntity kitchen = page.context().kitchen();
-            if (kitchen == null || !kitchen.stillValid(player) || !kitchen.canOpen(player)) return;
+            var kitchen = openKitchen(player, request.container());
+            if (kitchen == null) return;
             switch (request.operation()) {
                 case Request.TURN -> {
                     if (KitchenMenus.pageAvailable(request.number())) {
                         kitchen.openPage(player, request.number());
                     }
                 }
-                case Request.TOGGLE -> kitchen.toggleBusiness();
+                case Request.TOGGLE -> {
+                    kitchen.toggleBusiness();
+                    if (kitchen.isOpen()) KitchenAwards.assignInitialSteward(kitchen, player.getUUID());
+                }
                 case Request.LIMIT -> kitchen.setLimit(request.number());
                 case Request.DISH -> {
                     Identifier recipe = Identifier.tryParse(request.value());
@@ -57,6 +60,33 @@ public final class KitchenPackets {
                 default -> { }
             }
         });
+        ServerPlayNetworking.registerGlobalReceiver(OrderItem.TYPE, (request, context) -> {
+            var player = context.player();
+            var kitchen = openKitchen(player, request.container());
+            if (kitchen == null || request.dish().isEmpty()) return;
+            Identifier recipe = KitchenRecipes.orderFor(player.level(), request.dish(), kitchen.order());
+            if (recipe != null) {
+                kitchen.setOrder(recipe);
+            } else {
+                player.displayClientMessage(Component.translatable("screen.yagens_mobs.hearthclaw.drop_unavailable",
+                        request.dish().getHoverName()), true);
+            }
+        });
+    }
+
+    private static @Nullable KitchenEntity openKitchen(ServerPlayer player, int container) {
+        if (player.isSpectator() || player.containerMenu.containerId != container
+                || !(player.containerMenu instanceof KitchenMenus.Page page)) return null;
+        var kitchen = page.context().kitchen();
+        return kitchen != null && kitchen.stillValid(player) && kitchen.canOpen(player) ? kitchen : null;
+    }
+
+    public record OrderItem(int container, ItemStack dish) implements CustomPacketPayload {
+        static final Type<OrderItem> TYPE = new Type<>(HearthclawCrabs.id("hearthclaw_order_item"));
+        static final StreamCodec<RegistryFriendlyByteBuf, OrderItem> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, OrderItem::container, ItemStack.OPTIONAL_STREAM_CODEC, OrderItem::dish, OrderItem::new);
+
+        @Override public Type<OrderItem> type() { return TYPE; }
     }
 
     public static void acceptStatus(Player player, Status status) {
@@ -87,7 +117,8 @@ public final class KitchenPackets {
 
     private static final StreamCodec<RegistryFriendlyByteBuf, KitchenRecipes.Choice> CHOICE = StreamCodec.composite(
             Identifier.STREAM_CODEC, KitchenRecipes.Choice::recipe, ItemStack.OPTIONAL_STREAM_CODEC, KitchenRecipes.Choice::dish,
-            ByteBufCodecs.stringUtf8(32), KitchenRecipes.Choice::station, KitchenRecipes.Choice::new);
+            ByteBufCodecs.stringUtf8(32), KitchenRecipes.Choice::station,
+            ByteBufCodecs.VAR_INT, KitchenRecipes.Choice::ingredientCount, KitchenRecipes.Choice::new);
 
     public record Choices(int container, List<KitchenRecipes.Choice> choices, boolean complete) implements CustomPacketPayload {
         public static final Type<Choices> TYPE = new Type<>(HearthclawCrabs.id("hearthclaw_choices"));

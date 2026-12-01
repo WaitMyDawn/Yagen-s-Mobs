@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.levelgen.Heightmap;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 import yagen.waitmydawn.yagens_mobs.registries.ModItems;
+import yagen.waitmydawn.yagens_mobs.entity.hearthclaw.FoodCabinet;
 
 public final class SnowcacheWeasels {
     private static final EntityType<SnowcacheWeasel> ENTITY = Registry.register(BuiltInRegistries.ENTITY_TYPE,
@@ -73,7 +74,7 @@ public final class SnowcacheWeasels {
                 if (WeaselPorts.isCreate(device)) {
                     if (!player.getMainHandItem().isEmpty() || !WeaselPorts.isVaultPort(level, device)) return InteractionResult.PASS;
                     if (player instanceof ServerPlayer server) WeaselPortPackets.createInteraction(server, weasel, device);
-                } else if (level.getBlockState(pos).getBlock() instanceof ChestBlock || WeaselPorts.physical(device)) {
+                } else if (level.getBlockState(pos).getBlock() instanceof ChestBlock || device instanceof FoodCabinet || WeaselPorts.physical(device)) {
                     if (player instanceof ServerPlayer server) {
                         var chest = WeaselChests.at(server.serverLevel(), pos, server);
                         if (chest == null) weasel.tell("unavailable");

@@ -63,6 +63,7 @@ import yagen.waitmydawn.yagens_mobs.registries.CreatureCue;
 import yagen.waitmydawn.yagens_mobs.registries.ModEntities;
 import yagen.waitmydawn.yagens_mobs.registries.ModItems;
 import yagen.waitmydawn.yagens_mobs.registries.ModTags;
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 
 public class BubbleSalamander extends TamableAnimal implements Bucketable, GeoEntity {
     @Override
@@ -392,6 +393,7 @@ public class BubbleSalamander extends TamableAnimal implements Bucketable, GeoEn
         setNoGravity(true);
         noPhysics = true;
         alignToWearer(player);
+        CreatureAdvancements.BUBBLE_DIVER.award(player);
         player.setAirSupply(player.getMaxAirSupply());
         player.removeEffect(MobEffects.DIG_SLOWDOWN);
         if (!CreatureCue.BUBBLE_ATTACH.play(this, .7F)) {

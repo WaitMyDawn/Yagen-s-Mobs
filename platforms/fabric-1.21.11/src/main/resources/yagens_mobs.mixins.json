@@ -5,6 +5,8 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "MoltAnvil",
+    "CollectorGiftPickup",
+    "VoidEscapePlacement",
     "PetCombatOrder",
     "KavatDamage",
     "KavatMob",
@@ -17,6 +19,7 @@
     "ActiveTransportServerTick"
   ],
   "client": [
+    "client.CreativeTabIconCycle",
     "client.PetViewport",
     "client.BubbleSalamanderNightVision",
     "client.HumanoidRockSilkPose",

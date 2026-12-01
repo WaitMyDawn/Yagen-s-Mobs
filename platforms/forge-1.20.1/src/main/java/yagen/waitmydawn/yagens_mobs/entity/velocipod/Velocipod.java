@@ -74,6 +74,7 @@ import yagen.waitmydawn.yagens_mobs.config.ServerConfigs;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 import yagen.waitmydawn.yagens_mobs.mixin.LivingEntityJumpInput;
 import yagen.waitmydawn.yagens_mobs.registries.CreatureCue;
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 
 public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingAnimal, HasCustomInventoryScreen {
     @Override
@@ -141,6 +142,8 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
     private final Vector3f rideMotion = new Vector3f();
     private int growth;
     private int broodRemaining;
+    @Nullable private UUID broodSponsor;
+    @Nullable private UUID juvenileHuntSponsor;
     private long broodReadyAt;
     private boolean replantCane;
     private int flightTicks;
@@ -224,6 +227,7 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
             float healthFraction = getHealth() / getMaxHealth();
             growth = baby ? GROWTH_TICKS : 0;
             entityData.set(BABY, baby);
+            if (!baby) juvenileHuntSponsor = null;
             updateAgeAttributes();
             setHealth(healthFraction * getMaxHealth());
         }
@@ -280,7 +284,12 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
 
     void completeBrood() {
         broodReadyAt = level().getGameTime() + BROOD_COOLDOWN_TICKS;
+        broodSponsor = null;
         setBroodTicks(0);
+    }
+
+    void identifyBroodChild(Velocipod child) {
+        child.juvenileHuntSponsor = broodSponsor;
     }
 
     boolean hasCaneToPlant() {
@@ -314,7 +323,12 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
         if (target instanceof Slime slime && slime.getType() == EntityType.SLIME) {
             addEffect(new MobEffectInstance(MobEffects.REGENERATION, 4 * 20, 1));
             if (isBaby() && hunts(slime)) {
+                int previousGrowth = growth;
                 growth = Math.max(1, growth - SLIME_GROWTH_TICKS);
+                if (juvenileHuntSponsor != null && growth < previousGrowth) {
+                    CreatureAdvancements.SLIME_BROOD.award(level, juvenileHuntSponsor);
+                    juvenileHuntSponsor = null;
+                }
             }
         }
         return true;
@@ -324,6 +338,7 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
     public boolean killedEntity(ServerLevel level, LivingEntity entity) {
         if (!isBaby() && !isBrooding() && level.getGameTime() >= broodReadyAt && entity instanceof Slime slime
                 && slime.getType() == EntityType.SLIME && slime.getSize() == 4) {
+            broodSponsor = entityData.get(OWNER).orElse(null);
             setBroodTicks(BROOD_TICKS);
         }
         return super.killedEntity(level, entity);
@@ -531,6 +546,8 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
             adjustStamina(20);
         } else if (movementSquared > IDLE_SPEED * IDLE_SPEED) {
             adjustStamina(sprintingThisTick ? -25 : -10);
+            if (sprintingThisTick && getFirstPassenger() instanceof ServerPlayer rider)
+                CreatureAdvancements.SKY_RIDER.award(rider);
         }
     }
 
@@ -756,6 +773,8 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
         tag.putString("Variant", color().id());
         tag.putInt("BroodTicks", broodTicks());
         tag.putLong("BroodReadyAt", broodReadyAt);
+        if (broodSponsor != null) tag.putUUID("BroodSponsor", broodSponsor);
+        if (isBaby() && juvenileHuntSponsor != null) tag.putUUID("JuvenileHuntSponsor", juvenileHuntSponsor);
         tag.putBoolean("CaneToPlant", replantCane);
         entityData.get(OWNER).ifPresent(owner -> tag.putUUID("Owner", owner));
         tag.putInt("Stamina", stamina());
@@ -772,6 +791,8 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
         setHealth(Math.min(getHealth(), getMaxHealth()));
         setBroodTicks(isBaby() ? 0 : Mth.clamp(tag.getInt("BroodTicks"), 0, BROOD_TICKS));
         broodReadyAt = Math.max(0, tag.getLong("BroodReadyAt"));
+        broodSponsor = isBrooding() && tag.hasUUID("BroodSponsor") ? tag.getUUID("BroodSponsor") : null;
+        juvenileHuntSponsor = isBaby() && tag.hasUUID("JuvenileHuntSponsor") ? tag.getUUID("JuvenileHuntSponsor") : null;
         replantCane = tag.getBoolean("CaneToPlant");
         entityData.set(OWNER, tag.hasUUID("Owner") ? Optional.of(tag.getUUID("Owner")) : Optional.empty());
         entityData.set(STAMINA, tag.contains("Stamina", 99)

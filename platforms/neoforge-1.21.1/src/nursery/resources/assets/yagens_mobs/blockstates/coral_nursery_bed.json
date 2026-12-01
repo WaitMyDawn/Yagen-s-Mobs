@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,growing=false": {
+      "model": "yagens_mobs:block/coral_nursery_bed"
+    },
+    "facing=north,growing=true": {
+      "model": "yagens_mobs:block/coral_nursery_bed_growing"
+    },
+    "facing=east,growing=false": {
+      "model": "yagens_mobs:block/coral_nursery_bed",
+      "y": 90
+    },
+    "facing=east,growing=true": {
+      "model": "yagens_mobs:block/coral_nursery_bed_growing",
+      "y": 90
+    },
+    "facing=south,growing=false": {
+      "model": "yagens_mobs:block/coral_nursery_bed",
+      "y": 180
+    },
+    "facing=south,growing=true": {
+      "model": "yagens_mobs:block/coral_nursery_bed_growing",
+      "y": 180
+    },
+    "facing=west,growing=false": {
+      "model": "yagens_mobs:block/coral_nursery_bed",
+      "y": 270
+    },
+    "facing=west,growing=true": {
+      "model": "yagens_mobs:block/coral_nursery_bed_growing",
+      "y": 270
+    }
+  }
+}

@@ -30,6 +30,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import yagen.waitmydawn.yagens_mobs.entity.hearthclaw.KitchenRecipes;
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 
 final class ServingPlateBlock extends BaseEntityBlock {
     private static final MapCodec<ServingPlateBlock> CODEC = simpleCodec(ServingPlateBlock::new);
@@ -118,11 +119,13 @@ final class ServingPlateBlock extends BaseEntityBlock {
 
     private static void eatTop(Level level, BlockPos pos, Player player, ServingPlate plate) {
         ItemStack food = plate.top();
+        boolean cookedByCrab = plate.topCookedByCrab();
         var properties = food.getFoodProperties(player);
         if (properties != null) {
             if (level.isClientSide || !player.canEat(properties.canAlwaysEat())) return;
             ItemStack original = plate.removeTop();
             ItemStack remainder = original.copy().finishUsingItem(level, player);
+            if (cookedByCrab) CreatureAdvancements.CRAB_MEAL.award(player);
             if (!remainder.isEmpty() && !ItemStack.isSameItemSameComponents(original, remainder)) {
                 player.getInventory().placeItemBackInInventory(remainder);
             }
@@ -132,6 +135,7 @@ final class ServingPlateBlock extends BaseEntityBlock {
             int eaten = bites == null ? 0 : bites;
             player.getFoodData().eat(2, .1F);
             player.awardStat(Stats.EAT_CAKE_SLICE);
+            if (cookedByCrab) CreatureAdvancements.CRAB_MEAL.award(player);
             level.gameEvent(player, GameEvent.EAT, pos);
             if (eaten >= CakeBlock.MAX_BITES) {
                 plate.removeTop();

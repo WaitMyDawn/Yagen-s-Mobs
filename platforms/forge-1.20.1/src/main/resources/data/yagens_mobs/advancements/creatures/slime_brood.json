@@ -1,0 +1,23 @@
+{
+  "parent": "yagens_mobs:creatures/sky_rider",
+  "display": {
+    "icon": {
+      "item": "minecraft:slime_ball"
+    },
+    "title": {
+      "translate": "advancements.yagens_mobs.creatures.slime_brood.title"
+    },
+    "description": {
+      "translate": "advancements.yagens_mobs.creatures.slime_brood.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -6,12 +6,17 @@ import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
+import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
+import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
+import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.crafting.Recipe;
@@ -92,7 +97,37 @@ public final class HearthclawJei implements IModPlugin {
         if (ModList.get().isLoaded("farmersdelight")) PotCompat.register(registration);
     }
 
+    @Override
+    public void registerGuiHandlers(IGuiHandlerRegistration registration) {
+        registerDishDrop(registration, KitchenScreens.Craft.class);
+        registerDishDrop(registration, KitchenScreens.Furnace.class);
+        registerDishDrop(registration, KitchenScreens.Supplies.class);
+        if (ModList.get().isLoaded("farmersdelight")) PotCompat.registerGui(registration);
+    }
+
+    private static <T extends AbstractContainerScreen<?>> void registerDishDrop(
+            IGuiHandlerRegistration registration, Class<T> screenType) {
+        registration.addGhostIngredientHandler(screenType, new IGhostIngredientHandler<>() {
+            @Override
+            public <I> List<Target<I>> getTargetsTyped(T screen, ITypedIngredient<I> ingredient, boolean start) {
+                var controls = KitchenControls.on(screen);
+                var stack = ingredient.getIngredient(VanillaTypes.ITEM_STACK).orElse(null);
+                if (controls == null || stack == null || !controls.acceptsDish(stack)) return List.of();
+                return List.of(new Target<>() {
+                    @Override public Rect2i getArea() { return controls.orderArea(); }
+                    @Override public void accept(I value) { controls.selectDish(stack); }
+                });
+            }
+
+            @Override public void onComplete() {}
+        });
+    }
+
     private static final class PotCompat {
+        static void registerGui(IGuiHandlerRegistration registration) {
+            registerDishDrop(registration, NativePotScreen.KitchenCookingPotScreen.class);
+        }
+
         static KitchenRecipePicker.@Nullable RecipeView view(IJeiRuntime jei, KitchenRecipes.Choice choice) {
             return layout(jei, FDRecipeTypes.COOKING, choice);
         }

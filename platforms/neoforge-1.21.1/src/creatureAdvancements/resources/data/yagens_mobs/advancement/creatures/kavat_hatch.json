@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "id": "yagens_mobs:kavat_incubator"
+    },
+    "title": {
+      "translate": "advancements.yagens_mobs.creatures.kavat_hatch.title"
+    },
+    "description": {
+      "translate": "advancements.yagens_mobs.creatures.kavat_hatch.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "yagens_mobs:creatures/root"
+}

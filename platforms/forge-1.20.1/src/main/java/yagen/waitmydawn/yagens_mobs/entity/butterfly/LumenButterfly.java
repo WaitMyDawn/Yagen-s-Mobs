@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.Locale;
 import java.util.UUID;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -58,6 +59,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 import yagen.waitmydawn.yagens_mobs.entity.butterfly.mixin.LumenOrbAccess;
 import yagen.waitmydawn.yagens_mobs.config.ServerConfigs;
 import yagen.waitmydawn.yagens_mobs.registries.CreatureCue;
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 
 public final class LumenButterfly extends TamableAnimal implements GeoEntity {
     @Override
@@ -96,6 +98,7 @@ public final class LumenButterfly extends TamableAnimal implements GeoEntity {
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private double storedXp;
+    @Nullable private UUID shieldDebtOwner;
     private boolean female;
     private long breedReadyUntil;
     private long breedCooldownUntil;
@@ -276,6 +279,7 @@ public final class LumenButterfly extends TamableAnimal implements GeoEntity {
     private void setStoredXp(double amount) {
         double minimum = isRainbow() ? MIN_RAINBOW_XP : 0;
         storedXp = Double.isFinite(amount) && Math.abs(amount) > PRECISION ? Math.max(minimum, amount) : 0;
+        if (storedXp >= 0) shieldDebtOwner = null;
         entityData.set(HAS_XP, storedXp > 0);
     }
 
@@ -291,9 +295,10 @@ public final class LumenButterfly extends TamableAnimal implements GeoEntity {
         }
     }
 
-    double fundShield(double damage) {
+    double fundShield(double damage, boolean protectsCompanion) {
         double covered = Math.min(damage, storedXp - MIN_RAINBOW_XP);
         setStoredXp(storedXp - covered);
+        if (protectsCompanion && covered > 0 && storedXp < 0) shieldDebtOwner = getOwnerUUID();
         return covered;
     }
 
@@ -385,14 +390,17 @@ public final class LumenButterfly extends TamableAnimal implements GeoEntity {
                     owner.displayClientMessage(Component.translatable("message.yagens_mobs.lumen_full"), true);
                 }
             } else if (storedXp < 0) {
+                boolean repayingProtection = owner.getUUID().equals(shieldDebtOwner);
                 double payment = ledger.takeForDebt(owner, -storedXp);
                 setStoredXp(storedXp + payment);
+                if (repayingProtection && payment > 0 && storedXp >= 0) CreatureAdvancements.SHIELD_DEBT.award(owner);
                 owner.displayClientMessage(Component.translatable("message.yagens_mobs.lumen_debt",
                         String.format(Locale.ROOT, "%.2f", payment), String.format(Locale.ROOT, "%.2f", -storedXp + 0.0)), true);
             } else if (storedXp > 0) {
                 double amount = storedXp;
                 setStoredXp(0);
                 ledger.credit(level, player.getUUID(), amount);
+                CreatureAdvancements.BUTTERFLY_XP.award(owner);
                 LumenExperienceParticle.flyTo(level, position().add(0, .24, 0), owner, 5);
                 playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, .5F, 1.2F);
                 owner.displayClientMessage(Component.translatable("message.yagens_mobs.lumen_withdraw",
@@ -500,6 +508,7 @@ public final class LumenButterfly extends TamableAnimal implements GeoEntity {
             if (level.addFreshEntity(child)) {
                 if (child.getOwnerUUID() != null) {
                     child.joinFollowers(level, child.getOwnerUUID());
+                    if (child.isRainbow()) CreatureAdvancements.RAINBOW_BLOODLINE.award(level, child.getOwnerUUID());
                 }
                 breedCooldownUntil = partner.breedCooldownUntil = time + BREED_COOLDOWN;
                 breedReadyUntil = partner.breedReadyUntil = 0;
@@ -590,6 +599,7 @@ public final class LumenButterfly extends TamableAnimal implements GeoEntity {
         tag.putString("LumenColor", color().id());
         tag.putInt("LumenLineage", lineage());
         tag.putDouble("LumenXp", storedXp);
+        if (shieldDebtOwner != null) tag.putUUID("ShieldDebtOwner", shieldDebtOwner);
         tag.putBoolean("Female", female);
         tag.putLong("BreedReadyUntil", breedReadyUntil);
         tag.putLong("BreedCooldownUntil", breedCooldownUntil);
@@ -601,6 +611,7 @@ public final class LumenButterfly extends TamableAnimal implements GeoEntity {
         super.readAdditionalSaveData(tag);
         setLineage(LumenColor.byId(tag.getString("LumenColor")), tag.getInt("LumenLineage"));
         setStoredXp(tag.getDouble("LumenXp"));
+        shieldDebtOwner = storedXp < 0 && tag.hasUUID("ShieldDebtOwner") ? tag.getUUID("ShieldDebtOwner") : null;
         female = tag.contains("Female") ? tag.getBoolean("Female") : random.nextBoolean();
         breedReadyUntil = tag.getLong("BreedReadyUntil");
         breedCooldownUntil = tag.getLong("BreedCooldownUntil");

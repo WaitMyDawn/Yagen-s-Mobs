@@ -1,0 +1,6 @@
+{
+  "parent": "yagens_mobs:block/coral_nursery_bed",
+  "textures": {
+    "port": "yagens_mobs:block/coral_nursery_bed_lip_growing"
+  }
+}

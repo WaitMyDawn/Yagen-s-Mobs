@@ -24,6 +24,7 @@ import yagen.waitmydawn.yagens_mobs.config.ServerConfigs;
 import yagen.waitmydawn.yagens_mobs.entity.vulture.transport.MailBag;
 import yagen.waitmydawn.yagens_mobs.entity.vulture.transport.MailBagMenu;
 import yagen.waitmydawn.yagens_mobs.entity.vulture.transport.StationData;
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 import yagen.waitmydawn.yagens_mobs.registries.ModItems;
 import yagen.waitmydawn.yagens_mobs.compat.LegacyItemData;
 
@@ -42,6 +43,15 @@ final class WeaselPostRun {
     private @Nullable BlockPos mailColumn;
     private @Nullable BlockPos featherPickup;
     private ItemStack mail = ItemStack.EMPTY;
+    private boolean mailCargo;
+
+    void discardCargoOrigin() { mailCargo = false; }
+
+    void sortedMail(ServerPlayer owner) {
+        if (!mailCargo) return;
+        CreatureAdvancements.WEASEL_MAIL.award(owner);
+        mailCargo = false;
+    }
     private boolean returning;
     private long nextPoll;
     private long nextProbe;
@@ -155,6 +165,7 @@ final class WeaselPostRun {
         for (int i = 0; i < contents.size() && mob.cargo().size() < CARRY_LIMIT; i++) {
             if (!contents.get(i).isEmpty()) mob.cargo().add(contents.set(i, ItemStack.EMPTY));
         }
+        mailCargo = !mob.cargo().isEmpty();
         LegacyItemData.saveItems(mail, contents);
         if (contents.stream().allMatch(ItemStack::isEmpty)) {
             mob.completedMail().add(mail);
@@ -179,12 +190,14 @@ final class WeaselPostRun {
     void save(CompoundTag tag) {
         if (!mail.isEmpty()) tag.put("WeaselPostMail", mail.save(new CompoundTag()));
         tag.putBoolean("WeaselPostReturning", active() || returning);
+        if (mailCargo) tag.putBoolean("WeaselMailCargo", true);
     }
 
     void load(CompoundTag tag) {
         mail = tag.contains("WeaselPostMail", Tag.TAG_COMPOUND)
                 ? ItemStack.of(tag.getCompound("WeaselPostMail")) : ItemStack.EMPTY;
         returning = tag.getBoolean("WeaselPostReturning");
+        mailCargo = tag.getBoolean("WeaselMailCargo");
     }
 
     private @Nullable StationData.Station station(ServerLevel level, ServerPlayer owner, StationData data,

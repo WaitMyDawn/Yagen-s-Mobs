@@ -1,5 +1,6 @@
 package yagen.waitmydawn.yagens_mobs.entity.rockhanger.silk;
 
+import net.minecraft.core.UUIDUtil;
 import yagen.waitmydawn.yagens_mobs.compat.SaveTag;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
@@ -56,6 +57,7 @@ public final class RockSilkLine extends Entity {
     }
 
     private int paidSpools = 1;
+    @org.jetbrains.annotations.Nullable private UUID relayBuilder;
 
     public RockSilkLine(EntityType<? extends RockSilkLine> type, Level level) {
         super(type, level);
@@ -200,8 +202,13 @@ public final class RockSilkLine extends Entity {
         data.putDouble("TipZ", courier.getZ());
     }
 
+    boolean isLongRelayBy(Player player, double length) {
+        return length > 64.0 && player.getUUID().equals(relayBuilder);
+    }
+
     void finishRelay(RockSilkPath.Pin second) {
         var data = geometry().copy();
+        relayBuilder = SaveTag.id(data, "Owner").orElse(null);
         data.remove("Owner");
         data.remove("Courier");
         data.remove("RelayDeadline");
@@ -293,6 +300,7 @@ public final class RockSilkLine extends Entity {
         var tag = SaveTag.read(input);
         setGeometry(tag.getCompoundOrEmpty("RockSilk"));
         paidSpools = Math.clamp(tag.getIntOr("Spools", 0), 1, LauncherMenu.SIZE * 64);
+        relayBuilder = tag.read("RelayBuilder", UUIDUtil.CODEC).orElse(null);
         if (active()) {
             setPos(first().tip());
         }
@@ -303,6 +311,7 @@ public final class RockSilkLine extends Entity {
         var tag = new CompoundTag();
         tag.put("RockSilk", geometry().copy());
         tag.putInt("Spools", paidSpools);
+        if (relayBuilder != null) tag.store("RelayBuilder", UUIDUtil.CODEC, relayBuilder);
         SaveTag.write(output, tag);
     }
 }

@@ -58,6 +58,7 @@ import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 import yagen.waitmydawn.yagens_mobs.registries.CreatureCue;
 import yagen.waitmydawn.yagens_mobs.registries.ModItems;
 import yagen.waitmydawn.yagens_mobs.registries.ModTags;
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 
 public final class RockHanger extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Integer> PHASE =
@@ -811,6 +812,7 @@ public final class RockHanger extends Monster implements GeoEntity {
         }
         if (phase() != Phase.FEEDING || !isTuftClipped()) {
             spawnAtLocation(new ItemStack(ModItems.ROCK_SILK.get(), tether ? 1 : 2));
+            if (phase() == Phase.FEEDING) CreatureAdvancements.ROCK_SILK.award(player);
         }
         entityData.set(TUFT_CLIPPED, true);
         player.getItemInHand(hand).hurtAndBreak(1, player, entity -> entity.broadcastBreakEvent(hand));

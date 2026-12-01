@@ -2,7 +2,9 @@ package yagen.waitmydawn.yagens_mobs.entity.hearthclaw.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -20,7 +22,13 @@ final class NativePotScreen {
     @SuppressWarnings("unchecked")
     static void register() {
         var type = (MenuType<CookingPotMenu>) (MenuType<?>) HearthclawCrabs.POT_MENU.get();
-        MenuScreens.register(type, CookingPotScreen::new);
+        MenuScreens.register(type, KitchenCookingPotScreen::new);
+    }
+
+    static final class KitchenCookingPotScreen extends CookingPotScreen {
+        KitchenCookingPotScreen(CookingPotMenu menu, Inventory inventory, Component title) {
+            super(menu, inventory, title);
+        }
     }
 
     record RecipeView(KitchenRecipes.Preview recipe) implements KitchenRecipePicker.RecipeView {

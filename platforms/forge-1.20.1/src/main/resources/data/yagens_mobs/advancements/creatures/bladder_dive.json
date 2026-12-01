@@ -1,0 +1,23 @@
+{
+  "parent": "yagens_mobs:creatures/bubble_diver",
+  "display": {
+    "icon": {
+      "item": "yagens_mobs:air_bladder"
+    },
+    "title": {
+      "translate": "advancements.yagens_mobs.creatures.bladder_dive.title"
+    },
+    "description": {
+      "translate": "advancements.yagens_mobs.creatures.bladder_dive.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

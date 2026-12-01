@@ -17,6 +17,8 @@ final class CoralOilItem extends Item {
         this.variant = variant;
     }
 
+    CoralFishVariant variant() { return variant; }
+
     @Override
     public InteractionResult useOn(UseOnContext context) {
         var level = context.getLevel();

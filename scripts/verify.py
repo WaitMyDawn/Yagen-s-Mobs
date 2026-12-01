@@ -33,6 +33,53 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def verify_creature_advancements(project, archive, target, mod_id):
+    reference = project / "platforms/neoforge-1.21.1/src"
+    directory = f"data/{mod_id}/advancement"
+    source_tree = reference / "creatureAdvancements/resources" / directory / "creatures"
+    expected = {f"creatures/{path.name}": json.loads(path.read_bytes()) for path in source_tree.glob("*.json")}
+    require("creatures/root.json" in expected, "Missing Among Creatures source root")
+    meat = "husbandry/juicy_meat.json"
+    expected[meat] = json.loads((reference / "main/resources" / directory / meat).read_bytes())
+    legacy = target == "forge-1.20.1"
+    if legacy:
+        directory += "s"
+    packaged = {name.removeprefix(directory + "/") for name in archive.namelist()
+                if name.startswith(f"{directory}/creatures/") and name.endswith(".json")}
+    require(packaged == set(expected) - {meat}, f"{target} ships a different Among Creatures tree")
+    translations = {}
+    for locale in ("en_us", "zh_cn"):
+        lang = f"assets/{mod_id}/lang/{locale}.json"
+        translations[locale] = (json.loads((reference / "main/resources" / lang).read_bytes()),
+                                json.loads(archive.read(lang)))
+    for name, source in expected.items():
+        display = source["display"]
+        background = display.get("background")
+        if target in ("fabric-1.21.11", "fabric-26.3") and background and background.endswith(".png"):
+            namespace, separator, path = background.rpartition(":")
+            if path.startswith("textures/"):
+                display["background"] = f"{namespace}{separator}{path.removeprefix('textures/').removesuffix('.png')}"
+        if legacy:
+            icon = display["icon"]
+            icon["item"] = icon.pop("id")
+            for criterion in source["criteria"].values():
+                if criterion["trigger"] == "minecraft:inventory_changed":
+                    for predicate in criterion.get("conditions", {}).get("items", ()):
+                        items = predicate.get("items")
+                        if isinstance(items, str):
+                            if items.startswith("#"):
+                                predicate["tag"] = predicate.pop("items")[1:]
+                            else:
+                                predicate["items"] = [items]
+        require(json.loads(archive.read(f"{directory}/{name}")) == source,
+                f"{target} advancement differs: {name}")
+        for field in ("title", "description"):
+            key = display[field]["translate"]
+            for locale, (original, packaged_text) in translations.items():
+                require(original.get(key) and packaged_text.get(key) == original[key],
+                        f"{target} {locale} advancement translation differs: {key}")
+
+
 def verify_field_guide(project, archive, target, enabled):
     shared = project / "common/src/fieldGuide/resources"
     modern = shared.parent / "modernResources"
@@ -86,6 +133,7 @@ def verify_jar(project, target, jar):
         entries = archive.namelist()
         require(len(entries) == len(set(entries)), f"Duplicate ZIP entries in {jar}")
         require(archive.testzip() is None, f"Corrupt ZIP entry in {jar}")
+        verify_creature_advancements(project, archive, target, shared["mod_id"])
         verify_field_guide(project, archive, target, (root / "java/yagen/waitmydawn/yagens_mobs/guide/FieldGuide.java").is_file())
         require(archive.read("LICENSE.md") == (project / "LICENSE.md").read_bytes(), "Embedded license differs")
         for source, version in ((project / "common/src/main", 17), (project / "common/src/minecraft", java), (root, java)):
@@ -155,12 +203,38 @@ def verify_jar(project, target, jar):
         # Legacy overrides are valid in external packs but would shadow the shared bank in the mod JAR.
         rigs = json.loads(archive.read(index_path))["rigs"]
         for rig in rigs:
-            legacy = f"{assets}/{animation_folder}/entity/kavat/{rig}.animation.json"
-            require(legacy not in entries, f"Stale full animation set in JAR: {legacy}")
+            legacy_animation = f"{assets}/{animation_folder}/entity/kavat/{rig}.animation.json"
+            require(legacy_animation not in entries, f"Stale full animation set in JAR: {legacy_animation}")
             model = f"{assets}/{model_folder}/entity/kavat/{rig}.geo.json"
             require(model in entries, f"Missing Kavat rig: {model}")
         recipe_folder = "recipes" if minecraft == "1.20.1" else "recipe"
         data = f"data/{shared['mod_id']}"
+        nursery = "coral_nursery_bed"
+        nursery_id = f"{shared['mod_id']}:{nursery}"
+        nursery_assets = reference.parents[1] / "nursery/resources"
+        for source in (nursery_assets / assets).rglob("*"):
+            if source.is_file():
+                relative = source.relative_to(nursery_assets).as_posix()
+                require(archive.read(relative) == source.read_bytes(), f"{target} differs from the shared nursery asset: {relative}")
+        for class_name in ("CoralNursery", "CoralNurseryBlock"):
+            require(f"yagen/waitmydawn/{shared['mod_id']}/entity/coralfish/{class_name}.class" in entries,
+                    f"{target} missing {class_name}")
+        modern_ingredients = minecraft in ("1.21.11", "26.3")
+        nursery_recipe = json.loads((nursery_assets / data / "recipe" / f"{nursery}.json").read_bytes())
+        if modern_ingredients:
+            nursery_recipe["key"] = {key: value["item"] for key, value in nursery_recipe["key"].items()}
+            require(f"{assets}/items/{nursery}.json" in entries, f"{target} missing nursery item definition")
+        if legacy:
+            nursery_recipe["result"]["item"] = nursery_recipe["result"].pop("id")
+        require(json.loads(archive.read(f"{data}/{recipe_folder}/{nursery}.json")) == nursery_recipe,
+                f"{target} nursery recipe differs")
+        nursery_loot = "blocks/" + nursery + ".json"
+        require(json.loads(archive.read(f"{data}/{loot}/{nursery_loot}")) ==
+                json.loads((nursery_assets / data / "loot_table" / nursery_loot).read_bytes()),
+                f"{target} nursery loot differs")
+        pickaxes = json.loads(archive.read(f"data/minecraft/tags/{'blocks' if legacy else 'block'}/mineable/pickaxe.json"))
+        require(any((value["id"] if isinstance(value, dict) else value) == nursery_id for value in pickaxes["values"]),
+                f"{target} missing nursery pickaxe tag")
         plate = "hearthclaw_plate"
         plate_assets = reference.parents[1] / "plate/resources"
         for source in (plate_assets / assets).rglob("*"):

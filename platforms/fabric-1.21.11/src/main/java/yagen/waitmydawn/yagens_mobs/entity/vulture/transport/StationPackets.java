@@ -1,5 +1,7 @@
 package yagen.waitmydawn.yagens_mobs.entity.vulture.transport;
 
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
+
 import yagen.waitmydawn.yagens_mobs.network.FabricPayloads;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
@@ -85,7 +87,10 @@ public final class StationPackets {
                     } else {
                         var bag = data.takeMail(station);
                         MailBag.refreshStationName(level, bag);
-                        player.getInventory().placeItemBackInInventory(bag);
+                        if (!bag.isEmpty()) {
+                            player.getInventory().placeItemBackInInventory(bag);
+                            CreatureAdvancements.POST_MAIL.award(player);
+                        }
                     }
                 }
             }

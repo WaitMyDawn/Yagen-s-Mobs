@@ -12,6 +12,11 @@ apply from: '../../gradle/fml-common.gradle'
 // The plate ports also use these models and textures, with recipes selected for each Minecraft version.
 sourceSets.main.resources.srcDir('src/plate/resources')
 
+// Keep the nursery's registration-dependent code and assets out of platform reference copies.
+sourceSets.main.java.srcDir('src/nursery/java')
+sourceSets.main.resources.srcDir('src/nursery/resources')
+sourceSets.main.resources.srcDir('src/creatureAdvancements/resources')
+
 repositories {
     mavenCentral()
     exclusiveContent {

@@ -88,7 +88,7 @@ final class PortraitStore {
 
 
     static void request(ServerPlayer player, String key, java.util.function.Consumer<byte[]> send) {
-        if (!valid(key) || !FieldGuide.notes(player).contains(key)) return;
+        if (!valid(key) || !FieldNotes.currentNotes(player).contains(key)) return;
         var server = FieldGuide.level(player).getServer();
         long tick = server.overworld().getGameTime();
         var budget = budgets.get(player);

@@ -2,25 +2,35 @@ package yagen.waitmydawn.yagens_mobs.entity.hearthclaw.client;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.PageButton;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.loader.api.FabricLoader;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
+import yagen.waitmydawn.yagens_mobs.config.ClientConfigs;
+import yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs;
 import yagen.waitmydawn.yagens_mobs.entity.hearthclaw.KitchenPackets.Request;
 import yagen.waitmydawn.yagens_mobs.entity.hearthclaw.KitchenRecipes;
 
@@ -29,15 +39,30 @@ final class KitchenRecipePicker extends Screen {
     private static final int LIST_HEIGHT = 200;
     private static final int SLOT_SIZE = 18;
     private static final int DETAIL_HEADER = 33;
+    private static final String ALL_MODS = "";
     private static final ResourceLocation ARROW = ResourceLocation.withDefaultNamespace("container/furnace/burn_progress");
+    private static final ResourceLocation HUNGER = HearthclawCrabs.id("kitchen/hunger");
+    private static final ResourceLocation SATURATION = HearthclawCrabs.id("kitchen/saturation");
+    private static final ResourceLocation PIN = HearthclawCrabs.id("kitchen/pinned");
+    private static final ItemStack POTION = PotionContents.createItemStack(Items.POTION, Potions.SWIFTNESS);
+    private static final ItemStack BOOK = new ItemStack(Items.BOOK);
+    private static final Comparator<Dish> BY_NAME = Comparator.comparing(Dish::name, String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(Dish::item);
     private final AbstractContainerScreen<?> parent;
     private final @Nullable ResourceLocation selected;
     private final Map<String, List<Dish>> byMod = new TreeMap<>();
+    private final Set<String> pinned = new HashSet<>(ClientConfigs.hearthclawFavoriteDishes());
     private final List<Button> modButtons = new ArrayList<>();
     private final List<Button> recipeButtons = new ArrayList<>();
     private List<String> groups = List.of();
     private List<Dish> results = List.of();
-    private @Nullable String currentMod;
+    private String currentMod = ALL_MODS;
+    private EffectFilter effectFilter = EffectFilter.ANY;
+    private DishSort sort = DishSort.NAME;
+    private boolean reversed;
+    private IconButton filterButton;
+    private IconButton sortButton;
+    private IconButton reverseButton;
     private String query = "";
     private int groupPage;
     private int dishPage;
@@ -62,7 +87,55 @@ final class KitchenRecipePicker extends Screen {
         this.selected = selected;
     }
 
-    private record Dish(ResourceLocation item, ItemStack icon, List<KitchenRecipes.Choice> recipes) {}
+    private enum EffectFilter {
+        ANY, WITH, WITHOUT;
+
+        boolean accepts(Dish dish) {
+            return switch (this) {
+                case ANY -> true;
+                case WITH -> dish.effects();
+                case WITHOUT -> !dish.effects();
+            };
+        }
+    }
+
+    private enum DishSort {
+        NAME, NUTRITION, SATURATION, TOTAL, INGREDIENTS, RECIPES;
+
+        Comparator<Dish> order(boolean reversed) {
+            if (this == NAME) return reversed ? BY_NAME.reversed() : BY_NAME;
+            var metric = Comparator.comparingDouble(this::value);
+            return (reversed ? metric : metric.reversed()).thenComparing(BY_NAME);
+        }
+
+        private double value(Dish dish) {
+            return switch (this) {
+                case NAME -> 0;
+                case NUTRITION -> dish.nutrition();
+                case SATURATION -> dish.saturation();
+                case TOTAL -> dish.nutrition() + (double) dish.saturation();
+                case INGREDIENTS -> dish.ingredients();
+                case RECIPES -> dish.recipes().size();
+            };
+        }
+    }
+
+    private record Dish(ResourceLocation item, ItemStack icon, List<KitchenRecipes.Choice> recipes, String name,
+                        int nutrition, float saturation, boolean effects, int ingredients) {
+        static Dish of(ResourceLocation id, List<KitchenRecipes.Choice> choices) {
+            var icon = choices.getFirst().dish().copyWithCount(1);
+            var food = icon.get(DataComponents.FOOD);
+            boolean effects = choices.stream().anyMatch(choice -> {
+                var stew = choice.dish().get(DataComponents.SUSPICIOUS_STEW_EFFECTS);
+                if (stew != null && !stew.effects().isEmpty()) return true;
+                var properties = choice.dish().get(DataComponents.FOOD);
+                return properties != null && properties.effects().stream().anyMatch(effect -> effect.probability() > 0);
+            });
+            int max = choices.stream().mapToInt(KitchenRecipes.Choice::ingredientCount).max().orElse(0);
+            return new Dish(id, icon, List.copyOf(choices), icon.getHoverName().getString(),
+                    food == null ? 0 : food.nutrition(), food == null ? 0 : food.saturation(), effects, max);
+        }
+    }
 
     interface RecipeView {
         int width();
@@ -82,6 +155,8 @@ final class KitchenRecipePicker extends Screen {
         modWidth = Math.min(97, panelWidth / 3);
         centerPanel();
         byMod.clear();
+        var all = new ArrayList<Dish>();
+        byMod.put(ALL_MODS, all);
         modButtons.clear();
         recipeButtons.clear();
         if (minecraft != null && minecraft.level != null) {
@@ -89,23 +164,23 @@ final class KitchenRecipePicker extends Screen {
             for (var choice : KitchenRecipes.choices(minecraft.level)) {
                 ResourceLocation id = BuiltInRegistries.ITEM.getKey(choice.dish().getItem());
                 byItem.computeIfAbsent(id, ignored -> new ArrayList<>()).add(choice);
-                if (choice.recipe().equals(selected) && currentMod == null) currentMod = id.getNamespace();
             }
             byItem.forEach((id, recipes) -> {
-                recipes.sort(Comparator.comparing(KitchenRecipes.Choice::recipe));
-                byMod.computeIfAbsent(id.getNamespace(), ignored -> new ArrayList<>())
-                        .add(new Dish(id, recipes.getFirst().dish().copyWithCount(1), List.copyOf(recipes)));
+                var dish = Dish.of(id, recipes);
+                all.add(dish);
+                byMod.computeIfAbsent(id.getNamespace(), ignored -> new ArrayList<>()).add(dish);
             });
         }
         groups = List.copyOf(byMod.keySet());
-        int initialMod = currentMod == null ? -1 : groups.indexOf(currentMod);
-        if (initialMod < 0) {
-            currentMod = groups.isEmpty() ? null : groups.getFirst();
+        if (!byMod.containsKey(currentMod)) {
+            currentMod = ALL_MODS;
             dishPage = 0;
         }
-        groupPage = Math.max(0, initialMod) / ROWS;
+        groupPage = groups.indexOf(currentMod) / ROWS;
 
-        var search = new EditBox(font, left + modWidth + 10, top + 24, panelWidth - modWidth - 18, 18,
+        int toolsX = left + panelWidth - 68;
+        int searchX = left + modWidth + 10;
+        var search = new EditBox(font, searchX, top + 24, Math.max(1, toolsX - searchX - 4), 18,
                 KitchenControls.text("search"));
         search.setHint(KitchenControls.text("search"));
         search.setMaxLength(100);
@@ -113,9 +188,22 @@ final class KitchenRecipePicker extends Screen {
         addRenderableWidget(search);
         search.setResponder(value -> {
             query = value;
-            dishPage = 0;
-            refresh();
+            restartResults();
         });
+        filterButton = addRenderableWidget(new IconButton(toolsX, top + 23, button -> {
+            var options = EffectFilter.values();
+            effectFilter = options[(effectFilter.ordinal() + 1) % options.length];
+            restartResults();
+        }, this::drawEffectFilter));
+        sortButton = addRenderableWidget(new IconButton(toolsX + 21, top + 23, button -> {
+            var modes = DishSort.values();
+            sort = modes[(sort.ordinal() + 1) % modes.length];
+            restartResults();
+        }, this::drawSort));
+        reverseButton = addRenderableWidget(new IconButton(toolsX + 42, top + 23, button -> {
+            reversed = !reversed;
+            restartResults();
+        }, this::drawSortDirection));
 
         for (int i = 0; i < ROWS; i++) {
             int row = i;
@@ -125,8 +213,8 @@ final class KitchenRecipePicker extends Screen {
                 dishPage = 0;
                 refresh();
             }).bounds(left + 7, y, modWidth, 19).build()));
-            recipeButtons.add(addRenderableWidget(Button.builder(Component.empty(), button -> inspect(row))
-                    .bounds(left + modWidth + 10, y, panelWidth - modWidth - 17, 19).build()));
+            recipeButtons.add(addRenderableWidget(new DishRow(left + modWidth + 10, y,
+                    panelWidth - modWidth - 17, button -> inspect(row))));
         }
         addRenderableWidget(new PageButton(left + 8, top + 177, false, button -> turnGroups(-1), true));
         addRenderableWidget(new PageButton(left + modWidth - 17, top + 177, true, button -> turnGroups(1), true));
@@ -137,14 +225,20 @@ final class KitchenRecipePicker extends Screen {
 
     private void refresh() {
         String needle = query.strip().toLowerCase(Locale.ROOT);
-        var available = byMod.getOrDefault(currentMod == null ? "" : currentMod, List.of());
-        var exactItem = available.stream().filter(dish -> dish.item().toString().equals(needle)).findFirst();
-        results = exactItem.map(List::of).orElseGet(() -> available.stream()
-                .filter(dish -> needle.isEmpty() || dish.icon().getHoverName().getString().toLowerCase(Locale.ROOT).contains(needle)
+        var available = byMod.getOrDefault(currentMod, List.of());
+        var exact = available.stream().filter(dish -> dish.item().toString().equals(needle)).findFirst();
+        var matching = exact.isPresent() ? exact.stream() : available.stream()
+                .filter(dish -> needle.isEmpty() || dish.name().toLowerCase(Locale.ROOT).contains(needle)
                         || dish.item().toString().contains(needle)
-                        || dish.recipes().stream().anyMatch(choice -> choice.recipe().toString().contains(needle)))
-                .sorted(Comparator.comparing((Dish dish) -> dish.icon().getHoverName().getString()).thenComparing(Dish::item))
-                .toList());
+                        || dish.recipes().stream().anyMatch(choice -> choice.recipe().toString().contains(needle)));
+        results = matching
+                .filter(effectFilter::accepts)
+                .sorted(Comparator.comparingInt((Dish dish) -> isPinned(dish) ? 0 : 1).thenComparing(sort.order(reversed)))
+                .toList();
+        dishPage = Math.min(dishPage, Math.max(0, (results.size() - 1) / ROWS));
+        describe(filterButton, "filter_" + key(effectFilter));
+        describe(sortButton, "sort_" + key(sort));
+        describe(reverseButton, reversed ? "sort_reverse" : "sort_normal");
         for (int i = 0; i < ROWS; i++) {
             int group = groupPage * ROWS + i;
             Button mod = modButtons.get(i);
@@ -162,13 +256,55 @@ final class KitchenRecipePicker extends Screen {
             recipe.visible = index < results.size();
             if (recipe.visible) {
                 var dish = results.get(index);
-                recipe.setTooltip(Tooltip.create(dish.icon().getHoverName().copy().append("\n")
-                        .append(KitchenControls.text("recipe_count", dish.recipes().size()))));
+                recipe.setMessage(dish.icon().getHoverName());
+                recipe.setTooltip(Tooltip.create(recipe.getMessage().copy().append("\n")
+                        .append(KitchenControls.text("dish_metrics", dish.nutrition(),
+                                String.format(Locale.ROOT, "%.1f", dish.saturation()), dish.ingredients(), dish.recipes().size()))
+                        .append("\n").append(KitchenControls.text(isPinned(dish) ? "unpin" : "pin"))));
             }
         }
     }
 
+    private void restartResults() {
+        dishPage = 0;
+        refresh();
+    }
+
+    private static String key(Enum<?> value) {
+        return value.name().toLowerCase(Locale.ROOT);
+    }
+
+    private static void describe(Button button, String key) {
+        var description = KitchenControls.text(key);
+        button.setMessage(description);
+        button.setTooltip(Tooltip.create(description));
+    }
+
+    private boolean isPinned(Dish dish) {
+        return pinned.contains(dish.item().toString());
+    }
+
+    @Override
+    public boolean mouseClicked(double x, double y, int button) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && inspecting == null) {
+            for (int row = 0; row < recipeButtons.size(); row++) {
+                var widget = recipeButtons.get(row);
+                if (!widget.isMouseOver(x, y)) continue;
+                var id = results.get(dishPage * ROWS + row).item().toString();
+                boolean added = pinned.add(id);
+                if (!added) pinned.remove(id);
+                ClientConfigs.setHearthclawFavoriteDishes(pinned.stream().sorted().toList());
+                widget.playDownSound(minecraft.getSoundManager());
+                if (added) dishPage = 0;
+                refresh();
+                return true;
+            }
+        }
+        return super.mouseClicked(x, y, button);
+    }
+
     private static Component groupName(String id) {
+        if (id.equals(ALL_MODS)) return KitchenControls.text("all_mods");
         if (id.equals("minecraft")) return Component.literal("Minecraft");
         return Component.literal(FabricLoader.getInstance().getModContainer(id)
                 .map(container -> container.getMetadata().getName()).orElse(id));
@@ -282,16 +418,87 @@ final class KitchenRecipePicker extends Screen {
             if (!button.visible) continue;
             var dish = results.get(dishPage * ROWS + i);
             graphics.renderItem(dish.icon(), button.getX() + 3, button.getY() + 1);
+            boolean pinned = isPinned(dish);
+            if (pinned) graphics.blitSprite(PIN, button.getX() + 22, button.getY() + 5, 9, 9);
             boolean alternatives = dish.recipes().size() > 1;
             Component count = KitchenControls.text("recipe_count", dish.recipes().size());
-            int countWidth = alternatives ? font.width(count) + 10 : 0;
-            String label = font.plainSubstrByWidth(dish.icon().getHoverName().getString(), button.getWidth() - 27 - countWidth);
-            graphics.drawString(font, label, button.getX() + 23, button.getY() + 5, 0xFFFFFFFF);
+            int countWidth = alternatives ? font.width(count) + 8 : 0;
+            int labelX = pinned ? 33 : 23;
+            String label = font.plainSubstrByWidth(dish.name(), Math.max(0, button.getWidth() - labelX - 4 - countWidth));
+            graphics.drawString(font, label, button.getX() + labelX, button.getY() + 5, 0xFFFFFFFF);
             if (alternatives) graphics.drawString(font, count,
-                    button.getX() + button.getWidth() - countWidth + 5, button.getY() + 5, 0xFFD2D2D2);
+                    button.getX() + button.getWidth() - countWidth + 4, button.getY() + 5, 0xFFD2D2D2);
         }
         drawPage(graphics, groupPage, groups.size(), left + modWidth / 2 + 7);
         drawPage(graphics, dishPage, results.size(), left + modWidth + (panelWidth - modWidth) / 2);
+    }
+
+    private void drawEffectFilter(GuiGraphics graphics, int x, int y) {
+        if (effectFilter == EffectFilter.ANY) {
+            graphics.fill(x + 6, y + 9, x + 14, y + 11, 0xFFE4E4E4);
+            return;
+        }
+        graphics.renderItem(POTION, x + 2, y + 2);
+        if (effectFilter == EffectFilter.WITHOUT) {
+            graphics.pose().pushPose();
+            graphics.pose().translate(0, 0, 200);
+            for (int i = 0; i < 12; i++) graphics.fill(x + 4 + i, y + 15 - i, x + 6 + i, y + 17 - i, 0xFFF35555);
+            graphics.pose().popPose();
+        }
+    }
+
+    private void drawSort(GuiGraphics graphics, int x, int y) {
+        switch (sort) {
+            case NAME -> graphics.fill(x + 6, y + 9, x + 14, y + 11, 0xFFE4E4E4);
+            case NUTRITION -> graphics.blitSprite(HUNGER, x + 5, y + 5, 9, 9);
+            case SATURATION -> graphics.blitSprite(SATURATION, x + 5, y + 5, 9, 9);
+            case TOTAL -> {
+                graphics.blitSprite(HUNGER, x + 1, y + 5, 9, 9);
+                graphics.blitSprite(SATURATION, x + 10, y + 5, 9, 9);
+            }
+            case INGREDIENTS -> {
+                for (int row = 0; row < 3; row++) for (int col = 0; col < 3; col++) {
+                    int cellX = x + 4 + 4 * col, cellY = y + 4 + 4 * row;
+                    graphics.fill(cellX, cellY, cellX + 3, cellY + 3, 0xFFE4E4E4);
+                }
+            }
+            case RECIPES -> graphics.renderItem(BOOK, x + 2, y + 2);
+        }
+    }
+
+    private void drawSortDirection(GuiGraphics graphics, int x, int y) {
+        int color = 0xFFE4E4E4;
+        graphics.fill(x + 9, y + 4, x + 11, y + 16, color);
+        for (int step = 0; step < 5; step++) {
+            int tipY = y + (reversed ? 4 + step : 15 - step);
+            graphics.fill(x + 9 - step, tipY, x + 11 + step, tipY + 1, color);
+        }
+    }
+
+    private static final class DishRow extends Button {
+        DishRow(int x, int y, int width, OnPress onPress) {
+            super(x, y, width, 19, Component.empty(), onPress, DEFAULT_NARRATION);
+        }
+
+        @Override public void renderString(GuiGraphics graphics, Font font, int color) {}
+    }
+
+    @FunctionalInterface
+    private interface Glyph {
+        void draw(GuiGraphics graphics, int x, int y);
+    }
+
+    private static final class IconButton extends Button {
+        private final Glyph glyph;
+
+        IconButton(int x, int y, OnPress onPress, Glyph glyph) {
+            super(x, y, 20, 20, Component.empty(), onPress, DEFAULT_NARRATION);
+            this.glyph = glyph;
+        }
+
+        @Override public void renderString(GuiGraphics graphics, Font font, int color) {
+            glyph.draw(graphics, getX(), getY());
+        }
     }
 
     private void renderPreview(GuiGraphics graphics, int mouseX, int mouseY) {

@@ -18,6 +18,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 import yagen.waitmydawn.yagens_mobs.registries.ModEntities;
 
 public final class RockSilkGrip extends Entity {
@@ -33,6 +34,7 @@ public final class RockSilkGrip extends Entity {
     private static final double DESCENT_MULTIPLIER = 1.6;
     private static final double SPRINT_MULTIPLIER = 1.5;
     private static final double END_MARGIN = 0.08;
+    private static final double TERMINAL_REACH = 2.0;
     private static final double GRIP_OFFSET = 0.39;
     private static final EntityDataAccessor<Boolean> MOVING =
             SynchedEntityData.defineId(RockSilkGrip.class, EntityDataSerializers.BOOLEAN);
@@ -43,6 +45,7 @@ public final class RockSilkGrip extends Entity {
     private UUID lineId;
     private Vec3 side = Vec3.ZERO;
     private double travel;
+    private int departureEnd;
     private int input;
     private int inputTick;
     private Vec3 renderTarget = Vec3.ZERO;
@@ -90,6 +93,10 @@ public final class RockSilkGrip extends Entity {
         grip.lineId = line.getUUID();
         grip.side = lateral;
         grip.travel = distance;
+        if (line.isLongRelayBy(player, span.length())) {
+            if (distance <= TERMINAL_REACH) grip.departureEnd = -1;
+            else if (span.length() - distance <= TERMINAL_REACH) grip.departureEnd = 1;
+        }
         Vec3 up = span.normalize();
         if (up.y < 0) {
             up = up.scale(-1);
@@ -160,6 +167,11 @@ public final class RockSilkGrip extends Entity {
         if (moving) {
             travel = next;
             setPos(feet);
+            if (departureEnd != 0 && line.isLongRelayBy(player, length)
+                    && (departureEnd < 0 ? length - travel : travel) <= TERMINAL_REACH) {
+                CreatureAdvancements.SILK_TRAVERSE.award(player);
+                departureEnd = 0;
+            }
         }
     }
 

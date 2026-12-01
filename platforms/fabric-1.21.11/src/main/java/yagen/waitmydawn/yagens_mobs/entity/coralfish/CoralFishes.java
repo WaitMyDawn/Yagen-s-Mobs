@@ -2,6 +2,7 @@ package yagen.waitmydawn.yagens_mobs.entity.coralfish;
 
 import java.util.Arrays;
 import java.util.function.Function;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -14,13 +15,18 @@ import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.Heightmap;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 import yagen.waitmydawn.yagens_mobs.guide.FieldNotes;
 
 public final class CoralFishes {
+    private static final String NURSERY_ID = "coral_nursery_bed";
     private static final FoodProperties RAW_FOOD = new FoodProperties.Builder().nutrition(4).saturationModifier(.375F).build();
     private static final FoodProperties COOKED_FOOD = new FoodProperties.Builder().nutrition(8).saturationModifier(.375F).build();
 
@@ -30,6 +36,14 @@ public final class CoralFishes {
                     .noLootTable().build(ResourceKey.create(Registries.ENTITY_TYPE, id("coral_fish"))));
     public static final SpawnEggItem EGG = item("coral_fish_spawn_egg",
             properties -> new SpawnEggItem(properties.spawnEgg(TYPE)));
+
+    private static final CoralNurseryBlock NURSERY = Registry.register(BuiltInRegistries.BLOCK, id(NURSERY_ID),
+            new CoralNurseryBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id(NURSERY_ID))).strength(1.5F, 6F)
+                    .sound(SoundType.STONE).noOcclusion().requiresCorrectToolForDrops()));
+    static final BlockEntityType<CoralNursery> NURSERY_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+            id(NURSERY_ID), FabricBlockEntityTypeBuilder.create(CoralNursery::new, NURSERY).build());
+    private static final Item NURSERY_ITEM = item(NURSERY_ID,
+            properties -> new BlockItem(NURSERY, properties.useBlockDescriptionPrefix()));
 
     private static final Items[] FISH_ITEMS = Arrays.stream(CoralFishVariant.values()).map(variant -> {
         String path = variant.id() + "_coral_fish";
@@ -60,6 +74,7 @@ public final class CoralFishes {
     }
 
     public static void addCreativeItems(CreativeModeTab.Output output) {
+        output.accept(NURSERY_ITEM);
         for (var items : FISH_ITEMS) {
             output.accept(items.raw());
             output.accept(items.cooked());

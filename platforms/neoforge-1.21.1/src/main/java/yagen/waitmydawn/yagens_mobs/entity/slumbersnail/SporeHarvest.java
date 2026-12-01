@@ -11,6 +11,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 
 final class SporeHarvest {
     private SporeHarvest() {}
@@ -58,6 +59,7 @@ final class SporeHarvest {
         player.setItemInHand(event.getHand(), ItemUtils.createFilledResult(bottle, player,
                 SlumberSnails.SPORE_BOTTLE.toStack(), false));
         player.awardStat(Stats.ITEM_USED.get(Items.GLASS_BOTTLE));
+        CreatureAdvancements.SPORE_BOTTLE.award(player);
         level.playSound(null, player, SoundEvents.BOTTLE_FILL, SoundSource.PLAYERS, 1, 1);
         return true;
     }

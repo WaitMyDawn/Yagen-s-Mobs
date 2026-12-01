@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Supplier;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.resources.Identifier;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 
 public final class ClientConfigs {
@@ -26,7 +27,12 @@ public final class ClientConfigs {
     private static final FabricConfig.Value<String> PLATE_DISPLAY = new FabricConfig.Value<>("hearthclawPlateDisplay", "FLAT",
             raw -> raw instanceof String value && "UPRIGHT".equalsIgnoreCase(value) ? "UPRIGHT" : "FLAT",
             "Food display on serving plates. FLAT stacks items. UPRIGHT faces the camera.");
-    private static final List<FabricConfig.Value<?>> SETTINGS = List.of(TRAILS, PULLBACK, PROGRESS, PLATE_DISPLAY);
+    private static final FabricConfig.Value<List<String>> HEARTHCLAW_FAVORITES = new FabricConfig.Value<>(
+            "hearthclawFavoriteDishes", List.of(),
+            raw -> raw instanceof List<?> values ? values.stream().filter(String.class::isInstance).map(String.class::cast)
+                    .filter(id -> Identifier.tryParse(id) != null).toList() : List.of(),
+            "Item identifiers pinned to the top of the kitchen dish list.");
+    private static final List<FabricConfig.Value<?>> SETTINGS = List.of(TRAILS, PULLBACK, PROGRESS, PLATE_DISPLAY, HEARTHCLAW_FAVORITES);
     public static final Supplier<PlateDisplay> HEARTHCLAW_PLATE_DISPLAY = () -> PlateDisplay.valueOf(PLATE_DISPLAY.value(active));
 
     public static final Supplier<Boolean> SAND_TRAILS = () -> TRAILS.value(active);
@@ -37,6 +43,17 @@ public final class ClientConfigs {
 
     public static void reload() {
         active = FabricConfig.load(configPath(), SETTINGS);
+    }
+
+    public static List<String> hearthclawFavorites() {
+        return HEARTHCLAW_FAVORITES.value(active);
+    }
+
+    public static void setHearthclawFavorites(List<String> favorites) {
+        active = FabricConfig.load(configPath(), SETTINGS, file -> {
+            file.set(HEARTHCLAW_FAVORITES.key(), favorites);
+            return true;
+        });
     }
 
     public static PlateDisplay togglePlateDisplay() {

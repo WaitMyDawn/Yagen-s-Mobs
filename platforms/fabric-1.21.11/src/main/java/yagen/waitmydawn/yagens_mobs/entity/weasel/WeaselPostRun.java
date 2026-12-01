@@ -1,5 +1,7 @@
 package yagen.waitmydawn.yagens_mobs.entity.weasel;
 
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
+
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Objects;
@@ -46,6 +48,15 @@ final class WeaselPostRun {
     private @Nullable BlockPos mailColumn;
     private @Nullable BlockPos featherPickup;
     private ItemStack mail = ItemStack.EMPTY;
+    private boolean mailCargo;
+
+    void discardCargoOrigin() { mailCargo = false; }
+
+    void sortedMail(ServerPlayer owner) {
+        if (!mailCargo) return;
+        CreatureAdvancements.WEASEL_MAIL.award(owner);
+        mailCargo = false;
+    }
     private boolean returning;
     private long nextPoll;
     private long nextProbe;
@@ -167,6 +178,7 @@ final class WeaselPostRun {
         for (int i = 0; i < contents.size() && mob.cargo().size() < CARRY_LIMIT; i++) {
             if (!contents.get(i).isEmpty()) mob.cargo().add(contents.set(i, ItemStack.EMPTY));
         }
+        mailCargo = !mob.cargo().isEmpty();
         mail.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(contents));
         if (contents.stream().allMatch(ItemStack::isEmpty)) {
             mob.completedMail().add(mail);
@@ -191,11 +203,13 @@ final class WeaselPostRun {
     void save(CompoundTag tag, HolderLookup.Provider registries) {
         if (!mail.isEmpty()) tag.put("WeaselPostMail", WeaselStock.saveStack(registries, mail));
         tag.putBoolean("WeaselPostReturning", active() || returning);
+        if (mailCargo) tag.putBoolean("WeaselMailCargo", true);
     }
 
     void load(CompoundTag tag, HolderLookup.Provider registries) {
         mail = WeaselStock.readStack(registries, tag.getCompoundOrEmpty("WeaselPostMail")).orElse(ItemStack.EMPTY);
         returning = tag.getBooleanOr("WeaselPostReturning", false);
+        mailCargo = tag.getBooleanOr("WeaselMailCargo", false);
     }
 
     private @Nullable StationData.Station station(ServerLevel level, ServerPlayer owner, StationData data,

@@ -71,11 +71,16 @@ tasks.named('processResources') {
 }
 
 tasks.named('processResources') {
+    from('../neoforge-1.21.1/src/creatureAdvancements/resources')
+    from('../neoforge-1.21.1/src/nursery/resources') {
+        include 'assets/**', 'data/yagens_mobs/loot_table/blocks/coral_nursery_bed.json'
+    }
     from('../neoforge-1.21.1/src/plate/resources') {
         include 'assets/**'
     }
     from('../fabric-1.21.11/src/main/resources') {
-        include 'assets/**', 'data/yagens_mobs/recipe/*slumber_snail_shell*.json', 'data/yagens_mobs/recipe/coral_fish/**', 'data/yagens_mobs/recipe/hearthclaw_*.json'
+        include 'assets/**', 'data/yagens_mobs/recipe/*slumber_snail_shell*.json', 'data/yagens_mobs/recipe/coral_fish/**', 'data/yagens_mobs/recipe/hearthclaw_*.json',
+                'data/yagens_mobs/recipe/coral_nursery_bed.json'
     }
 }
 
@@ -98,9 +103,22 @@ dependencies {
     }
 }
 
-def modernWeaselJava = file('../fabric-1.21.11/src/main/java')
+def modernJava = file('../fabric-1.21.11/src/main/java')
+def stagedAdvancements = tasks.register('stageModernCreatureAdvancementSources', Sync) {
+    inputs.file(layout.projectDirectory.file('build.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    from(modernJava) {
+        include 'yagen/waitmydawn/yagens_mobs/advancement/CreatureAdvancements.java'
+        include '**/BladderDive.java', '**/VoidEscape.java', '**/CollectorGiftPickup.java'
+        filter { line -> line.replace('"yagens_mobs_creature_progress", () ->',
+                                      'Identifier.withDefaultNamespace("yagens_mobs_creature_progress"), () ->') }
+    }
+    into layout.buildDirectory.dir('generated/sources/modern-creature-advancements')
+}
+sourceSets.main.java.srcDir(stagedAdvancements)
+idea.module.generatedSourceDirs += layout.buildDirectory.dir('generated/sources/modern-creature-advancements').get().asFile
+
 def stagedWeasel = tasks.register('stageModernWeaselSources', Sync) {
-    from(modernWeaselJava) {
+    from(modernJava) {
         include 'yagen/waitmydawn/yagens_mobs/entity/weasel/**/*.java'
         exclude '**/SnowcacheWeasel.java', '**/WeaselPlatform.java', '**/WeaselPorts.java', '**/FabricPhysicalStorage.java', '**/weasel/client/**'
     }
@@ -125,7 +143,11 @@ def stagedCoralFish = tasks.register('stageModernCoralFishSources', Sync) {
         exclude '**/CoralFishes.java', '**/CoralOilCoatings.java'
         // These names changed in the 26.3 toolchain without changing the underlying APIs.
         filter { line -> line.replace('software.bernie.geckolib.', 'com.geckolib.')
-                .replace('BlockPos.withinManhattan(', 'BlockPos.withinBoxByManhattanDistance(') }
+                .replace('BlockPos.withinManhattan(', 'BlockPos.withinBoxByManhattanDistance(')
+                .replace('player.displayClientMessage(message, true);', 'player.sendOverlayMessage(message);')
+                .replace('import com.mojang.serialization.MapCodec;', '')
+                .replace('    private static final MapCodec<CoralNurseryBlock> CODEC = simpleCodec(CoralNurseryBlock::new);', '')
+                .replace('    @Override protected MapCodec<CoralNurseryBlock> codec() { return CODEC; }', '') }
     }
     into layout.buildDirectory.dir('generated/sources/modern-coral-fish')
 }
@@ -192,12 +214,16 @@ def stagedHearthclaw = tasks.register('stageModernHearthclawSources', Sync) {
                 .replace('renderBackground(', 'extractBackground(')
                 .replace('protected void renderBg(GuiGraphicsExtractor graphics, float tick, int x, int y) {',
                          'public void extractBackground(GuiGraphicsExtractor graphics, int x, int y, float tick) { super.extractBackground(graphics, x, y, tick);')
-                .replace('super(menu, inventory, title);', 'super(menu, inventory, title, 176, KitchenMenus.CABINET_BODY + 96);')
+                .replace('            super(menu, inventory, title);', '            super(menu, inventory, title, 176, KitchenMenus.CABINET_BODY + 96);')
                 .replace('            imageHeight = KitchenMenus.CABINET_BODY + 96;', '')
                 .replace('renderTooltip(graphics, mouseX, mouseY)', 'extractTooltip(graphics, mouseX, mouseY)')
                 .replace('ScreenEvents.beforeRender(', 'ScreenEvents.beforeExtract(')
                 .replace('renderContents(GuiGraphicsExtractor', 'extractContents(GuiGraphicsExtractor')
                 .replace('renderDefaultSprite(', 'extractDefaultSprite(')
+                .replace('.renderOutline(', '.outline(')
+                .replace('player.displayClientMessage(Component.translatable("screen.yagens_mobs.hearthclaw.drop_unavailable",',
+                         'player.sendOverlayMessage(Component.translatable("screen.yagens_mobs.hearthclaw.drop_unavailable",')
+                .replace('request.dish().getHoverName()), true);', 'request.dish().getHoverName()));')
                 .replace('.drawCenteredString(', '.centeredText(')
                 .replace('.drawString(', '.text(')
                 .replace('.renderItem(', '.item(')

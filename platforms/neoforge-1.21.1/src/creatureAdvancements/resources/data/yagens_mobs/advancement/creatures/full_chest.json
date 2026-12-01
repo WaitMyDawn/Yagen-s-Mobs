@@ -1,0 +1,23 @@
+{
+  "parent": "yagens_mobs:creatures/post_mail",
+  "display": {
+    "icon": {
+      "id": "minecraft:chest"
+    },
+    "title": {
+      "translate": "advancements.yagens_mobs.creatures.full_chest.title"
+    },
+    "description": {
+      "translate": "advancements.yagens_mobs.creatures.full_chest.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

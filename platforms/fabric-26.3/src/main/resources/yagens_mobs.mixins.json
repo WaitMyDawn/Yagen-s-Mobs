@@ -14,9 +14,12 @@
     "SlimeFlightAvoidance",
     "BubbleSalamanderFatigue",
     "WorldSpawnConfig",
-    "ActiveTransportServerTick"
+    "ActiveTransportServerTick",
+    "CollectorGiftPickup",
+    "CreatureAdvancementBlockPlacement"
   ],
   "client": [
+    "client.CreativeTabIconCycle",
     "client.MoltEquipmentTooltip",
     "client.BubbleSalamanderNightVision",
     "client.HumanoidRockSilkPose",

@@ -1,5 +1,7 @@
 package yagen.waitmydawn.yagens_mobs.entity.weasel;
 
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -7,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.ToIntFunction;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,6 +23,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import yagen.waitmydawn.yagens_mobs.entity.hearthclaw.KitchenStock;
 
 final class WeaselWork {
     private static final int FULL_SCAN_INTERVAL = 100;
@@ -45,7 +49,7 @@ final class WeaselWork {
     private boolean labelledStorage;
     private Action action;
 
-    private enum Operation { SORT_PICK, SORT_STORE, UNLOAD, MATERIALS, CRAFT }
+    private enum Operation { SORT_PICK, SUPPLY_PICK, SORT_STORE, UNLOAD, MATERIALS, CRAFT }
 
     private record Action(BlockPos pos, Operation op, @Nullable Identifier tab, boolean fallback,
                           @Nullable WeaselChests.Endpoint endpoint) {
@@ -171,11 +175,21 @@ final class WeaselWork {
         }
         var reachableSites = sites.stream().filter(site -> reachable(site.pos(), now)).toList();
         labelledStorage = reachableSites.stream().anyMatch(site -> site.label() != null);
+        var supplies = supplyTargets(level, owner, reachableSites);
         if (!mob.cargo().isEmpty()) {
+            for (var target : supplies) {
+                if (mob.cargo().stream().anyMatch(stack -> target.room(stack) > 0))
+                    return new Action(target.site(), Operation.SORT_STORE, null, true);
+            }
             BlockPos sourcePos = mob.lastPickup();
             var source = sourcePos == null ? null : WeaselChests.at(level, sourcePos, owner);
             if (mob.routedPickup() && source != null && source.endpoint().kind() != WeaselChests.Kind.OUTLET) source = null;
             return storage(reachableSites, mob.cargo(), false, source, routingRanks(sites));
+        }
+        if (!supplies.isEmpty()) {
+            for (var source : reachableSites) {
+                if (ingredientPickup(source, supplies, true)) return new Action(source, Operation.SUPPLY_PICK, null, false);
+            }
         }
         var destinations = new Destinations(reachableSites, routingRanks(sites));
         for (var source : reachableSites) {
@@ -194,6 +208,77 @@ final class WeaselWork {
             }
         }
         return null;
+    }
+
+    private record SupplyTarget(WeaselChests.Site site, ToIntFunction<ItemStack> need) {
+        int room(ItemStack stack) {
+            int amount = need.applyAsInt(stack);
+            return amount <= 0 ? 0 : site.items().insert(stack.copyWithCount(amount), true);
+        }
+    }
+
+    private static List<SupplyTarget> supplyTargets(ServerLevel level, ServerPlayer owner, List<WeaselChests.Site> sites) {
+        var requests = KitchenStock.supplyRequests(level, owner);
+        var targets = new ArrayList<SupplyTarget>();
+        for (var site : sites) {
+            var cabinet = site.cabinet();
+            if (cabinet == null) continue;
+            var need = requests.apply(cabinet);
+            if (need != null) targets.add(new SupplyTarget(site, need));
+        }
+        return targets;
+    }
+
+    private boolean ingredientPickup(WeaselChests.Site source, List<SupplyTarget> targets, boolean simulate) {
+        if (!source.mode(mob).take() || source.endpoint().kind() == WeaselChests.Kind.GRID) return false;
+        for (int slot = 0; slot < source.items().size(); slot++) {
+            var stack = source.items().peek(slot);
+            if (stack.isEmpty()) continue;
+            for (var target : targets) {
+                int amount = target.room(stack);
+                if (amount == 0) continue;
+                var taken = source.items().take(slot, amount, simulate);
+                if (taken.isEmpty()) continue;
+                if (!simulate) {
+                    mob.cargo().add(taken);
+                    mob.setLastPickup(source.pos(), source.routed());
+                    mob.refreshCarried();
+                    WeaselChests.worked(mob, source);
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean supplyCabinet(ServerLevel level, ServerPlayer owner, WeaselChests.Site site) {
+        var cabinet = site.cabinet();
+        if (cabinet == null) return false;
+        boolean changed = false;
+        for (var stack : mob.cargo()) {
+            // Re-evaluate after every insertion: stock and the selected recipe can change while a weasel travels.
+            var need = KitchenStock.supplyRequests(level, owner).apply(cabinet);
+            if (need == null) break;
+            int amount = need.applyAsInt(stack);
+            if (amount <= 0) continue;
+            int moved = 0;
+            for (int slot = 0; slot < site.items().size() && moved < amount; slot++) {
+                int inserted = site.items().insert(slot, stack, amount - moved, false);
+                if (inserted <= 0) continue;
+                moved += inserted;
+                cabinet.supplyCredits().add(cabinet, slot, owner.getUUID(), inserted);
+            }
+            if (moved <= 0) continue;
+            stack.shrink(moved);
+            changed = true;
+        }
+        if (changed) {
+            mob.cargo().removeIf(ItemStack::isEmpty);
+            mob.refreshCarried();
+            cabinet.openForStockAccess();
+            mob.postRun().sortedMail(owner);
+        }
+        return changed;
     }
 
     private @Nullable Action recipeAction(List<WeaselChests.Site> sites, ServerLevel level, ServerPlayer owner, long now) {
@@ -319,7 +404,7 @@ final class WeaselWork {
 
         Destinations(List<WeaselChests.Site> sites, Map<Object, Integer> ranks) {
             this.ranks = ranks;
-            all = sites.stream().filter(site -> site.mode(mob).deposit()).toList();
+            all = sites.stream().filter(site -> site.cabinet() == null && site.mode(mob).deposit()).toList();
             for (var site : all) {
                 if (site.routed()) routed.add(site);
                 else if (site.label() != null && site.label().item() != null) {
@@ -379,7 +464,7 @@ final class WeaselWork {
         int rank = Integer.MAX_VALUE;
         for (var site : sites) {
             int candidatePriority = site.priority(mob);
-            if (candidatePriority > priority || !site.mode(mob).deposit()) continue;
+            if (candidatePriority > priority || site.cabinet() != null || !site.mode(mob).deposit()) continue;
             if (!unload && (site.pos().equals(mob.lastPickup()) || source != null && sameStorage(source, site))) continue;
             if (fromOutlet && site.routed() && (source == null || !canForward(source, site, ranks))) continue;
             var tab = site.category();
@@ -444,7 +529,7 @@ final class WeaselWork {
             mob.setWorkPose(switch (task.op()) {
                 case CRAFT -> SnowcacheWeasel.Pose.CRAFT;
                 // The downward reach is authored for a grounded approach at least one block above the container base.
-                case SORT_PICK, MATERIALS -> mob.onGround() && mob.getY() >= task.pos().getY() + 1
+                case SORT_PICK, SUPPLY_PICK, MATERIALS -> mob.onGround() && mob.getY() >= task.pos().getY() + 1
                         ? SnowcacheWeasel.Pose.SEARCH_DOWN : SnowcacheWeasel.Pose.SEARCH;
                 default -> SnowcacheWeasel.Pose.STORE;
             });
@@ -453,7 +538,7 @@ final class WeaselWork {
         }
         interaction++;
         if (interaction == switch (task.op()) {
-            case SORT_PICK, MATERIALS -> 37;
+            case SORT_PICK, SUPPLY_PICK, MATERIALS -> 37;
             case CRAFT, UNLOAD, SORT_STORE -> CONTACT_TICKS;
         }) {
             if (!transfer(level, owner, task)) {
@@ -465,7 +550,7 @@ final class WeaselWork {
             }
         }
         int length = switch (task.op()) {
-            case SORT_PICK, MATERIALS -> 61;
+            case SORT_PICK, SUPPLY_PICK, MATERIALS -> 61;
             case CRAFT -> 38;
             default -> 42;
         };
@@ -505,6 +590,12 @@ final class WeaselWork {
         }
         var mode = site.mode(mob);
         switch (task.op()) {
+            case SUPPLY_PICK -> {
+                if (!mob.cargo().isEmpty()) return false;
+                var sites = WeaselChests.resolve(level, positions, owner).stream()
+                        .filter(target -> reachable(target.pos(), level.getGameTime())).toList();
+                return ingredientPickup(site, supplyTargets(level, owner, sites), false);
+            }
             case SORT_PICK -> {
                 if (mode.take() && mob.cargo().isEmpty()) {
                     var sourceTab = site.category();
@@ -533,15 +624,24 @@ final class WeaselWork {
                 }
             }
             case SORT_STORE, UNLOAD -> {
+                if (site.cabinet() != null) return task.op() == Operation.SORT_STORE && supplyCabinet(level, owner, site);
                 if (mode.deposit()) {
                     boolean unloading = task.op() == Operation.UNLOAD;
                     var cargo = unloading ? mob.pendingUnload().preview(Math.max(9, Math.min(55, site.items().size()))) : mob.cargo();
                     boolean changed = false;
                     for (var stack : cargo) {
                         if (!task.fallback() && !site.matchesPrimary(stack)) continue;
+                        boolean labeled = !unloading && site.label() != null && site.label().matches(stack);
                         var key = unloading ? stack.copyWithCount(1) : ItemStack.EMPTY;
                         int inserted = site.deposit(stack, task.fallback());
-                        if (unloading && inserted > 0) mob.pendingUnload().remove(key, inserted);
+                        if (inserted > 0) {
+                            if (unloading) {
+                                mob.pendingUnload().remove(key, inserted);
+                            } else {
+                                if (labeled) CreatureAdvancements.WEASEL_SORT.award(owner);
+                                mob.postRun().sortedMail(owner);
+                            }
+                        }
                         changed |= inserted > 0;
                     }
                     if (!unloading) cargo.removeIf(ItemStack::isEmpty);

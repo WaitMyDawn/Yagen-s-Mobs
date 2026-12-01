@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.entity.ChestLidController;
 import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class FoodCabinet extends BaseContainerBlockEntity {
+public final class FoodCabinet extends BaseContainerBlockEntity implements KitchenSupplyCredits.Holder {
     static final int SIZE = 63;
     private static final int DOOR_EVENT = 1;
     private static final int CRAB_OPEN_TICKS = 16;
@@ -35,6 +35,17 @@ public final class FoodCabinet extends BaseContainerBlockEntity {
     private final ChestLidController doors = new ChestLidController();
     private long crabOpenUntil;
     private boolean open;
+    private final KitchenSupplyCredits supplyCredits = new KitchenSupplyCredits();
+
+    @Override
+    public KitchenSupplyCredits supplyCredits() { return supplyCredits; }
+
+    @Override
+    public void setChanged() {
+        supplyCredits.reconcile(this);
+        super.setChanged();
+    }
+
     private final ContainerOpenersCounter viewers = new ContainerOpenersCounter() {
         @Override protected void onOpen(Level level, BlockPos pos, BlockState state) {}
         @Override protected void onClose(Level level, BlockPos pos, BlockState state) {}
@@ -64,7 +75,9 @@ public final class FoodCabinet extends BaseContainerBlockEntity {
 
     @Override
     public ItemStack removeItemNoUpdate(int slot) {
-        return ContainerHelper.takeItem(items, slot);
+        var removed = ContainerHelper.takeItem(items, slot);
+        if (!removed.isEmpty()) setChanged();
+        return removed;
     }
 
     @Override
@@ -76,6 +89,7 @@ public final class FoodCabinet extends BaseContainerBlockEntity {
 
     @Override
     public void clearContent() {
+        supplyCredits.clear();
         items.clear();
         setChanged();
     }
@@ -95,7 +109,7 @@ public final class FoodCabinet extends BaseContainerBlockEntity {
         }
     }
 
-    void openForCrab() {
+    public void openForStockAccess() {
         if (level == null || level.isClientSide) return;
         crabOpenUntil = level.getGameTime() + CRAB_OPEN_TICKS;
         level.scheduleTick(worldPosition, getBlockState().getBlock(), CRAB_OPEN_TICKS);
@@ -144,7 +158,7 @@ public final class FoodCabinet extends BaseContainerBlockEntity {
 
     public float doorProgress(float partialTick) { return doors.getOpenness(partialTick); }
 
-    boolean unlockedForCrab() {
+    public boolean unlockedForCrab() {
         return lock.equals(LockCode.NO_LOCK);
     }
 
@@ -184,11 +198,14 @@ public final class FoodCabinet extends BaseContainerBlockEntity {
         lock = LockCode.fromTag(tag);
         items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag, items);
+        supplyCredits.read(tag, this);
     }
 
     @Override
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         ContainerHelper.saveAllItems(tag, items);
+        supplyCredits.reconcile(this);
+        supplyCredits.write(tag);
     }
 }

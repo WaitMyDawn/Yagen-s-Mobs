@@ -1,0 +1,23 @@
+{
+  "parent": "yagens_mobs:creatures/root",
+  "display": {
+    "icon": {
+      "id": "yagens_mobs:hearthclaw_plate"
+    },
+    "title": {
+      "translate": "advancements.yagens_mobs.creatures.plated_dish.title"
+    },
+    "description": {
+      "translate": "advancements.yagens_mobs.creatures.plated_dish.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

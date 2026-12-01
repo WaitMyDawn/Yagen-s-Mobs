@@ -50,6 +50,7 @@ import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 import yagen.waitmydawn.yagens_mobs.entity.rockhanger.silk.SilkLauncher;
 import yagen.waitmydawn.yagens_mobs.registries.CreatureCue;
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 
 public final class SalvageRay extends AgeableMob implements GeoEntity, SilkLauncher.Courier {
     public static final List<String> COLORS = List.of("blue", "purple", "pink", "black", "albino");
@@ -829,12 +830,16 @@ public final class SalvageRay extends AgeableMob implements GeoEntity, SilkLaunc
         }
         offeredTo = null;
         setDestination(pos, site.id());
+        longPassengerRoute = origin.pos().distSqr(site.pos()) > 64 * 64;
         return true;
     }
+
+    private boolean longPassengerRoute;
 
     private void setDestination(BlockPos pos, UUID id) {
         destination = pos;
         destinationId = id;
+        longPassengerRoute = false;
         flightY = Math.max(getY(), pos.getY() + 9);
     }
 
@@ -858,6 +863,7 @@ public final class SalvageRay extends AgeableMob implements GeoEntity, SilkLaunc
             Vec3 arrival = safe.add(0, RIDER_DROP + .18, 0);
             if (distanceToSqr(arrival) < .35) {
                 setHome(site.pos(), site.id());
+                if (longPassengerRoute) CreatureAdvancements.ISLAND_ROUTE.award(player);
                 finishRide(player, safe);
             } else {
                 moveToward(arrival, .36);
@@ -934,6 +940,7 @@ public final class SalvageRay extends AgeableMob implements GeoEntity, SilkLaunc
             tag.putLong("Destination", destination.asLong());
             tag.putUUID("DestinationId", destinationId);
             tag.putDouble("FlightY", flightY);
+            tag.putBoolean("LongPassengerRoute", longPassengerRoute);
         }
         if (relay != null) {
             tag.put("Relay", relay.save());
@@ -964,6 +971,7 @@ public final class SalvageRay extends AgeableMob implements GeoEntity, SilkLaunc
         destinationId = tag.hasUUID("DestinationId") ? tag.getUUID("DestinationId") : null;
         destination = destinationId == null ? null : BlockPos.of(tag.getLong("Destination"));
         flightY = tag.getDouble("FlightY");
+        longPassengerRoute = destination != null && tag.getBoolean("LongPassengerRoute");
         relay = tag.contains("Relay", Tag.TAG_COMPOUND) ? SilkLauncher.Relay.load(tag.getCompound("Relay")) : null;
         known.clear();
         for (Tag box : tag.getList("Routes", Tag.TAG_COMPOUND)) {

@@ -18,6 +18,7 @@ import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.*;
 import software.bernie.geckolib.util.GeckoLibUtil;
 import yagen.waitmydawn.yagens_mobs.registries.*;
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 
 public final class Incubator extends BlockEntity implements GeoBlockEntity {
     static final int SHUTTER_TICKS = 24;
@@ -219,6 +220,8 @@ public final class Incubator extends BlockEntity implements GeoBlockEntity {
         if (IncubatorBlock.occupied(server, pos) || server.containsAnyLiquid(box) || !server.noCollision(cat)) return;
         cat.beginChamberExit(now);
         if (server.addFreshEntity(cat)) {
+            var advancement = inc.job.getBoolean("Revival") ? CreatureAdvancements.KAVAT_REVIVE : CreatureAdvancements.KAVAT_HATCH;
+            advancement.award(server, inc.job.getUUID("Owner"));
             inc.job = new CompoundTag();
             inc.setChanged();
             inc.syncCover();

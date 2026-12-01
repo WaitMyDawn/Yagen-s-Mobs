@@ -1,8 +1,13 @@
 package yagen.waitmydawn.yagens_mobs.entity.hearthclaw;
 
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
+
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
+import yagen.waitmydawn.yagens_mobs.compat.SaveTag;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -58,6 +63,7 @@ import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 import yagen.waitmydawn.yagens_mobs.config.ServerConfigs;
 import yagen.waitmydawn.yagens_mobs.entity.butterfly.LumenWork;
+import yagen.waitmydawn.yagens_mobs.entity.slumbersnail.SlumberStatus;
 
 public final class HearthclawCrab extends Animal implements GeoEntity {
     private static final int SEARCH_RANGE = 16;
@@ -78,6 +84,8 @@ public final class HearthclawCrab extends Animal implements GeoEntity {
             SynchedEntityData.defineId(HearthclawCrab.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> STAGE =
             SynchedEntityData.defineId(HearthclawCrab.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> JUVENILE_STAGE =
+            SynchedEntityData.defineId(HearthclawCrab.class, EntityDataSerializers.INT);
 
     private enum Pose {
         IDLE(loop("idle")), FORAGE(once("forage")), GATHER(once("gather")),
@@ -94,8 +102,11 @@ public final class HearthclawCrab extends Animal implements GeoEntity {
     @Nullable private KitchenRecipes.Plan plan;
     @Nullable private KitchenRecipes.Plan activePlan;
     private long offerDay = Long.MIN_VALUE;
+    @Nullable private UUID sleepyMenuOwner;
     private int workTicks;
     private int completedMeals;
+    private final KitchenAwards.ChefTraining training = new KitchenAwards.ChefTraining();
+    @Nullable private KitchenAwards.BatchBoost batchBoost;
     private int cookDuration;
     private float lastProgress;
     private float progress;
@@ -127,7 +138,8 @@ public final class HearthclawCrab extends Animal implements GeoEntity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(CHEF, false).define(PHASE, Pose.IDLE.ordinal())
-                .define(DISH, ItemStack.EMPTY).define(CONTRIBUTION, ItemStack.EMPTY).define(COOK_PROGRESS, -1).define(STAGE, 0);
+                .define(DISH, ItemStack.EMPTY).define(CONTRIBUTION, ItemStack.EMPTY).define(COOK_PROGRESS, -1)
+                .define(STAGE, 0).define(JUVENILE_STAGE, 0);
     }
 
     @Override
@@ -175,6 +187,25 @@ public final class HearthclawCrab extends Animal implements GeoEntity {
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack food = player.getItemInHand(hand);
+        if (food.is(Items.GLISTERING_MELON_SLICE) && !isBaby() && isChef()) {
+            if (SlumberStatus.sleeping(this)) return InteractionResult.PASS;
+            if (level() instanceof ServerLevel server) {
+                KitchenEntity kitchen = claimedKitchen(server);
+                if (kitchen == null) return InteractionResult.PASS;
+                var rerolled = rollDailyPlan(server);
+                if (rerolled == null) return InteractionResult.PASS;
+                offerDay = worldDay(server);
+                boolean changedDish = plan != null && !plan.dish().is(rerolled.dish().getItem());
+                if (changedDish && player.getUUID().equals(sleepyMenuOwner)
+                        && player.getUUID().equals(KitchenAwards.steward(kitchen))) {
+                    CreatureAdvancements.SLEEPY_CHEF.award(player);
+                }
+                sleepyMenuOwner = null;
+                applyDailyPlan(server, kitchen, rerolled);
+                if (!player.getAbilities().instabuild) food.shrink(1);
+            }
+            return level().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
+        }
         if (isFood(food) && !isBaby() && (getAge() != 0 || !canFallInLove())) {
             if (level() instanceof ServerLevel) usePlayerItem(player, hand, food);
             return level().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
@@ -192,6 +223,8 @@ public final class HearthclawCrab extends Animal implements GeoEntity {
     public void finalizeSpawnChildFromBreeding(ServerLevel level, Animal mate, @Nullable AgeableMob baby) {
         super.finalizeSpawnChildFromBreeding(level, mate, baby);
         if (baby != null && mate instanceof HearthclawCrab partner) {
+            if (baby instanceof HearthclawCrab child)
+                child.entityData.set(JUVENILE_STAGE, random.nextBoolean() ? stage() : partner.stage());
             shedShell(level);
             partner.shedShell(level);
         }
@@ -237,7 +270,7 @@ public final class HearthclawCrab extends Animal implements GeoEntity {
         return HearthclawCrabs.TYPE.create(level, EntitySpawnReason.BREEDING);
     }
 
-    public int stage() { return isBaby() ? 0 : entityData.get(STAGE); }
+    public int stage() { return entityData.get(isBaby() ? JUVENILE_STAGE : STAGE); }
 
     private void setCompletedMeals(int meals) {
         completedMeals = Math.max(0, meals);
@@ -263,6 +296,8 @@ public final class HearthclawCrab extends Animal implements GeoEntity {
 
     @Override
     public void tick() {
+        // Slumber pauses goals, so handle the day boundary before goals and effect expiry.
+        if (kitchenPos != null && !isBaby() && level() instanceof ServerLevel server) refreshOffer(server);
         super.tick();
         if (isBaby() && kitchenPos != null && level() instanceof ServerLevel server) release(server);
         if (level().isClientSide()) {
@@ -307,17 +342,15 @@ public final class HearthclawCrab extends Animal implements GeoEntity {
     }
 
     private void assignKitchen(@Nullable BlockPos pos) {
+        if (!java.util.Objects.equals(kitchenPos, pos)) sleepyMenuOwner = null;
         kitchenPos = pos;
         entityData.set(CHEF, pos != null);
-        if (pos == null) {
-            cancelWork();
-            activePlan = null;
-            refreshIcons();
-        }
+        if (pos == null) switchPlan(null);
     }
 
     private void cancelWork() {
         workTicks = 0;
+        batchBoost = null;
         entityData.set(COOK_PROGRESS, -1);
         entityData.set(PHASE, Pose.IDLE.ordinal());
     }
@@ -327,12 +360,54 @@ public final class HearthclawCrab extends Animal implements GeoEntity {
         entityData.set(CONTRIBUTION, activePlan != null ? activePlan.contribution().copy() : ItemStack.EMPTY);
     }
 
+    private void switchPlan(@Nullable KitchenRecipes.Plan next) {
+        activePlan = next;
+        cancelWork();
+        refreshIcons();
+    }
+
+    private static long worldDay(ServerLevel level) {
+        return Math.floorDiv(level.getServer().overworld().getDayTime(), DAY);
+    }
+
+    private @Nullable KitchenEntity claimedKitchen(ServerLevel level) {
+        return kitchenPos != null && level.hasChunkAt(kitchenPos)
+                && level.getBlockEntity(kitchenPos) instanceof KitchenEntity kitchen && kitchen.hasWorker(getUUID())
+                ? kitchen : null;
+    }
+
     private void refreshOffer(ServerLevel level) {
-        long today = Math.floorDiv(level.getDayTime(), DAY);
-        if (today > offerDay) {
-            offerDay = today;
-            plan = KitchenRecipes.select(level, random);
+        long today = worldDay(level);
+        if (today == offerDay) return;
+        boolean advanced = today > offerDay;
+        boolean establishedMenu = offerDay != Long.MIN_VALUE && plan != null;
+        // Record clock rewinds so the next forward sunrise can trigger again.
+        offerDay = today;
+        sleepyMenuOwner = null;
+        if (!advanced) return;
+        var kitchen = claimedKitchen(level);
+        if (SlumberStatus.sleeping(this)) {
+            if (establishedMenu) sleepyMenuOwner = KitchenAwards.steward(kitchen);
+        } else {
+            applyDailyPlan(level, kitchen, rollDailyPlan(level));
         }
+    }
+
+    @Nullable KitchenRecipes.Plan supplyPlan(ServerLevel level, KitchenEntity kitchen) {
+        if (!isAlive() || isBaby() || !kitchen.getBlockPos().equals(kitchenPos)) return null;
+        var ordered = KitchenRecipes.order(level, kitchen.order());
+        return ordered == null ? plan : ordered;
+    }
+
+    private @Nullable KitchenRecipes.Plan rollDailyPlan(ServerLevel level) {
+        return KitchenRecipes.select(level, random, plan == null ? null : plan.dish().getItem());
+    }
+
+    private void applyDailyPlan(ServerLevel level, @Nullable KitchenEntity kitchen, @Nullable KitchenRecipes.Plan next) {
+        plan = next;
+        if (kitchen == null) return;
+        kitchen.setDaily(getUUID(), next == null ? null : next.id());
+        if (kitchen.order() == null || !KitchenRecipes.canOrder(level, kitchen.order())) switchPlan(next);
     }
 
     @Override
@@ -340,7 +415,12 @@ public final class HearthclawCrab extends Animal implements GeoEntity {
         super.addAdditionalSaveData(tag);
         if (kitchenPos != null) tag.store("ChefKitchen", BlockPos.CODEC, kitchenPos);
         if (offerDay != Long.MIN_VALUE) tag.putLong("OfferDay", offerDay);
+        if (sleepyMenuOwner != null) tag.store("SleepyMenuOwner", UUIDUtil.CODEC, sleepyMenuOwner);
         tag.putInt("CompletedMeals", completedMeals);
+        var trainingTag = new CompoundTag();
+        training.save(trainingTag);
+        SaveTag.write(tag, trainingTag);
+        if (isBaby()) tag.putInt("JuvenileStage", stage());
         if (plan != null) plan.save(tag.child("DailyMeal"));
     }
 
@@ -349,7 +429,10 @@ public final class HearthclawCrab extends Animal implements GeoEntity {
         super.readAdditionalSaveData(tag);
         assignKitchen(tag.read("ChefKitchen", BlockPos.CODEC).orElse(null));
         offerDay = tag.getLongOr("OfferDay", Long.MIN_VALUE);
+        sleepyMenuOwner = kitchenPos == null ? null : tag.read("SleepyMenuOwner", UUIDUtil.CODEC).orElse(null);
         setCompletedMeals(tag.getIntOr("CompletedMeals", 0));
+        training.load(SaveTag.read(tag), completedMeals >= STAGE_THRESHOLDS[STAGE_THRESHOLDS.length - 1]);
+        entityData.set(JUVENILE_STAGE, Math.clamp(tag.getIntOr("JuvenileStage", 0), 0, STAGE_THRESHOLDS.length));
         plan = KitchenRecipes.Plan.load(tag.childOrEmpty("DailyMeal"));
         activePlan = kitchenPos != null ? plan : null;
         refreshIcons();
@@ -418,7 +501,6 @@ public final class HearthclawCrab extends Animal implements GeoEntity {
                 assignKitchen(null);
                 return;
             }
-            if (Math.floorDiv(server.getDayTime(), DAY) > offerDay) refreshOffer(server);
             kitchen.setDaily(getUUID(), plan == null ? null : plan.id());
             updateOrder(server, kitchen);
             long now = server.getGameTime();
@@ -446,14 +528,21 @@ public final class HearthclawCrab extends Animal implements GeoEntity {
             }
             kitchen.markWork(now);
             advanceBatch(server, kitchen);
-            LumenWork.advance(server, kitchen.getBlockPos(), () -> workTicks > 0, () -> advanceBatch(server, kitchen));
+            LumenWork.advanceWithHelper(server, kitchen.getBlockPos(), () -> workTicks > 0, helper -> {
+                if (batchBoost == null) batchBoost = new KitchenAwards.BatchBoost();
+                var owner = helper.getOwnerReference();
+                batchBoost.contributed(owner == null ? null : owner.getUUID());
+                advanceBatch(server, kitchen);
+            });
         }
 
         private void advanceBatch(ServerLevel server, KitchenEntity kitchen) {
             if (++workTicks >= cookDuration) {
-                if (KitchenStock.cook(server, kitchen, activePlan, position(), true)) {
+                if (KitchenStock.cook(server, kitchen, activePlan, position(), true, batchBoost)) {
                     int previousStage = stage();
                     if (completedMeals < Integer.MAX_VALUE) setCompletedMeals(completedMeals + 1);
+                    if (previousStage < STAGE_THRESHOLDS.length)
+                        training.produced(server, KitchenAwards.steward(kitchen), stage() == STAGE_THRESHOLDS.length);
                     if (stage() > previousStage) shedShell(server);
                     kitchen.worked();
                 }
@@ -477,10 +566,8 @@ public final class HearthclawCrab extends Animal implements GeoEntity {
             lastRecipes = manager;
             var order = KitchenRecipes.order(server, selected);
             usingOrder = order != null;
-            activePlan = order != null ? order : plan;
             nextStock = 0;
-            cancelWork();
-            refreshIcons();
+            switchPlan(order != null ? order : plan);
         }
 
         private boolean atStance(Vec3 point) {

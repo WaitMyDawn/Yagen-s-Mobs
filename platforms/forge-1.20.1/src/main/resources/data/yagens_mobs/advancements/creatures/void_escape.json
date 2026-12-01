@@ -1,0 +1,23 @@
+{
+  "parent": "yagens_mobs:creatures/root",
+  "display": {
+    "icon": {
+      "item": "yagens_mobs:salvage_ray_molt"
+    },
+    "title": {
+      "translate": "advancements.yagens_mobs.creatures.void_escape.title"
+    },
+    "description": {
+      "translate": "advancements.yagens_mobs.creatures.void_escape.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -5,7 +5,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -46,6 +48,13 @@ final class KitchenBlock extends AbstractFurnaceBlock {
         if (player instanceof ServerPlayer server && level.getBlockEntity(pos) instanceof KitchenEntity kitchen) {
             kitchen.openPage(server, KitchenMenus.CRAFT);
         }
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (placer instanceof ServerPlayer player && level.getBlockEntity(pos) instanceof KitchenEntity kitchen)
+            KitchenAwards.assignInitialSteward(kitchen, player.getUUID());
     }
 
     @Override

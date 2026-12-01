@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:experience_bottle"
+    },
+    "title": {
+      "translate": "advancements.yagens_mobs.creatures.butterfly_xp.title"
+    },
+    "description": {
+      "translate": "advancements.yagens_mobs.creatures.butterfly_xp.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "yagens_mobs:creatures/root"
+}

@@ -3,11 +3,19 @@ package yagen.waitmydawn.yagens_mobs.entity.hearthclaw;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Optional;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.function.Function;
+import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
@@ -16,30 +24,118 @@ import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 import yagen.waitmydawn.yagens_mobs.entity.hearthclaw.plate.ServingPlates;
 import org.jetbrains.annotations.Nullable;
 
-final class KitchenStock {
+public final class KitchenStock {
     private static final int CABINET_RANGE = 8;
     private static final int UNMATCHED = -1;
 
     private KitchenStock() {}
 
     static boolean cook(ServerLevel level, KitchenEntity kitchen, KitchenRecipes.Plan plan, Vec3 servedFrom, boolean commit) {
+        return cook(level, kitchen, plan, servedFrom, commit, null);
+    }
+
+    static boolean cook(ServerLevel level, KitchenEntity kitchen, KitchenRecipes.Plan plan, Vec3 servedFrom, boolean commit,
+                        @Nullable KitchenAwards.BatchBoost boost) {
         var recipe = KitchenRecipes.resolve(level, plan);
         if (recipe == null || !ItemStack.matches(recipe.dish(), plan.dish())) return false;
         var pos = kitchen.getBlockPos();
-        var cabinets = level.getPoiManager().findAll(type -> type.is(HearthclawCrabs.CABINET_POI.getKey()), level::hasChunkAt,
-                        pos, CABINET_RANGE, PoiManager.Occupancy.ANY)
-                .sorted(Comparator.<BlockPos>comparingDouble(pos::distSqr).thenComparing(BlockPos::compareTo))
-                .map(level::getBlockEntity).filter(FoodCabinet.class::isInstance).map(FoodCabinet.class::cast)
-                .filter(cabinet -> cabinet.unlockedForCrab()).toList();
+        var cabinets = cabinets(level, pos);
         if (cabinets.isEmpty()) return false;
         var slots = new ArrayList<StockSlot>();
         for (FoodCabinet cabinet : cabinets) collect(cabinet, true, slots);
         collect(kitchen.supplies(), false, slots);
-        return new Trial(slots, servedFrom).cook(level, pos, recipe, plan, commit);
+        return new Trial(slots, servedFrom, kitchen, boost).cook(level, pos, recipe, plan, commit);
     }
+
+
+    private static List<FoodCabinet> cabinets(ServerLevel level, BlockPos pos) {
+        return level.getPoiManager().findAll(type -> type.is(HearthclawCrabs.CABINET_POI.getKey()), level::hasChunkAt,
+                        pos, CABINET_RANGE, PoiManager.Occupancy.ANY)
+                .sorted(Comparator.<BlockPos>comparingDouble(pos::distSqr).thenComparing(BlockPos::compareTo))
+                .map(level::getBlockEntity).filter(FoodCabinet.class::isInstance).map(FoodCabinet.class::cast)
+                .filter(cabinet -> cabinet.unlockedForCrab()).toList();
+    }
+
+    public static Function<FoodCabinet, @Nullable ToIntFunction<ItemStack>> supplyRequests(ServerLevel level, ServerPlayer owner) {
+        // Cabinets shared by several chefs reuse each kitchen's stock snapshot for this planning pass.
+        var kitchens = new HashMap<KitchenEntity, Optional<Shortage>>();
+        return cabinet -> {
+            var pos = cabinet.getBlockPos();
+            var requests = level.getPoiManager().findAll(type -> type.is(HearthclawCrabs.KITCHEN_POI.getKey()), level::hasChunkAt,
+                            pos, CABINET_RANGE, PoiManager.Occupancy.ANY)
+                    .filter(kitchenPos -> level.mayInteract(owner, kitchenPos))
+                    .map(level::getBlockEntity).filter(KitchenEntity.class::isInstance).map(KitchenEntity.class::cast)
+                    .map(kitchen -> kitchens.computeIfAbsent(kitchen, key -> shortage(level, key)))
+                    .flatMap(Optional::stream).toList();
+            if (requests.isEmpty()) return null;
+            return stack -> requests.stream().mapToInt(request -> request.needed(stack)).max().orElse(0);
+        };
+    }
+
+    private static Optional<Shortage> shortage(ServerLevel level, KitchenEntity kitchen) {
+        var plan = kitchen.supplyPlan(level);
+        if (plan == null) return Optional.empty();
+        var recipe = KitchenRecipes.resolve(level, plan);
+        if (recipe == null || !ItemStack.matches(recipe.dish(), plan.dish())) return Optional.empty();
+        var demands = new ArrayList<Demand>();
+        int needed = plan.foodSlots() & ~plan.provided();
+        for (int i = 0; i < recipe.ingredients().size(); i++) {
+            if ((needed & (1 << i)) == 0) continue;
+            var ingredient = recipe.ingredients().get(i);
+            if (ingredient.isEmpty()) continue;
+            demands.add(new Demand(i, true, false, cabinetIngredient(level, plan, ingredient)));
+        }
+        if (demands.isEmpty()) return Optional.empty();
+        var slots = new ArrayList<StockSlot>();
+        for (var cabinet : cabinets(level, kitchen.getBlockPos())) collect(cabinet, true, slots);
+        Assignment assignment = allocate(demands, slots);
+        return assignment.filled() < demands.size() ? Optional.of(new Shortage(demands, assignment)) : Optional.empty();
+    }
+
+    private static Predicate<ItemStack> cabinetIngredient(ServerLevel level, KitchenRecipes.Plan plan,
+                                                            net.minecraft.world.item.crafting.Ingredient ingredient) {
+        return stack -> KitchenRecipes.isFood(stack, level)
+                && (plan.contribution().isEmpty() || !stack.is(plan.contribution().getItem())) && ingredient.test(stack);
+    }
+
+    private record Shortage(List<Demand> demands, Assignment stock) {
+        int needed(ItemStack stack) {
+            int extra = Math.min(stack.getCount(), demands.size() - stock.filled());
+            if (extra <= 0) return 0;
+
+            int first = stock.owners().length;
+            var candidates = new ArrayList<List<Integer>>(demands.size());
+            boolean accepts = false;
+            for (int i = 0; i < demands.size(); i++) {
+                var existing = stock.candidates().get(i);
+                if (demands.get(i).accepts().test(stack)) {
+                    var matches = new ArrayList<>(existing);
+                    for (int unit = first; unit < first + extra; unit++) matches.add(unit);
+                    candidates.add(matches);
+                    accepts = true;
+                } else {
+                    candidates.add(existing);
+                }
+            }
+            if (!accepts) return 0;
+
+            var owners = Arrays.copyOf(stock.owners(), first + extra);
+            Arrays.fill(owners, first, owners.length, UNMATCHED);
+            boolean[] assigned = new boolean[demands.size()];
+            for (int owner : stock.owners()) if (owner != UNMATCHED) assigned[owner] = true;
+            int added = 0;
+            for (int demand = 0; demand < assigned.length && added < extra; demand++) {
+                if (!assigned[demand] && match(demand, candidates, owners, new boolean[owners.length])) added++;
+            }
+            return added;
+        }
+    }
+
+    private record Assignment(List<StockSlot> units, List<List<Integer>> candidates, int[] owners, int filled) {}
 
     private static void collect(Container container, boolean cabinet, List<StockSlot> slots) {
         for (int i = 0; i < container.getContainerSize(); i++) slots.add(new StockSlot(container, i, cabinet));
@@ -88,7 +184,7 @@ final class KitchenStock {
         private void publish() {
             if (container == null || ItemStack.matches(original, next)) return;
             container.setItem(index, next);
-            if (container instanceof FoodCabinet cabinet) cabinet.openForCrab();
+            if (container instanceof FoodCabinet cabinet) cabinet.openForStockAccess();
         }
 
         private boolean knifeAvailable() {
@@ -104,13 +200,60 @@ final class KitchenStock {
 
     private record Prepared(StockSlot source, KitchenPreparation.Conversion conversion) {}
 
+    private static Assignment allocate(List<Demand> demands, List<StockSlot> slots) {
+        // Allocate individual units so overlapping ingredient tags can swap assignments. No recipe needs more than
+        // nine units, so keeping the first N matches per demand preserves a complete matching whenever one exists.
+        var units = new ArrayList<StockSlot>();
+        var matches = new ArrayList<List<Integer>>();
+        for (int i = 0; i < demands.size(); i++) matches.add(new ArrayList<>());
+        for (StockSlot slot : slots) {
+            if (slot.next.isEmpty()) continue;
+            int unitStart = units.size();
+            int added = 0;
+            for (int i = 0; i < demands.size(); i++) {
+                Demand demand = demands.get(i);
+                var candidates = matches.get(i);
+                if (!demand.allows(slot) || !demand.accepts().test(slot.next)) continue;
+                int count = Math.min(slot.next.getCount(), demands.size() - candidates.size());
+                for (int unit = 0; unit < count; unit++) candidates.add(unitStart + unit);
+                added = Math.max(added, count);
+            }
+            for (int unit = 0; unit < added; unit++) units.add(slot);
+        }
+
+        int[] owners = new int[units.size()];
+        Arrays.fill(owners, UNMATCHED);
+        int filled = 0;
+        for (int demand = 0; demand < demands.size(); demand++) {
+            if (match(demand, matches, owners, new boolean[units.size()])) filled++;
+        }
+        return new Assignment(units, matches, owners, filled);
+    }
+
+    private static boolean match(int demand, List<List<Integer>> matches, int[] owners, boolean[] seen) {
+        for (int unit : matches.get(demand)) {
+            if (seen[unit]) continue;
+            seen[unit] = true;
+            if (owners[unit] == UNMATCHED || match(owners[unit], matches, owners, seen)) {
+                owners[unit] = demand;
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static final class Trial {
         private final List<StockSlot> slots;
         private final Vec3 servedFrom;
 
-        private Trial(List<StockSlot> slots, Vec3 servedFrom) {
+        private final KitchenEntity kitchenEntity;
+        private final @Nullable KitchenAwards.BatchBoost boost;
+
+        private Trial(List<StockSlot> slots, Vec3 servedFrom, KitchenEntity kitchenEntity, @Nullable KitchenAwards.BatchBoost boost) {
             this.slots = slots;
             this.servedFrom = servedFrom;
+            this.kitchenEntity = kitchenEntity;
+            this.boost = boost;
         }
 
         private boolean cook(ServerLevel level, BlockPos kitchen, KitchenRecipes.Entry recipe, KitchenRecipes.Plan plan, boolean commit) {
@@ -130,8 +273,7 @@ final class KitchenStock {
                     slots.add(new StockSlot(plan.contribution(), i));
                     demands.add(new Demand(i, true, true, ingredient::test));
                 } else if (foodSlot) {
-                    demands.add(new Demand(i, true, false, stack -> KitchenRecipes.isFood(stack, level)
-                            && (plan.contribution().isEmpty() || !stack.is(plan.contribution().getItem())) && ingredient.test(stack)));
+                    demands.add(new Demand(i, true, false, cabinetIngredient(level, plan, ingredient)));
                 } else {
                     demands.add(new Demand(i, false, false,
                             stack -> !KitchenPreparation.isKnife(stack) && KitchenRecipes.isSupply(stack) && ingredient.test(stack)));
@@ -167,6 +309,14 @@ final class KitchenStock {
                 if (needed > 0) return false;
             }
 
+            Map<StockSlot, Integer> suppliedInputs = commit ? new HashMap<>() : Map.of();
+            if (commit) {
+                for (StockSlot slot : slots) {
+                    var credits = KitchenSupplyCredits.of(slot.container);
+                    int used = slot.original.getCount() - slot.next.getCount();
+                    if (used > 0 && credits != null && credits.has(slot.index)) suppliedInputs.put(slot, used);
+                }
+            }
             // A dry run may try several ingredient allocations. Publish only the winning batch.
             var delivery = ServingPlates.prepareDelivery(level, kitchen, servedFrom, batch.output());
             if (!delivery.remainder().isEmpty() && !insert(level, delivery.remainder())) return false;
@@ -184,8 +334,21 @@ final class KitchenStock {
             }
             if (commit) {
                 if (preparation != null) preparation.applyTools();
-                slots.forEach(StockSlot::publish);
+                var cooksWithWeasels = new HashSet<UUID>();
+                for (StockSlot slot : slots) {
+                    Integer used = suppliedInputs.get(slot);
+                    if (used != null && slot.container instanceof FoodCabinet cabinet) {
+                        cabinet.supplyCredits().consume(slot.index, slot.original, used, slot.next, cooksWithWeasels);
+                        slot.publish();
+                        cabinet.setChanged();
+                    } else {
+                        slot.publish();
+                    }
+                }
                 delivery.publish().run();
+                cooksWithWeasels.forEach(owner -> CreatureAdvancements.KITCHEN_TEAM.award(level, owner));
+                if (delivery.remainder().getCount() < batch.output().getCount())
+                    KitchenAwards.served(level, KitchenAwards.steward(kitchenEntity), cooksWithWeasels, boost);
                 for (ItemStack stack : byproducts) {
                     Containers.dropItemStack(level, kitchen.getX() + .5, kitchen.getY() + 1, kitchen.getZ() + .5, stack);
                 }
@@ -194,31 +357,10 @@ final class KitchenStock {
         }
 
         private boolean assign(List<Demand> demands, List<ItemStack> input) {
-            // Allocate individual units so overlapping ingredient tags can swap assignments. No recipe needs more than
-            // nine units, so keeping the first N matches per demand preserves a complete matching whenever one exists.
-            var units = new ArrayList<StockSlot>();
-            var matches = new ArrayList<List<Integer>>();
-            for (int i = 0; i < demands.size(); i++) matches.add(new ArrayList<>());
-            for (StockSlot slot : slots) {
-                if (slot.next.isEmpty()) continue;
-                int unitStart = units.size();
-                int added = 0;
-                for (int i = 0; i < demands.size(); i++) {
-                    Demand demand = demands.get(i);
-                    var candidates = matches.get(i);
-                    if (!demand.allows(slot) || !demand.accepts().test(slot.next)) continue;
-                    int count = Math.min(slot.next.getCount(), demands.size() - candidates.size());
-                    for (int unit = 0; unit < count; unit++) candidates.add(unitStart + unit);
-                    added = Math.max(added, count);
-                }
-                for (int unit = 0; unit < added; unit++) units.add(slot);
-            }
-
-            int[] owners = new int[units.size()];
-            Arrays.fill(owners, UNMATCHED);
-            for (int i = 0; i < demands.size(); i++) {
-                if (!match(i, matches, owners, new boolean[units.size()])) return false;
-            }
+            Assignment assignment = allocate(demands, slots);
+            if (assignment.filled() != demands.size()) return false;
+            int[] owners = assignment.owners();
+            var units = assignment.units();
             for (int unit = 0; unit < owners.length; unit++) {
                 if (owners[unit] == UNMATCHED) continue;
                 StockSlot slot = units.get(unit);
@@ -226,18 +368,6 @@ final class KitchenStock {
                 slot.next.shrink(1);
             }
             return true;
-        }
-
-        private static boolean match(int demand, List<List<Integer>> matches, int[] owners, boolean[] seen) {
-            for (int unit : matches.get(demand)) {
-                if (seen[unit]) continue;
-                seen[unit] = true;
-                if (owners[unit] == UNMATCHED || match(owners[unit], matches, owners, seen)) {
-                    owners[unit] = demand;
-                    return true;
-                }
-            }
-            return false;
         }
 
         private boolean insert(ServerLevel level, ItemStack stack) {

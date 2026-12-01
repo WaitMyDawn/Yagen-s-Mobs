@@ -9,9 +9,11 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.ClipContext;
@@ -28,6 +30,10 @@ import yagen.waitmydawn.yagens_mobs.entity.weasel.SnowcacheWeasel;
 public final class FieldNotes {
     public static final List<String> SPECIES = readSpecies();
     private static final Map<String, Forms> PLATFORM_FORMS = new HashMap<>();
+    private static final String CRAB = "hearthclaw_crab";
+    private static final int CRAB_STAGES = 6;
+    private static final List<String> CRAB_FORMS = crabForms();
+    private static final Map<String, String> LEGACY_CRAB_FORMS = legacyCrabForms();
 
     private record Forms(List<String> keys, Function<Mob, List<String>> observe) {}
 
@@ -58,11 +64,7 @@ public final class FieldNotes {
         if (species.equals("collector")) {
             return java.util.Arrays.stream(Collector.Coat.values()).map(coat -> coat.key).toList();
         }
-        if (species.equals("hearthclaw_crab")) {
-            result.add("young");
-            for (int stage = 0; stage <= 5; stage++) result.add("adult/stage_" + stage);
-            return List.copyOf(result);
-        }
+        if (species.equals(CRAB)) return CRAB_FORMS;
         if (species.equals("kavat")) {
             for (var breed : KavatGenes.BREEDS) for (var coat : KavatGenes.COATS)
                 for (var ear : KavatGenes.EARS) for (var tail : KavatGenes.TAILS)
@@ -98,7 +100,7 @@ public final class FieldNotes {
         if (platform != null) return platform.observe().apply(mob);
         String age = mob.isBaby() ? "young" : "adult";
         if (mob instanceof Collector collector) return List.of(collector.coat());
-        if (mob instanceof HearthclawCrab crab) return List.of(crab.isBaby() ? age : age + "/stage_" + crab.stage());
+        if (mob instanceof HearthclawCrab crab) return List.of(crabForm(crab.isBaby(), crab.stage(), crab.isChef()));
         if (mob instanceof Kavat cat) {
             var g = cat.genes();
             return cat.decoy() ? List.of() : List.of(String.join("/", KavatGenes.BREEDS.get(g.breed()),
@@ -110,6 +112,47 @@ public final class FieldNotes {
         if (mob instanceof SalvageRay r) return List.of(age + "/" + r.color() + "/" + r.tails());
         if (mob instanceof SnowcacheWeasel w) return List.of(age + "/" + w.color());
         return List.of(mob instanceof yagen.waitmydawn.yagens_mobs.entity.rockhanger.RockHanger ? "shale" : age);
+    }
+
+    private static String crabForm(boolean young, int stage, boolean chef) {
+        if (young) return "young/stage_" + stage;
+        return "adult/stage_" + stage + (chef ? "/chef" : "/no_hat");
+    }
+
+    private static List<String> crabForms() {
+        var forms = new ArrayList<String>(3 * CRAB_STAGES);
+        for (int stage = 0; stage < CRAB_STAGES; stage++) forms.add(crabForm(true, stage, false));
+        for (int stage = 0; stage < CRAB_STAGES; stage++) forms.add(crabForm(false, stage, false));
+        for (int stage = 0; stage < CRAB_STAGES; stage++) forms.add(crabForm(false, stage, true));
+        return List.copyOf(forms);
+    }
+
+    private static Map<String, String> legacyCrabForms() {
+        var keys = new HashMap<String, String>();
+        keys.put(CRAB + "/young", CRAB + "/" + crabForm(true, 0, false));
+        keys.put(CRAB + "/adult", CRAB + "/" + crabForm(false, 0, false));
+        // Earlier records omitted hat state. Preserve the outfit depicted on their original cards.
+        for (int stage = 0; stage < CRAB_STAGES; stage++)
+            keys.put(CRAB + "/adult/stage_" + stage, CRAB + "/" + crabForm(false, stage, stage > 0));
+        return Map.copyOf(keys);
+    }
+
+    static CompoundTag currentNotes(ServerPlayer player) {
+        var notes = FieldGuide.notes(player);
+        Set<String> keys = FieldGuide.noteKeys(notes);
+        boolean migrated = false;
+        for (var entry : LEGACY_CRAB_FORMS.entrySet()) {
+            String oldKey = entry.getKey(), replacement = entry.getValue();
+            if (!keys.contains(oldKey)) continue;
+            long oldDay = FieldGuide.recordedDay(notes, oldKey);
+            long currentDay = FieldGuide.recordedDay(notes, replacement);
+            if (currentDay < 0 || (oldDay >= 0 && oldDay < currentDay))
+                notes.putLong(replacement, oldDay);
+            notes.remove(oldKey);
+            migrated = true;
+        }
+        if (migrated) FieldGuide.saveNotes(player, notes);
+        return notes;
     }
 
     public static void observe(ServerPlayer player) {
@@ -136,7 +179,7 @@ public final class FieldNotes {
 
 
     static java.util.Map<String, Long> entries(ServerPlayer player) {
-        var notes = FieldGuide.notes(player);
+        var notes = currentNotes(player);
         var entries = new java.util.HashMap<String, Long>();
         for (var key : FieldGuide.noteKeys(notes)) {
             // Unambiguous legacy sightings retain their cards, with an unknown date.
@@ -146,7 +189,7 @@ public final class FieldNotes {
     }
 
     static void recordSighting(ServerPlayer player, Mob mob, String species) {
-        var notes = FieldGuide.notes(player);
+        var notes = currentNotes(player);
         boolean changed = false;
         for (var v : observed(mob, species)) {
             String key = species + "/" + v;

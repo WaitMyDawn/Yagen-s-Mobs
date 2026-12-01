@@ -52,6 +52,7 @@ def replacedSources = fileTree(overlays).matching { include '**/*.java' }.files.
     overlays.toPath().relativize(it.toPath()).toString().replace('\\', '/')
 }
 def stageReferenceSources = tasks.register('stageReferenceSources', Sync) {
+    from('../neoforge-1.21.1/src/nursery/java')
     from('../fabric-1.21.11/src/main/java') {
         include '**/weasel/FabricSlotInventory.java', '**/guide/client/PatchouliReader.java'
     }
@@ -70,6 +71,8 @@ sourceSets.main.java.srcDir(stageReferenceSources)
 idea.module.generatedSourceDirs += layout.buildDirectory.dir('generated/reference/java').get().asFile
 
 tasks.named('processResources') {
+    from('../neoforge-1.21.1/src/creatureAdvancements/resources')
+    from('../neoforge-1.21.1/src/nursery/resources')
     from('../neoforge-1.21.1/src/plate/resources')
     from new File(reference, 'resources'), {
         exclude 'data/yagens_mobs/tags/item/collector/**'

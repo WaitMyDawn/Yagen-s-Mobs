@@ -8,6 +8,9 @@ import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.FurnaceMenu;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
@@ -26,10 +29,22 @@ public final class KitchenScreens {
     @SubscribeEvent
     public static void register(RegisterMenuScreensEvent event) {
         event.register(HearthclawCrabs.CABINET_MENU.get(), Cabinet::new);
-        event.register(HearthclawCrabs.CRAFT_MENU.get(), CraftingScreen::new);
-        event.register(HearthclawCrabs.FURNACE_MENU.get(), FurnaceScreen::new);
-        event.register(HearthclawCrabs.SUPPLIES_MENU.get(), ContainerScreen::new);
+        event.register(HearthclawCrabs.CRAFT_MENU.get(), Craft::new);
+        event.register(HearthclawCrabs.FURNACE_MENU.get(), Furnace::new);
+        event.register(HearthclawCrabs.SUPPLIES_MENU.get(), Supplies::new);
         if (ModList.get().isLoaded("farmersdelight")) NativePotScreen.register(event);
+    }
+
+    static final class Craft extends CraftingScreen {
+        Craft(CraftingMenu menu, Inventory inventory, Component title) { super(menu, inventory, title); }
+    }
+
+    static final class Furnace extends FurnaceScreen {
+        Furnace(FurnaceMenu menu, Inventory inventory, Component title) { super(menu, inventory, title); }
+    }
+
+    static final class Supplies extends ContainerScreen {
+        Supplies(ChestMenu menu, Inventory inventory, Component title) { super(menu, inventory, title); }
     }
 
     private static final class Cabinet extends AbstractContainerScreen<KitchenMenus.Cabinet> {

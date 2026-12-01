@@ -4,6 +4,8 @@ Adds new creatures and encounters to Minecraft.
 
 See the [bilingual gameplay guide](GamePlay.md) for creature behavior, controls, recipes, and configuration.
 
+The vanilla **Among Creatures** advancement tab records discoveries and cooperation between species. [Advancements](GamePlay.md#creature-advancements)
+
 ## Installation
 
 Install the JAR in the `mods` directory on the client and server.
@@ -84,7 +86,7 @@ Velocipods hunt slimes in the swamps and graze on sugar cane, leaving the roots 
 | **Snowcache Weasel** | Give a tamed weasel a storeroom and it will sort deliveries by creative tab, using the first item in each chest as its guide. You can choose which containers it may fill or empty. With JEI installed, hand it a Recipe Blueprint and it will gather ingredients, craft what it can at a crafting table and bring the order back.<br>[Variant gallery](docs/assets-for-readme/snowcache-weasel-variants-en.png) |
 | **Collector** | A wandering barterer with six habitat-specific packs. Drop an item shown on one of its three tags and it tosses the payment into its basket, then offers a surprise in return. Each completed offer renews independently. |
 | **Slumber Snail** | Find it in dark forests and mushroom fields. It sprays a shrinking cloud of sleep-inducing spores at burning creatures and puts out nearby flames. Catch the spores in a glass bottle to brew Potions of Slumber, which put ordinary mobs to sleep for a short time. Repeated doses become less effective. Its dropped shell doubles as a handheld sprayer, and cooking it turns it into a fire extinguisher. |
-| **Coral Fish** | Look for five kinds of fish schooling among the matching corals of warm-ocean reefs. They favor sheltered gaps in the reef. Breed two of the same kind with sea pickles, then cook their meat or use their oil to revive coral plants, fans and blocks and keep them alive out of water. |
+| **Coral Fish** | Look for five kinds of fish schooling in warm-ocean reefs near their matching corals. Breed two of the same kind with sea pickles. Their oil revives and preserves coral. Use it in a Coral Nursery Bed to grow a matching reef. |
 | **Hearthclaw Crab** | These jungle crabs breed with melon slices and shed fragments you can craft into serving plates. An adult claims a kitchen, puts on its chef hat and chooses a daily dish. Stock the food cabinet, open for business and let the chef serve onto nearby plates. You can also choose a dish, set a batch limit or use a redstone signal to reverse the business setting. |
 | **Kavat** | Breed a feline companion in an incubator using genetic codes or traded imprints. Ears, tails and coat colors are inherited separately from breed. A Smeeta vanishes behind a decoy, an Adarza reflects incoming damage, and a Vasca can spend its own health to save you from a fatal blow. The incubator can revive a lost companion.<br>[Breeds](docs/assets-for-readme/kavat-breeds-en.png) · [Ears](docs/assets-for-readme/kavat-ears-en.png) · [Tails](docs/assets-for-readme/kavat-tails-en.png) · [Coats](docs/assets-for-readme/kavat-coats-en.png) |
 

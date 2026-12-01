@@ -50,4 +50,10 @@ tasks.named('processResources') {
     filesMatching(['META-INF/*.mods.toml', 'META-INF/mods.toml']) {
         filter { String line -> line.replaceAll(/\$\{([a-z_]+)\}/) { full, key -> toml.containsKey(key) ? toml[key] : full } }
     }
+    if (minecraft_version in ['1.21.11', '26.3']) {
+        // ResourceTexture adds the textures/ prefix and .png suffix at runtime.
+        filesMatching("data/${mod_id}/advancement/**/*.json") {
+            filter { String line -> line.replaceFirst(/("background"\s*:\s*"(?:[^":]+:)?)textures\/([^"]+)\.png(")/, '$1$2$3') }
+        }
+    }
 }

@@ -1,0 +1,23 @@
+{
+  "parent": "yagens_mobs:creatures/rainbow_bloodline",
+  "display": {
+    "icon": {
+      "item": "minecraft:experience_bottle"
+    },
+    "title": {
+      "translate": "advancements.yagens_mobs.creatures.shield_debt.title"
+    },
+    "description": {
+      "translate": "advancements.yagens_mobs.creatures.shield_debt.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

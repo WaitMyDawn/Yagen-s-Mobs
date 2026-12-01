@@ -1,9 +1,12 @@
 package yagen.waitmydawn.yagens_mobs;
 
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
+import yagen.waitmydawn.yagens_mobs.entity.bubblesalamander.BladderDive;
 import yagen.waitmydawn.yagens_mobs.entity.salvage.MoltVoidProtection;
 import yagen.waitmydawn.yagens_mobs.entity.weasel.SnowcacheFur;
 import yagen.waitmydawn.yagens_mobs.entity.command.PetRecall;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.world.item.context.UseOnContext;
 import yagen.waitmydawn.yagens_mobs.entity.vulture.transport.CargoTongs;
 import yagen.waitmydawn.yagens_mobs.entity.vulture.transport.VulturePostEntity;
@@ -53,7 +56,12 @@ public final class YagensMobs implements ModInitializer {
         yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs.register();
         ModItems.register();
         SnowcacheFur.install();
-        ServerTickEvents.END_LEVEL_TICK.register(level -> level.players().forEach(MoltVoidProtection::tick));
+        ServerTickEvents.END_LEVEL_TICK.register(level -> level.players().forEach(player -> {
+            MoltVoidProtection.tick(player);
+            BladderDive.observe(player);
+        }));
+        ServerPlayConnectionEvents.JOIN.register((connection, sender, server) ->
+                CreatureAdvancements.deliverPending(connection.player));
         LumenButterflies.register();
         SlumberSnails.register();
         yagen.waitmydawn.yagens_mobs.entity.kavat.KavatMemories.register();

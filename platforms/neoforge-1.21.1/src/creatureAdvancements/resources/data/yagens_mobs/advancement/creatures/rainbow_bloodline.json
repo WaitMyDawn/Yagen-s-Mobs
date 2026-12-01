@@ -1,0 +1,23 @@
+{
+  "parent": "yagens_mobs:creatures/butterfly_xp",
+  "display": {
+    "icon": {
+      "id": "minecraft:prismarine_crystals"
+    },
+    "title": {
+      "translate": "advancements.yagens_mobs.creatures.rainbow_bloodline.title"
+    },
+    "description": {
+      "translate": "advancements.yagens_mobs.creatures.rainbow_bloodline.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

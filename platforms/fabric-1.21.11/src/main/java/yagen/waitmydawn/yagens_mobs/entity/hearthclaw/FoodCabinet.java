@@ -20,7 +20,8 @@ import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class FoodCabinet extends BaseContainerBlockEntity
-        implements net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory<KitchenMenus.CabinetOpening> {
+        implements net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory<KitchenMenus.CabinetOpening>,
+        KitchenSupplyCredits.Holder {
     static final int SIZE = 63;
     private static final int DOOR_EVENT = 1;
     private static final int CRAB_OPEN_TICKS = 16;
@@ -28,6 +29,28 @@ public final class FoodCabinet extends BaseContainerBlockEntity
     private final ChestLidController doors = new ChestLidController();
     private long crabOpenUntil;
     private boolean open;
+    private final KitchenSupplyCredits supplyCredits = new KitchenSupplyCredits();
+
+    @Override public KitchenSupplyCredits supplyCredits() { return supplyCredits; }
+
+    @Override
+    public void setChanged() {
+        supplyCredits.reconcile(this);
+        super.setChanged();
+    }
+
+    @Override
+    public void clearContent() {
+        supplyCredits.clear();
+        super.clearContent();
+    }
+
+    @Override
+    public ItemStack removeItemNoUpdate(int slot) {
+        ItemStack removed = super.removeItemNoUpdate(slot);
+        if (!removed.isEmpty()) setChanged();
+        return removed;
+    }
     private final ContainerOpenersCounter viewers = new ContainerOpenersCounter() {
         @Override protected void onOpen(Level level, BlockPos pos, BlockState state) {}
         @Override protected void onClose(Level level, BlockPos pos, BlockState state) {}
@@ -62,7 +85,7 @@ public final class FoodCabinet extends BaseContainerBlockEntity
         }
     }
 
-    void openForCrab() {
+    public void openForStockAccess() {
         if (level == null || level.isClientSide()) return;
         crabOpenUntil = level.getGameTime() + CRAB_OPEN_TICKS;
         level.scheduleTick(worldPosition, getBlockState().getBlock(), CRAB_OPEN_TICKS);
@@ -118,7 +141,7 @@ public final class FoodCabinet extends BaseContainerBlockEntity
                 .map(net.minecraft.core.registries.BuiltInRegistries.ITEM::getKey).toList());
     }
 
-    boolean unlockedForCrab() {
+    public boolean unlockedForCrab() {
         return collectComponents().getOrDefault(net.minecraft.core.component.DataComponents.LOCK,
                 net.minecraft.world.LockCode.NO_LOCK).equals(net.minecraft.world.LockCode.NO_LOCK);
     }
@@ -139,11 +162,14 @@ public final class FoodCabinet extends BaseContainerBlockEntity
         doors.shouldBeOpen(tag.getBooleanOr("DoorsOpen", false));
         items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag, items);
+        supplyCredits.read(tag, this);
     }
 
     @Override
     protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput tag) {
         super.saveAdditional(tag);
         ContainerHelper.saveAllItems(tag, items);
+        supplyCredits.reconcile(this);
+        supplyCredits.write(tag);
     }
 }

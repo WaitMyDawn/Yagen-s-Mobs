@@ -3,12 +3,14 @@ package yagen.waitmydawn.yagens_mobs.entity.hearthclaw;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.stream.Collectors;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -202,6 +204,7 @@ public final class KitchenRecipes {
     }
 
     private record Catalog(Map<ResourceLocation, Candidate> entries, List<List<Candidate>> dishes, Set<Item> materials,
+                           List<Choice> choices, Map<Item, List<Choice>> orders,
                            KitchenPreparation.Index preparation) {
         static Catalog collect(Level level) {
             var entries = new LinkedHashMap<ResourceLocation, Candidate>();
@@ -226,7 +229,11 @@ public final class KitchenRecipes {
                 entries.put(holder.id(), candidate);
                 if (candidate.daily()) byDish.computeIfAbsent(entry.dish().getItem(), ignored -> new ArrayList<>()).add(candidate);
             }
+            var choices = entries.values().stream().map(Candidate::entry).map(KitchenRecipes::choice)
+                    .sorted(Comparator.comparing(Choice::recipe)).toList();
+            var orders = choices.stream().collect(Collectors.groupingBy(c -> c.dish().getItem()));
             return new Catalog(Collections.unmodifiableMap(entries), List.copyOf(byDish.values()), Set.copyOf(materials),
+                    choices, orders,
                     KitchenPreparation.index(level, recipes));
         }
     }
@@ -278,10 +285,15 @@ public final class KitchenRecipes {
         return foods == 0 ? null : new Candidate(entry, options, foods, Integer.bitCount(culinarySlots) >= 2 && actualFoodTypes.size() >= 2);
     }
 
-    static @Nullable Plan select(ServerLevel level, RandomSource random) {
+    static @Nullable Plan select(ServerLevel level, RandomSource random, @Nullable Item previousDish) {
         var dishes = catalog(level).dishes();
         if (dishes.isEmpty()) return null;
-        var alternatives = dishes.get(random.nextInt(dishes.size()));
+        int index = random.nextInt(dishes.size());
+        if (previousDish != null && dishes.size() > 1 && dishes.get(index).get(0).entry().dish().is(previousDish)) {
+            // Redirect the excluded draw uniformly among the other dishes without scanning the catalog.
+            index = (index + 1 + random.nextInt(dishes.size() - 1)) % dishes.size();
+        }
+        var alternatives = dishes.get(index);
         return alternatives.get(random.nextInt(alternatives.size())).choose(random);
     }
 
@@ -290,13 +302,26 @@ public final class KitchenRecipes {
         return candidate == null ? null : candidate.entry();
     }
 
-    public record Choice(ResourceLocation recipe, ItemStack dish, String station) {}
+    public record Choice(ResourceLocation recipe, ItemStack dish, String station, int ingredientCount) {}
 
     public record Preview(Choice choice, int columns, int rows, boolean shapeless,
                           List<List<ItemStack>> inputs, ItemStack serving) {}
 
     public static List<Choice> choices(Level level) {
-        return catalog(level).entries().values().stream().map(Candidate::entry).map(KitchenRecipes::choice).toList();
+        return catalog(level).choices();
+    }
+
+    public static boolean hasOrderFor(Level level, ItemStack dish) {
+        return !dish.isEmpty() && catalog(level).orders().containsKey(dish.getItem());
+    }
+
+    public static @Nullable ResourceLocation orderFor(Level level, ItemStack dish, @Nullable ResourceLocation selected) {
+        var orders = catalog(level).orders().get(dish.getItem());
+        if (orders == null) return null;
+        var matching = orders.stream().filter(c -> ItemStack.isSameItemSameComponents(c.dish(), dish)).toList();
+        if (!matching.isEmpty()) orders = matching;
+        return orders.stream().map(Choice::recipe).filter(id -> id.equals(selected)).findFirst()
+                .orElseGet(orders.getFirst()::recipe);
     }
 
     public static @Nullable Preview preview(Level level, ResourceLocation id) {
@@ -316,7 +341,8 @@ public final class KitchenRecipes {
 
     private static Choice choice(Entry entry) {
         String station = entry.isPot() ? "cooking_pot" : entry.holder().value().getType() == RecipeType.SMELTING ? "furnace" : "workbench";
-        return new Choice(entry.holder().id(), entry.dish().copy(), station);
+        int ingredients = (int) entry.ingredients().stream().filter(ingredient -> !ingredient.isEmpty()).count();
+        return new Choice(entry.holder().id(), entry.dish().copy(), station, ingredients);
     }
 
     static @Nullable Plan order(Level level, @Nullable ResourceLocation id) {

@@ -62,6 +62,9 @@ dependencies { compileOnly files(fileTree(layout.buildDirectory.dir('gecko-math'
 
 
 tasks.named('processResources') {
+    from('../neoforge-1.21.1/src/nursery/resources') {
+        include 'assets/**'
+    }
     from('../neoforge-1.21.1/src/plate/resources') {
         include 'assets/**'
     }

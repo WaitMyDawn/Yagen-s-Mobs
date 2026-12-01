@@ -476,6 +476,7 @@ final class VelocipodGoals {
                     child.setColor(pod.getRandom().nextDouble() < .9 ? pod.color()
                             : Velocipod.Color.random(pod.getRandom()));
                     child.snapTo(feet.x, feet.y, feet.z, pod.getYRot(), 0);
+                    pod.identifyBroodChild(child);
                     return level.addFreshEntity(child);
                 }
             }

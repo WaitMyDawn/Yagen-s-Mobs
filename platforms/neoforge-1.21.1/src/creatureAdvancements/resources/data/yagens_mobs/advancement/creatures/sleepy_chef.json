@@ -1,0 +1,23 @@
+{
+  "parent": "yagens_mobs:creatures/plated_dish",
+  "display": {
+    "icon": {
+      "id": "minecraft:glistering_melon_slice"
+    },
+    "title": {
+      "translate": "advancements.yagens_mobs.creatures.sleepy_chef.title"
+    },
+    "description": {
+      "translate": "advancements.yagens_mobs.creatures.sleepy_chef.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,5 +1,7 @@
 package yagen.waitmydawn.yagens_mobs.entity.butterfly;
 
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
+
 import net.minecraft.sounds.SoundEvent;
 import yagen.waitmydawn.yagens_mobs.entity.PetHazards;
 import net.minecraft.world.entity.MoverType;
@@ -98,6 +100,7 @@ public final class LumenButterfly extends TamableAnimal implements GeoEntity {
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private double storedXp;
+    private UUID shieldDebtOwner;
     private boolean female;
     private long breedReadyUntil;
     private long breedCooldownUntil;
@@ -278,6 +281,7 @@ public final class LumenButterfly extends TamableAnimal implements GeoEntity {
     private void setStoredXp(double amount) {
         double minimum = isRainbow() ? MIN_RAINBOW_XP : 0;
         storedXp = Double.isFinite(amount) && Math.abs(amount) > PRECISION ? Math.max(minimum, amount) : 0;
+        if (storedXp >= 0) shieldDebtOwner = null;
         entityData.set(HAS_XP, storedXp > 0);
     }
 
@@ -293,9 +297,10 @@ public final class LumenButterfly extends TamableAnimal implements GeoEntity {
         }
     }
 
-    double fundShield(double damage) {
+    double fundShield(double damage, boolean protectsCompanion) {
         double covered = Math.min(damage, storedXp - MIN_RAINBOW_XP);
         setStoredXp(storedXp - covered);
+        if (protectsCompanion && covered > 0 && storedXp < 0) shieldDebtOwner = ownerId();
         return covered;
     }
 
@@ -392,14 +397,17 @@ public final class LumenButterfly extends TamableAnimal implements GeoEntity {
                     owner.displayClientMessage(Component.translatable("message.yagens_mobs.lumen_full"), true);
                 }
             } else if (storedXp < 0) {
+                boolean repayingProtection = owner.getUUID().equals(shieldDebtOwner);
                 double payment = ledger.takeForDebt(owner, -storedXp);
                 setStoredXp(storedXp + payment);
+                if (repayingProtection && payment > 0 && storedXp >= 0) CreatureAdvancements.SHIELD_DEBT.award(owner);
                 owner.displayClientMessage(Component.translatable("message.yagens_mobs.lumen_debt",
                         String.format(Locale.ROOT, "%.2f", payment), String.format(Locale.ROOT, "%.2f", -storedXp + 0.0)), true);
             } else if (storedXp > 0) {
                 double amount = storedXp;
                 setStoredXp(0);
                 ledger.credit(level, player.getUUID(), amount);
+                CreatureAdvancements.BUTTERFLY_XP.award(owner);
                 LumenExperienceParticle.flyTo(level, position().add(0, .24, 0), owner, 5);
                 playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, .5F, 1.2F);
                 owner.displayClientMessage(Component.translatable("message.yagens_mobs.lumen_withdraw",
@@ -507,6 +515,7 @@ public final class LumenButterfly extends TamableAnimal implements GeoEntity {
             if (level.addFreshEntity(child)) {
                 if (child.ownerId() != null) {
                     child.joinFollowers(level, child.ownerId());
+                    if (child.isRainbow()) CreatureAdvancements.RAINBOW_BLOODLINE.award(level, child.ownerId());
                 }
                 breedCooldownUntil = partner.breedCooldownUntil = time + BREED_COOLDOWN;
                 breedReadyUntil = partner.breedReadyUntil = 0;
@@ -597,6 +606,7 @@ public final class LumenButterfly extends TamableAnimal implements GeoEntity {
         output.putString("LumenColor", color().id());
         output.putInt("LumenLineage", lineage());
         output.putDouble("LumenXp", storedXp);
+        if (shieldDebtOwner != null) output.store("ShieldDebtOwner", net.minecraft.core.UUIDUtil.CODEC, shieldDebtOwner);
         output.putBoolean("Female", female);
         output.putLong("BreedReadyUntil", breedReadyUntil);
         output.putLong("BreedCooldownUntil", breedCooldownUntil);
@@ -608,6 +618,7 @@ public final class LumenButterfly extends TamableAnimal implements GeoEntity {
         super.readAdditionalSaveData(input);
         setLineage(LumenColor.byId(input.getStringOr("LumenColor", "")), input.getIntOr("LumenLineage", 0));
         setStoredXp(input.getDoubleOr("LumenXp", 0));
+        shieldDebtOwner = storedXp < 0 ? input.read("ShieldDebtOwner", net.minecraft.core.UUIDUtil.CODEC).orElse(null) : null;
         female = input.read("Female", com.mojang.serialization.Codec.BOOL).orElseGet(random::nextBoolean);
         breedReadyUntil = input.getLongOr("BreedReadyUntil", 0);
         breedCooldownUntil = input.getLongOr("BreedCooldownUntil", 0);

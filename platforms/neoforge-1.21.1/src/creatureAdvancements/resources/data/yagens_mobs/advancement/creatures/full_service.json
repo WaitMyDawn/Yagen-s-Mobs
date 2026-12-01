@@ -1,0 +1,23 @@
+{
+  "parent": "yagens_mobs:creatures/kitchen_team",
+  "display": {
+    "icon": {
+      "id": "minecraft:brown_mushroom"
+    },
+    "title": {
+      "translate": "advancements.yagens_mobs.creatures.full_service.title"
+    },
+    "description": {
+      "translate": "advancements.yagens_mobs.creatures.full_service.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -36,6 +36,9 @@ public enum CoralFishVariant {
 
     private final String id;
     private final Block reefBlock;
+    private final Block plant;
+    private final Block fan;
+    private final Block wallFan;
     private final Map<Block, Block> revivals;
     private final ResourceLocation model;
     private final ResourceLocation texture;
@@ -45,6 +48,9 @@ public enum CoralFishVariant {
                      Block deadReefBlock, Block deadPlant, Block deadFan, Block deadWallFan) {
         this.id = id;
         this.reefBlock = reefBlock;
+        this.plant = plant;
+        this.fan = fan;
+        this.wallFan = wallFan;
         this.revivals = Map.of(deadReefBlock, reefBlock, deadPlant, plant, deadFan, fan, deadWallFan, wallFan);
         this.model = ResourceLocation.fromNamespaceAndPath(ModIdentity.ID, "geo/entity/coral_fish_" + id + ".geo.json");
         this.texture = ResourceLocation.fromNamespaceAndPath(ModIdentity.ID, "textures/entity/coral_fish_" + id + ".png");
@@ -56,6 +62,9 @@ public enum CoralFishVariant {
     public ResourceLocation model() { return model; }
     public ResourceLocation texture() { return texture; }
     Block reefBlock() { return reefBlock; }
+    Block plant() { return plant; }
+    Block fan() { return fan; }
+    Block wallFan() { return wallFan; }
     ResourceKey<LootTable> loot() { return loot; }
 
     @Nullable Block revived(Block coral) {

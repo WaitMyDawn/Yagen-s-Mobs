@@ -1,5 +1,7 @@
 package yagen.waitmydawn.yagens_mobs.config;
 
+import java.util.List;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public final class ClientConfigs {
@@ -27,6 +29,10 @@ public final class ClientConfigs {
     public static final ModConfigSpec.EnumValue<PlateDisplay> HEARTHCLAW_PLATE_DISPLAY = BUILDER
             .comment("Food display on serving plates. FLAT stacks items on the plate. UPRIGHT faces the camera.")
             .defineEnum("hearthclawPlateDisplay", PlateDisplay.FLAT);
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> HEARTHCLAW_FAVORITES = BUILDER
+            .comment("Item identifiers pinned to the top of the kitchen dish list.")
+            .defineListAllowEmpty("hearthclawFavoriteDishes", List.of(), () -> "minecraft:bread",
+                    value -> value instanceof String id && ResourceLocation.tryParse(id) != null);
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private ClientConfigs() {

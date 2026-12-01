@@ -7,6 +7,7 @@
     "LegacySpawnConfig",
     "PetCombatOrder","PlayerBubbleSalamanderMining", "LivingEntityJumpInput", "SlimeFlightAvoidance", "CompanionTeleportSequence"],
   "client": [
+    "client.CreativeTabIconCycle",
     "client.PetViewport",
     "client.BubbleSalamanderNightVision",
     "client.HumanoidRockSilkPose",

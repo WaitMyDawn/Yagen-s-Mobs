@@ -13,6 +13,9 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
@@ -22,6 +25,7 @@ import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.jetbrains.annotations.Nullable;
@@ -32,6 +36,9 @@ import yagen.waitmydawn.yagens_mobs.registries.ModItems;
 public final class CoralFishes {
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ModIdentity.ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ModIdentity.ID);
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ModIdentity.ID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ModIdentity.ID);
     private static final Map<CoralFishVariant, DeferredItem<Item>> RAW_MEAT = new EnumMap<>(CoralFishVariant.class);
     private static final Map<CoralFishVariant, DeferredItem<Item>> COOKED_MEAT = new EnumMap<>(CoralFishVariant.class);
     private static final Map<CoralFishVariant, DeferredItem<CoralOilItem>> OIL = new EnumMap<>(CoralFishVariant.class);
@@ -44,6 +51,13 @@ public final class CoralFishes {
 
     public static final DeferredItem<DeferredSpawnEggItem> EGG = ITEMS.register("coral_fish_spawn_egg",
             () -> new DeferredSpawnEggItem(TYPE, 0x365678, 0x6ed1c8, new Item.Properties()));
+    public static final DeferredBlock<CoralNurseryBlock> NURSERY = BLOCKS.register("coral_nursery_bed",
+            () -> new CoralNurseryBlock(BlockBehaviour.Properties.of().strength(1.5F, 6F)
+                    .sound(SoundType.STONE).noOcclusion().requiresCorrectToolForDrops()));
+    private static final DeferredItem<?> NURSERY_ITEM = ITEMS.registerSimpleBlockItem(NURSERY);
+    static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CoralNursery>> NURSERY_ENTITY =
+            BLOCK_ENTITIES.register("coral_nursery_bed",
+                    () -> BlockEntityType.Builder.of(CoralNursery::new, NURSERY.get()).build(null));
 
     static {
         for (var variant : CoralFishVariant.values()) {
@@ -65,6 +79,8 @@ public final class CoralFishes {
                 Arrays.stream(CoralFishVariant.values()).map(CoralFishVariant::id).toList(), fish -> fish.variant().id());
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
+        BLOCKS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
         modBus.addListener(CoralFishes::attributes);
         modBus.addListener(CoralFishes::placement);
         modBus.addListener(CoralFishes::creative);
@@ -93,6 +109,7 @@ public final class CoralFishes {
             event.insertBefore(firstEgg, COOKED_MEAT.get(variant).toStack(), visibility);
             event.insertBefore(firstEgg, OIL.get(variant).toStack(), visibility);
         }
+        event.insertBefore(firstEgg, NURSERY_ITEM.toStack(), visibility);
         event.accept(EGG.get());
     }
 }

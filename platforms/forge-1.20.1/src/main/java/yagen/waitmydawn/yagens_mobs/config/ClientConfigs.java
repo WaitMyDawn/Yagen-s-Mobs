@@ -1,5 +1,7 @@
 package yagen.waitmydawn.yagens_mobs.config;
 
+import java.util.List;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class ClientConfigs {
@@ -28,6 +30,11 @@ public final class ClientConfigs {
     public static final ForgeConfigSpec.EnumValue<PlateDisplay> HEARTHCLAW_PLATE_DISPLAY = BUILDER
             .comment("Food display on serving plates. FLAT stacks items on the plate. UPRIGHT faces the camera.")
             .defineEnum("hearthclawPlateDisplay", PlateDisplay.FLAT);
+
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> HEARTHCLAW_FAVORITES = BUILDER
+            .comment("Item identifiers pinned to the top of the kitchen dish list.")
+            .defineListAllowEmpty("hearthclawFavoriteDishes", List.of(),
+                    value -> value instanceof String id && ResourceLocation.tryParse(id) != null);
 
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 

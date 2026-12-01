@@ -1,0 +1,23 @@
+{
+  "parent": "yagens_mobs:creatures/post_mail",
+  "display": {
+    "icon": {
+      "id": "yagens_mobs:long_feather_arrow"
+    },
+    "title": {
+      "translate": "advancements.yagens_mobs.creatures.flat_arrow.title"
+    },
+    "description": {
+      "translate": "advancements.yagens_mobs.creatures.flat_arrow.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -32,6 +32,7 @@ final class SpecimenPortrait {
         String[] v = key.split("/");
         boolean young = v[1].equals("young");
         String species = v[0], model = species, texture = species, age = young ? "_juvenile" : "";
+        boolean chefHat = false;
         switch (species) {
             case "collector" -> {
                 model = "collector/" + v[1];
@@ -71,8 +72,9 @@ final class SpecimenPortrait {
                 texture = model;
             }
             case "hearthclaw_crab" -> {
-                String stage = young ? "stage_0" : v[2];
+                String stage = v.length > 2 ? v[2] : "stage_0";
                 if (!stage.equals("stage_5")) texture += "_" + stage;
+                chefHat = !young && (v.length > 3 ? v[3].equals("chef") : !stage.equals("stage_0"));
             }
             case "rock_hanger", "slumber_snail" -> {
             }
@@ -108,8 +110,7 @@ final class SpecimenPortrait {
                 }
                 mat.translate(-pivot.x, -pivot.y, -pivot.z);
                 transforms.put(name, mat);
-                // The stage-zero portrait depicts the unassigned crab. Later stages depict working chefs.
-                if (species.equals("hearthclaw_crab") && name.equals("chef_hat") && (young || v[2].equals("stage_0")))
+                if (species.equals("hearthclaw_crab") && name.equals("chef_hat") && !chefHat)
                     continue;
                 if (!bone.has("cubes") || (name.equals("female_frills") && !v[v.length - 1].equals("female")))
                     continue;

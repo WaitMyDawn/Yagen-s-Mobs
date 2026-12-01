@@ -23,7 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.Nullable;
 
-final class KitchenEntity extends AbstractFurnaceBlockEntity {
+final class KitchenEntity extends AbstractFurnaceBlockEntity implements KitchenAwards.Stewardship {
     static final int SUPPLY_SLOTS = 9;
     private final SimpleContainer supplies = new SimpleContainer(SUPPLY_SLOTS) {
         @Override public boolean canPlaceItem(int slot, ItemStack stack) { return KitchenRecipes.isSupply(stack); }
@@ -34,6 +34,17 @@ final class KitchenEntity extends AbstractFurnaceBlockEntity {
     private CompoundTag nativePot = new CompoundTag();
     private CompoundTag legacyPot = new CompoundTag();
     @Nullable private UUID worker;
+    @Nullable private UUID steward;
+
+    @Override public @Nullable UUID steward() { return steward; }
+
+    @Override
+    public void assignInitialSteward(UUID player) {
+        if (steward == null) {
+            steward = player;
+            setChanged();
+        }
+    }
     private boolean baseOpen;
     private boolean lastPower;
     private int remaining = -1;
@@ -48,6 +59,11 @@ final class KitchenEntity extends AbstractFurnaceBlockEntity {
 
     boolean isFreeFor(UUID crab) { return worker == null || worker.equals(crab); }
     boolean hasWorker(UUID crab) { return crab.equals(worker); }
+
+    @Nullable KitchenRecipes.Plan supplyPlan(ServerLevel level) {
+        if (worker == null || !(level.getEntity(worker) instanceof HearthclawCrab crab)) return null;
+        return crab.supplyPlan(level, this);
+    }
 
     boolean claim(UUID crab) {
         if (!isFreeFor(crab)) return false;
@@ -252,6 +268,7 @@ final class KitchenEntity extends AbstractFurnaceBlockEntity {
         legacyPot = tag.getCompound("CookingPot").copy();
         pot = null;
         worker = tag.hasUUID("Chef") ? tag.getUUID("Chef") : null;
+        steward = tag.hasUUID("Steward") ? tag.getUUID("Steward") : null;
     }
 
     @Override
@@ -266,5 +283,6 @@ final class KitchenEntity extends AbstractFurnaceBlockEntity {
         else if (!nativePot.isEmpty()) tag.put("NativeCookingPot", nativePot);
         else if (!legacyPot.isEmpty()) tag.put("CookingPot", legacyPot);
         if (worker != null) tag.putUUID("Chef", worker);
+        if (steward != null) tag.putUUID("Steward", steward);
     }
 }

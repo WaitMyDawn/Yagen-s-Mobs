@@ -25,7 +25,9 @@ import yagen.waitmydawn.yagens_mobs.registries.ModBlocks;
 import yagen.waitmydawn.yagens_mobs.registries.ModItems;
 import yagen.waitmydawn.yagens_mobs.registries.ModSounds;
 import yagen.waitmydawn.yagens_mobs.entity.salvage.SalvageRays;
+import yagen.waitmydawn.yagens_mobs.entity.bubblesalamander.BladderDive;
 import yagen.waitmydawn.yagens_mobs.entity.salvage.MoltVoidProtection;
+import yagen.waitmydawn.yagens_mobs.entity.salvage.VoidEscape;
 import yagen.waitmydawn.yagens_mobs.entity.slumbersnail.SlumberSnails;
 import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralFishes;
 import yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs;
@@ -37,6 +39,7 @@ import yagen.waitmydawn.yagens_mobs.spawn.ConfiguredMobSpawns;
 import yagen.waitmydawn.yagens_mobs.entity.vulture.transport.StationData;
 import yagen.waitmydawn.yagens_mobs.entity.vulture.transport.MailBagMenu;
 import yagen.waitmydawn.yagens_mobs.entity.vulture.transport.StationPackets;
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 
 @Mod(YagensMobs.MODID)
 public final class YagensMobs {
@@ -84,8 +87,23 @@ public final class YagensMobs {
         NeoForge.EVENT_BUS.addListener(KavatCombat::redirect);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, KavatCombat::rescue);
         NeoForge.EVENT_BUS.addListener(KavatMemories::login);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent.Post event) ->
+                CreatureAdvancements.pickUpCollectorGift(event.getPlayer(), event.getItemEntity()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) -> {
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)
+                CreatureAdvancements.deliverPending(player);
+        });
         NeoForge.EVENT_BUS.addListener(MoltVoidProtection::anvil);
         NeoForge.EVENT_BUS.addListener(MoltVoidProtection::tick);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) -> {
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)
+                BladderDive.observe(player);
+        });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
+                (net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent event) -> {
+                    if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)
+                        VoidEscape.placed(player, event.getPos(), event.getPlacedBlock().getBlock());
+                });
     }
 
     private static void tickTransport(LevelTickEvent.Post event) {

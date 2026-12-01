@@ -1,5 +1,7 @@
 package yagen.waitmydawn.yagens_mobs.entity.salvage;
 
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
+
 import yagen.waitmydawn.yagens_mobs.registries.ModItems;
 import net.minecraft.sounds.SoundEvent;
 import yagen.waitmydawn.yagens_mobs.compat.SaveTag;
@@ -829,12 +831,16 @@ public final class SalvageRay extends AgeableMob implements GeoEntity, SilkLaunc
         }
         offeredTo = null;
         setDestination(pos, site.id());
+        longPassengerRoute = origin.pos().distSqr(site.pos()) > 64 * 64;
         return true;
     }
+
+    private boolean longPassengerRoute;
 
     private void setDestination(BlockPos pos, UUID id) {
         destination = pos;
         destinationId = id;
+        longPassengerRoute = false;
         flightY = Math.max(getY(), pos.getY() + 9);
     }
 
@@ -858,6 +864,7 @@ public final class SalvageRay extends AgeableMob implements GeoEntity, SilkLaunc
             Vec3 arrival = safe.add(0, RIDER_DROP + .18, 0);
             if (distanceToSqr(arrival) < .35) {
                 setHome(site.pos(), site.id());
+                if (longPassengerRoute) CreatureAdvancements.ISLAND_ROUTE.award(player);
                 finishRide(player, safe);
             } else {
                 moveToward(arrival, .36);
@@ -935,6 +942,7 @@ public final class SalvageRay extends AgeableMob implements GeoEntity, SilkLaunc
             tag.putLong("Destination", destination.asLong());
             SaveTag.putId(tag, "DestinationId", destinationId);
             tag.putDouble("FlightY", flightY);
+            tag.putBoolean("LongPassengerRoute", longPassengerRoute);
         }
         if (relay != null) {
             tag.put("Relay", relay.save());
@@ -967,6 +975,7 @@ public final class SalvageRay extends AgeableMob implements GeoEntity, SilkLaunc
         destinationId = SaveTag.id(tag, "DestinationId").isPresent() ? SaveTag.id(tag, "DestinationId").orElseThrow() : null;
         destination = destinationId == null ? null : BlockPos.of(tag.getLongOr("Destination", 0L));
         flightY = tag.getDoubleOr("FlightY", 0);
+        longPassengerRoute = destination != null && tag.getBooleanOr("LongPassengerRoute", false);
         relay = tag.getCompound("Relay").isPresent() ? SilkLauncher.Relay.load(tag.getCompoundOrEmpty("Relay")) : null;
         known.clear();
         for (Tag box : tag.getListOrEmpty("Routes")) {

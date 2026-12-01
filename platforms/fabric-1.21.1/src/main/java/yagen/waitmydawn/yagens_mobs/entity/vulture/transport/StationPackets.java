@@ -19,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 import yagen.waitmydawn.yagens_mobs.registries.ModBlocks;
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 
 public final class StationPackets {
     private static final int PAGE_SIZE = 5;
@@ -86,7 +87,10 @@ public final class StationPackets {
                     } else {
                         var bag = data.takeMail(station);
                         MailBag.refreshStationName(level, bag);
-                        player.getInventory().placeItemBackInInventory(bag);
+                        if (!bag.isEmpty()) {
+                            player.getInventory().placeItemBackInInventory(bag);
+                            CreatureAdvancements.POST_MAIL.award(player);
+                        }
                     }
                 }
             }

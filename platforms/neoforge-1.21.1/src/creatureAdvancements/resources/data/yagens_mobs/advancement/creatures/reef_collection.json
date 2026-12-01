@@ -1,0 +1,65 @@
+{
+  "parent": "yagens_mobs:creatures/reef_bloom",
+  "display": {
+    "icon": {
+      "id": "minecraft:brain_coral_fan"
+    },
+    "title": {
+      "translate": "advancements.yagens_mobs.creatures.reef_collection.title"
+    },
+    "description": {
+      "translate": "advancements.yagens_mobs.creatures.reef_collection.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "tube_block": {
+      "trigger": "minecraft:impossible"
+    },
+    "tube_plant": {
+      "trigger": "minecraft:impossible"
+    },
+    "tube_fan": {
+      "trigger": "minecraft:impossible"
+    },
+    "brain_block": {
+      "trigger": "minecraft:impossible"
+    },
+    "brain_plant": {
+      "trigger": "minecraft:impossible"
+    },
+    "brain_fan": {
+      "trigger": "minecraft:impossible"
+    },
+    "bubble_block": {
+      "trigger": "minecraft:impossible"
+    },
+    "bubble_plant": {
+      "trigger": "minecraft:impossible"
+    },
+    "bubble_fan": {
+      "trigger": "minecraft:impossible"
+    },
+    "fire_block": {
+      "trigger": "minecraft:impossible"
+    },
+    "fire_plant": {
+      "trigger": "minecraft:impossible"
+    },
+    "fire_fan": {
+      "trigger": "minecraft:impossible"
+    },
+    "horn_block": {
+      "trigger": "minecraft:impossible"
+    },
+    "horn_plant": {
+      "trigger": "minecraft:impossible"
+    },
+    "horn_fan": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

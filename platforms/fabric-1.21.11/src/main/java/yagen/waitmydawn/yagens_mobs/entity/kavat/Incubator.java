@@ -1,5 +1,7 @@
 package yagen.waitmydawn.yagens_mobs.entity.kavat;
 
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
+
 import yagen.waitmydawn.yagens_mobs.compat.SaveTag;
 import java.util.*;
 import net.minecraft.core.*;
@@ -224,6 +226,8 @@ public final class Incubator extends BlockEntity implements GeoBlockEntity {
         if (IncubatorBlock.occupied(server, pos) || server.containsAnyLiquid(box) || !server.noCollision(cat)) return;
         cat.beginChamberExit(now);
         if (server.addFreshEntity(cat)) {
+            var advancement = inc.job.getBooleanOr("Revival", false) ? CreatureAdvancements.KAVAT_REVIVE : CreatureAdvancements.KAVAT_HATCH;
+            SaveTag.id(inc.job, "Owner").ifPresent(owner -> advancement.award(server, owner));
             inc.job = new CompoundTag();
             inc.setChanged();
             inc.syncCover();

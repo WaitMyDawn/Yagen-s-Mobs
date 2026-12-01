@@ -1,5 +1,7 @@
 package yagen.waitmydawn.yagens_mobs.entity.slumbersnail;
 
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
+
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -48,6 +50,7 @@ final class SporeHarvest {
         player.setItemInHand(hand, ItemUtils.createFilledResult(bottle, player,
                 SlumberSnails.SPORE_BOTTLE.getDefaultInstance(), false));
         player.awardStat(Stats.ITEM_USED.get(Items.GLASS_BOTTLE));
+        CreatureAdvancements.SPORE_BOTTLE.award(player);
         level.playSound(null, player, SoundEvents.BOTTLE_FILL, SoundSource.PLAYERS, 1, 1);
         return true;
     }

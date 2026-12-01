@@ -22,6 +22,7 @@ import net.minecraft.world.level.portal.PortalInfo;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.ITeleporter;
 import yagen.waitmydawn.yagens_mobs.entity.kavat.Kavat;
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 
 public final class LumenSwarm {
     private static final double RANGE_SQUARED = 32 * 32;
@@ -67,6 +68,7 @@ public final class LumenSwarm {
         }
         rewardOnAbsorb(owner, swarm, LumenColor.SILVER, MobEffects.MOVEMENT_SPEED);
         rewardOnAbsorb(owner, swarm, LumenColor.RED, MobEffects.DAMAGE_BOOST);
+        if (attacker instanceof Kavat && swarm.size() >= 2) CreatureAdvancements.KAVAT_SWARM.award(owner);
         return 0;
     }
 
@@ -265,7 +267,7 @@ public final class LumenSwarm {
             if (level.getEntity(pet) instanceof LumenButterfly rainbow && rainbow.isAlive() && rainbow.isRainbow()
                     && !rainbow.isOrderedToSit() && owner.getUUID().equals(rainbow.getOwnerUUID())
                     && rainbow.distanceToSqr(owner) <= RANGE_SQUARED) {
-                remaining -= rainbow.fundShield(remaining);
+                remaining -= rainbow.fundShield(remaining, rainbow != butterfly);
                 if (remaining <= 0) {
                     return 0;
                 }

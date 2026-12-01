@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import org.jetbrains.annotations.Nullable;
+import yagen.waitmydawn.yagens_mobs.entity.hearthclaw.FoodCabinet;
 
 final class WeaselChests {
     static final int RANGE = 16;
@@ -62,7 +63,12 @@ final class WeaselChests {
 
         boolean routed() { return endpoint.routed(); }
 
+        @Nullable FoodCabinet cabinet() {
+            return endpoint.token() instanceof FoodCabinet cabinet ? cabinet : null;
+        }
+
         Mode mode(SnowcacheWeasel mob) {
+            if (cabinet() != null) return Mode.DEPOSIT;
             return switch (endpoint.kind()) {
                 case INLET -> Mode.DEPOSIT;
                 case OUTLET -> Mode.TAKE;
@@ -103,6 +109,7 @@ final class WeaselChests {
         }
 
         int room(ItemStack stack, boolean fallback) {
+            if (cabinet() != null) return 0;
             if (routed()) return items.insert(stack, true);
             if (label != null) return label.matches(stack) ? items.insert(stack, true) : 0;
             int room = 0;
@@ -116,6 +123,7 @@ final class WeaselChests {
         }
 
         int deposit(ItemStack stack, boolean fallback) {
+            if (cabinet() != null) return 0;
             int before = stack.getCount();
             if (routed() || label != null) {
                 if (label != null && !label.matches(stack)) return 0;
@@ -162,7 +170,7 @@ final class WeaselChests {
         }
 
         boolean fitsAtEnd(List<ItemStack> cargo) {
-            if (routed() || label != null) return false;
+            if (routed() || label != null || cabinet() != null) return false;
             if (items instanceof WeaselInventory.Vanilla vanilla) return fitsVanilla(cargo, vanilla.container());
             int first = first();
             var counts = new int[items.size()];
@@ -251,7 +259,7 @@ final class WeaselChests {
 
     static @Nullable Site at(ServerLevel level, BlockPos pos, ServerPlayer owner) {
         Site site = findSite(level, pos, owner);
-        if (site == null || site.routed()) return site;
+        if (site == null || site.routed() || site.cabinet() != null) return site;
         Label label = labelReader.apply(level, site);
         return label == null ? site : new Site(site.pos(), site.items(), site.endpoint(), label);
     }
@@ -261,6 +269,11 @@ final class WeaselChests {
             return null;
         }
         if (WeaselPorts.physical(level.getBlockEntity(pos))) return WeaselPorts.at(level, pos, owner);
+        if (level.getBlockEntity(pos) instanceof FoodCabinet cabinet) {
+            if (!cabinet.unlockedForCrab()) return null;
+            return new Site(pos.immutable(), new WeaselInventory.Vanilla(cabinet),
+                    new Endpoint(Kind.BOX, 100, pos.immutable(), cabinet, null, null, null));
+        }
         var state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof ChestBlock chest) || !(level.getBlockEntity(pos) instanceof ChestBlockEntity block)
                 || block.getLootTable() != null || !unlocked(block, owner)) {
@@ -301,7 +314,7 @@ final class WeaselChests {
                 }
                 for (var entry : chunk.getBlockEntities().entrySet()) {
                     BlockPos pos = entry.getKey();
-                    if (pos.distSqr(center) <= RANGE * RANGE && (entry.getValue() instanceof ChestBlockEntity || WeaselPorts.handles(entry.getValue()))) {
+                    if (pos.distSqr(center) <= RANGE * RANGE && (entry.getValue() instanceof ChestBlockEntity || entry.getValue() instanceof FoodCabinet || WeaselPorts.handles(entry.getValue()))) {
                         var site = at(level, pos, player);
                         if (site != null) {
                             found.add(site.pos());

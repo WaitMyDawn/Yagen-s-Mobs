@@ -1,19 +1,27 @@
 package yagen.waitmydawn.yagens_mobs;
+
 import yagen.waitmydawn.yagens_mobs.entity.salvage.MoltVoidProtection;
+import yagen.waitmydawn.yagens_mobs.entity.salvage.VoidEscape;
 import yagen.waitmydawn.yagens_mobs.entity.weasel.SnowcacheFur;
 import yagen.waitmydawn.yagens_mobs.entity.CompanionTravel;
 import yagen.waitmydawn.yagens_mobs.entity.kavat.*;
 
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import yagen.waitmydawn.yagens_mobs.entity.bubblesalamander.BladderDive;
 import yagen.waitmydawn.yagens_mobs.entity.butterfly.LumenButterflies;
 import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralFishes;
 import yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs;
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 import yagen.waitmydawn.yagens_mobs.config.ClientConfigs;
 import yagen.waitmydawn.yagens_mobs.config.ServerConfigs;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
@@ -50,6 +58,21 @@ public final class YagensMobs {
         SnowcacheFur.install();
         MinecraftForge.EVENT_BUS.addListener(MoltVoidProtection::anvil);
         MinecraftForge.EVENT_BUS.addListener(MoltVoidProtection::tick);
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) CreatureAdvancements.deliverPending(player);
+        });
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.ItemPickupEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player && !event.getStack().isEmpty())
+                CreatureAdvancements.pickUpCollectorGift(player, event.getOriginalEntity());
+        });
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BlockEvent.EntityPlaceEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player)
+                VoidEscape.placed(player, event.getPos(), event.getPlacedBlock().getBlock());
+        });
+        MinecraftForge.EVENT_BUS.addListener((TickEvent.PlayerTickEvent event) -> {
+            if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player)
+                BladderDive.observe(player);
+        });
         ModSounds.register(modBus);
         MailBagMenu.register(modBus);
         LauncherMenu.register(modBus);
@@ -62,7 +85,7 @@ public final class YagensMobs {
         MinecraftForge.EVENT_BUS.addListener(CompanionTravel::playerTick);
         MinecraftForge.EVENT_BUS.addListener(KavatCombat::damage);
         MinecraftForge.EVENT_BUS.addListener(KavatCombat::redirect);
-        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, KavatCombat::rescue);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, KavatCombat::rescue);
         MinecraftForge.EVENT_BUS.addListener(KavatMemories::login);
         if (yagen.waitmydawn.yagens_mobs.guide.FieldGuide.isAvailable()) {
             yagen.waitmydawn.yagens_mobs.guide.FieldGuide.register();

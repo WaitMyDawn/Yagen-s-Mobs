@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SGS",
+    "PPP"
+  ],
+  "key": {
+    "S": "minecraft:sandstone",
+    "G": "minecraft:gravel",
+    "P": "minecraft:prismarine"
+  },
+  "result": {
+    "count": 1,
+    "id": "yagens_mobs:coral_nursery_bed"
+  }
+}

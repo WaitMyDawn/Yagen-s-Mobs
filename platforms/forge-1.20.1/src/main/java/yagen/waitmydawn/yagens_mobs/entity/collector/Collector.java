@@ -33,6 +33,7 @@ import software.bernie.geckolib.core.animation.*;
 import software.bernie.geckolib.util.GeckoLibUtil;
 import yagen.waitmydawn.yagens_mobs.config.ServerConfigs;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 
 public final class Collector extends PathfinderMob implements GeoEntity {
     public static ResourceLocation id(String path) { return new ResourceLocation(ModIdentity.ID, path); }
@@ -178,6 +179,8 @@ public final class Collector extends PathfinderMob implements GeoEntity {
         Player player = recipient == null ? null : level().getPlayerByUUID(recipient);
         var direction = player != null ? player.position().subtract(position()).multiply(1,0,1).normalize() : forward;
         drop.setDeltaMovement(direction.scale(.19).add(0,.13,0));
+        if (recipient != null && level() instanceof net.minecraft.server.level.ServerLevel server)
+            CreatureAdvancements.markCollectorGift(drop, server, recipient);
         if (level().addFreshEntity(drop)) pending = ItemStack.EMPTY;
     }
     @Override protected void dropCustomDeathLoot(DamageSource damage, int looting, boolean recentlyHit) {

@@ -1,5 +1,6 @@
 package yagen.waitmydawn.yagens_mobs.entity.butterfly;
 
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.AABB;
@@ -17,6 +18,10 @@ public final class LumenWork {
     }
 
     public static void advance(ServerLevel level, BlockPos pos, Progress progress, Runnable simulateTick) {
+        advanceWithHelper(level, pos, progress, ignored -> simulateTick.run());
+    }
+
+    public static void advanceWithHelper(ServerLevel level, BlockPos pos, Progress progress, Consumer<LumenButterfly> simulateTick) {
         if (EXTRA_TICK.get() || !progress.lumen$isWorking()) {
             return;
         }
@@ -34,7 +39,7 @@ public final class LumenWork {
                     break;
                 }
                 if (helper.spend(COST_PER_TICK)) {
-                    simulateTick.run();
+                    simulateTick.accept(helper);
                 }
             }
         } finally {

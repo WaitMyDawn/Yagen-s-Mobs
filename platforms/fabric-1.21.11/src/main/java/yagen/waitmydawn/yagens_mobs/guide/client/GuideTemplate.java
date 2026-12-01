@@ -3,7 +3,6 @@ package yagen.waitmydawn.yagens_mobs.guide.client;
 import java.util.List;
 import java.util.function.UnaryOperator;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.core.HolderLookup;
 import vazkii.patchouli.api.ICustomComponent;
 import vazkii.patchouli.api.IComponentRenderContext;
@@ -28,16 +27,18 @@ public final class GuideTemplate implements ICustomComponent {
 
     @Override
     public void onDisplayed(IComponentRenderContext context) {
-        if (!species.equals("catalog")) SpecimenPages.controls(context, species, offset, page);
+        if (!species.equals("catalog")) {
+            SpecimenPages.controls(context, species, offset, page);
+            return;
+        }
+        if (CatalogCardButton.showPage(context.getGui(), page)) return;
         for (var card : cards) {
-            // Patchouli positions widgets relative to the top of the cover and renders page content below its margin.
-            var button = new Button(card.x(), card.y()+18, card.w(), card.h(), GuidePlates.name(card.species()),
-                    b -> context.navigateToEntry(GuidePlates.id(card.species()), 0, true), supplier -> supplier.get()) {
+            var button = new CatalogCardButton(card, page, context) {
                 @Override protected void renderContents(GuiGraphics g, int mx, int my, float partial) {
                     if (isFocused()) g.renderOutline(getX(),getY(),width,height,GuidePlates.ACCENT);
                 }
             };
-            context.addWidget(button,page);
+            context.addWidget(button, page);
         }
     }
 

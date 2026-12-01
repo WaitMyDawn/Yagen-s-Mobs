@@ -26,7 +26,10 @@ public final class KitchenPackets {
                         kitchen.openPage(player, request.number());
                     }
                 }
-                case Request.TOGGLE -> kitchen.toggleBusiness();
+                case Request.TOGGLE -> {
+                    kitchen.toggleBusiness();
+                    if (kitchen.isOpen()) KitchenAwards.assignInitialSteward(kitchen, player.getUUID());
+                }
                 case Request.LIMIT -> kitchen.setLimit(request.number());
                 case Request.DISH -> {
                     ResourceLocation recipe = ResourceLocation.tryParse(request.value());

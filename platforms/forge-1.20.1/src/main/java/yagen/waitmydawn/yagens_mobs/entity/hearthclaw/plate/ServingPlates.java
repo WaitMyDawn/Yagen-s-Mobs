@@ -22,7 +22,9 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 import net.minecraftforge.registries.RegistryObject;
+import yagen.waitmydawn.yagens_mobs.entity.hearthclaw.KitchenAwards;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 
 public final class ServingPlates {
@@ -85,7 +87,13 @@ public final class ServingPlates {
             portions.add(new Portion(plate, count));
             remaining -= count;
         }
-        return new Delivery(meal.copyWithCount(remaining),
-                () -> portions.forEach(part -> part.plate().add(meal, part.count(), servedFrom)));
+        return new Delivery(meal.copyWithCount(remaining), () -> {
+            var steward = KitchenAwards.steward(level.getBlockEntity(kitchen));
+            for (Portion part : portions) {
+                part.plate().add(meal, part.count(), servedFrom, true);
+                if (steward != null && part.plate().hasNineChefDishes())
+                    CreatureAdvancements.NINE_DISHES.award(level, steward);
+            }
+        });
     }
 }

@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "title": {
+      "translate": "advancements.yagens_mobs.creatures.kavat_swarm.title"
+    },
+    "description": {
+      "translate": "advancements.yagens_mobs.creatures.kavat_swarm.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "yagens_mobs:creatures/butterfly_xp"
+}

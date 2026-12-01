@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Supplier;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.resources.Identifier;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 
 public final class ClientConfigs {
@@ -41,13 +42,29 @@ public final class ClientConfigs {
             "Food display on serving plates. FLAT stacks items on the plate. UPRIGHT faces the camera.");
     public static final Supplier<PlateDisplay> HEARTHCLAW_PLATE_DISPLAY =
             () -> PlateDisplay.valueOf(PLATE_DISPLAY.value(active));
-    private static final List<FabricConfig.Value<?>> SETTINGS = List.of(TRAILS, PULLBACK, KAVAT_ORDER, PROGRESS, PLATE_DISPLAY);
+    private static final FabricConfig.Value<List<String>> HEARTHCLAW_FAVORITES = new FabricConfig.Value<>(
+            "hearthclawFavoriteDishes", List.of(),
+            raw -> raw instanceof List<?> values ? values.stream().filter(String.class::isInstance).map(String.class::cast)
+                    .filter(id -> Identifier.tryParse(id) != null).toList() : List.of(),
+            "Item identifiers pinned to the top of the kitchen dish list.");
+    private static final List<FabricConfig.Value<?>> SETTINGS = List.of(TRAILS, PULLBACK, KAVAT_ORDER, PROGRESS, PLATE_DISPLAY, HEARTHCLAW_FAVORITES);
 
     private ClientConfigs() {
     }
 
     public static void reload() {
         active = FabricConfig.load(path(), SETTINGS);
+    }
+
+    public static List<String> hearthclawFavorites() {
+        return HEARTHCLAW_FAVORITES.value(active);
+    }
+
+    public static void setHearthclawFavorites(List<String> favorites) {
+        active = FabricConfig.load(path(), SETTINGS, file -> {
+            file.set(HEARTHCLAW_FAVORITES.key(), favorites);
+            return true;
+        });
     }
 
     public static PlateDisplay togglePlateDisplay() {

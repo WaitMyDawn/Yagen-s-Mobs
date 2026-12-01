@@ -171,8 +171,15 @@ public final class RockSilkLine extends Entity {
         data.putDouble("TipZ", courier.getZ());
     }
 
+    @org.jetbrains.annotations.Nullable private UUID relayBuilder;
+
+    boolean isLongRelayBy(Player player, double length) {
+        return length > 64.0 && player.getUUID().equals(relayBuilder);
+    }
+
     void finishRelay(RockSilkPath.Pin second) {
         var data = entityData.get(GEOMETRY).copy();
+        if (data.hasUUID("Owner")) relayBuilder = data.getUUID("Owner");
         data.remove("Owner");
         data.remove("Courier");
         data.remove("RelayDeadline");
@@ -263,6 +270,7 @@ public final class RockSilkLine extends Entity {
     protected void readAdditionalSaveData(CompoundTag tag) {
         entityData.set(GEOMETRY, tag.getCompound("RockSilk"));
         paidSpools = Math.clamp(tag.getInt("Spools"), 1, LauncherMenu.SIZE * 64);
+        relayBuilder = tag.hasUUID("RelayBuilder") ? tag.getUUID("RelayBuilder") : null;
         if (active()) {
             setPos(first().tip());
         }
@@ -272,6 +280,7 @@ public final class RockSilkLine extends Entity {
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.put("RockSilk", entityData.get(GEOMETRY).copy());
         tag.putInt("Spools", paidSpools);
+        if (relayBuilder != null) tag.putUUID("RelayBuilder", relayBuilder);
     }
 }
 

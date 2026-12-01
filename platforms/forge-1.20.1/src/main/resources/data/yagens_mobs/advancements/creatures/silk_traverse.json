@@ -1,0 +1,23 @@
+{
+  "parent": "yagens_mobs:creatures/rock_silk",
+  "display": {
+    "icon": {
+      "item": "yagens_mobs:rock_silk"
+    },
+    "title": {
+      "translate": "advancements.yagens_mobs.creatures.silk_traverse.title"
+    },
+    "description": {
+      "translate": "advancements.yagens_mobs.creatures.silk_traverse.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

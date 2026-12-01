@@ -1,5 +1,6 @@
 package yagen.waitmydawn.yagens_mobs.entity.bubblesalamander;
 
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 import yagen.waitmydawn.yagens_mobs.entity.PetHazards;
 import yagen.waitmydawn.yagens_mobs.compat.SaveTag;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -403,6 +404,7 @@ public class BubbleSalamander extends TamableAnimal implements Bucketable, GeoEn
         setNoGravity(true);
         noPhysics = true;
         alignToWearer(player);
+        CreatureAdvancements.BUBBLE_DIVER.award(player);
         player.setAirSupply(player.getMaxAirSupply());
         player.removeEffect(MobEffects.MINING_FATIGUE);
         CreatureCue.BUBBLE_ATTACH.play(this, .7F);

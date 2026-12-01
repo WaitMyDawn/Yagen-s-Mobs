@@ -1,0 +1,23 @@
+{
+  "parent": "yagens_mobs:creatures/plated_dish",
+  "display": {
+    "icon": {
+      "id": "yagens_mobs:hearthclaw_shell_fragment"
+    },
+    "title": {
+      "translate": "advancements.yagens_mobs.creatures.chef_master.title"
+    },
+    "description": {
+      "translate": "advancements.yagens_mobs.creatures.chef_master.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "yagens_mobs:hearthclaw_food_cabinet"
+    },
+    "title": {
+      "translate": "advancements.yagens_mobs.creatures.kitchen_team.title"
+    },
+    "description": {
+      "translate": "advancements.yagens_mobs.creatures.kitchen_team.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "yagens_mobs:creatures/crab_meal"
+}

@@ -27,6 +27,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.phys.Vec3;
 import yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs;
+import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
+import yagen.waitmydawn.yagens_mobs.entity.hearthclaw.KitchenAwards;
 
 public final class ServingPlates {
     private static final ResourceLocation ID = HearthclawCrabs.id("hearthclaw_plate");
@@ -85,7 +87,13 @@ public final class ServingPlates {
             portions.add(new Portion(plate, count));
             remaining -= count;
         }
-        return new Delivery(meal.copyWithCount(remaining),
-                () -> portions.forEach(part -> part.plate().add(meal, part.count(), servedFrom)));
+        return new Delivery(meal.copyWithCount(remaining), () -> {
+            var steward = KitchenAwards.steward(level.getBlockEntity(kitchen));
+            for (Portion part : portions) {
+                part.plate().add(meal, part.count(), servedFrom, true);
+                if (steward != null && part.plate().hasNineChefDishes())
+                    CreatureAdvancements.NINE_DISHES.award(level, steward);
+            }
+        });
     }
 }
