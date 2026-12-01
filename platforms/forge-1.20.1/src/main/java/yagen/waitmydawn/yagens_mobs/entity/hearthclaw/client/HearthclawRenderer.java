@@ -78,6 +78,8 @@ public final class HearthclawRenderer extends GeoEntityRenderer<HearthclawCrab> 
         poses.pushPose();
         poses.translate(0, crab.getBbHeight() + .43, 0);
         poses.mulPose(entityRenderDispatcher.cameraOrientation());
+        // The 1.20.1 camera's local +Z points away from the viewer. The icon layers use +Z toward the viewer.
+        poses.mulPose(Axis.YP.rotationDegrees(180));
         boolean contributes = !crab.offerContribution().isEmpty();
         bubble(crab, crab.offerDish(), contributes ? -.213F : 0, crab.cookingProgress(partialTick), poses, buffers);
         if (contributes) bubble(crab, crab.offerContribution(), .213F, -1, poses, buffers);

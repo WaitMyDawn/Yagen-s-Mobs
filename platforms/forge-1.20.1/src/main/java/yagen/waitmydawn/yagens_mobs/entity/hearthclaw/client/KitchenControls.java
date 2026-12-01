@@ -50,9 +50,12 @@ public final class KitchenControls {
         limit = new EditBox(Minecraft.getInstance().font, 0, 0, 37, 18, text("limit"));
         limit.setMaxLength(10);
         limit.setFilter(value -> value.chars().allMatch(c -> c >= '0' && c <= '9'));
-        limit.setHint(Component.literal("∞"));
+        limit.setSuggestion("∞");
         limit.setTooltip(Tooltip.create(text("limit_hint")));
-        limit.setResponder(value -> { if (!syncing) edited = true; });
+        limit.setResponder(value -> {
+            limit.setSuggestion(value.isEmpty() ? "∞" : null);
+            if (!syncing) edited = true;
+        });
         order = new DishButton(button -> {
             var client = Minecraft.getInstance();
             if (client.level != null) client.setScreen(new KitchenRecipePicker(screen, context.view().order()));

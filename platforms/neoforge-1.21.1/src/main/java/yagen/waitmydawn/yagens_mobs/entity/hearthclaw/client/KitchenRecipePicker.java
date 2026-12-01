@@ -98,9 +98,12 @@ final class KitchenRecipePicker extends Screen {
             });
         }
         groups = List.copyOf(byMod.keySet());
-        if (currentMod == null && !groups.isEmpty()) currentMod = groups.getFirst();
-        int initialMod = groups.indexOf(currentMod);
-        if (initialMod >= 0) groupPage = initialMod / ROWS;
+        int initialMod = currentMod == null ? -1 : groups.indexOf(currentMod);
+        if (initialMod < 0) {
+            currentMod = groups.isEmpty() ? null : groups.getFirst();
+            dishPage = 0;
+        }
+        groupPage = Math.max(0, initialMod) / ROWS;
 
         var search = new EditBox(font, left + modWidth + 10, top + 24, panelWidth - modWidth - 18, 18,
                 KitchenControls.text("search"));
