@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Mob;
 import yagen.waitmydawn.yagens_mobs.guide.FieldNotes;
+import yagen.waitmydawn.yagens_mobs.entity.peacock.Peacock;
 
 public final class GuidePlates {
     static final int WIDTH = 116;
@@ -89,10 +90,15 @@ public final class GuidePlates {
         boolean wrap = lines.size() == 2 && mc.font.width(caption) > w-1;
         int footer = 20;
         g.fill(x+3, y+h-footer-1, x+w-3, y+h-footer, line);
-        Mob model = models.computeIfAbsent(card.species(), s -> (Mob) BuiltInRegistries.ENTITY_TYPE.getValue(id(s)).create(mc.level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED));
+        Mob model = models.computeIfAbsent(card.species(), s -> {
+            var specimen = (Mob) BuiltInRegistries.ENTITY_TYPE.getValue(id(s)).create(mc.level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+            if (specimen instanceof Peacock bird) bird.setMale(true);
+            return specimen;
+        });
         if (model != null) {
             float factor = switch (card.species()) {
                 case "velocipod" -> .18f; case "salvage_ray" -> .22f; case "condroc" -> .30f;
+                case "peacock" -> .34f;
                 case "lumen_butterfly" -> 1.7f; case "snowcache_weasel" -> .49f;
                 case "coral_fish" -> .70f;
                 case "kavat" -> .27f; case "desert_skate", "bubble_salamander" -> .39f; default -> .49f;

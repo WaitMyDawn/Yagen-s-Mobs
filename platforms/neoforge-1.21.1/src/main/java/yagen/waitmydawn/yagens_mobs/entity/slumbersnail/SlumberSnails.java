@@ -2,7 +2,6 @@ package yagen.waitmydawn.yagens_mobs.entity.slumbersnail;
 
 import com.mojang.serialization.Codec;
 import java.util.Arrays;
-import java.util.List;
 import java.util.stream.LongStream;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -17,7 +16,6 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
-import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.IEventBus;
@@ -123,10 +121,6 @@ public final class SlumberSnails {
         event.insertBefore(firstEgg, SHELL.toStack(), visibility);
         event.insertBefore(firstEgg, INACTIVE_SHELL.toStack(), visibility);
         event.insertBefore(firstEgg, COOKED_SHELL.toStack(), visibility);
-        for (var bottle : List.of(Items.POTION, Items.SPLASH_POTION, Items.LINGERING_POTION)) {
-            event.insertBefore(firstEgg, PotionContents.createItemStack(bottle, NORMAL_POTION.getDelegate()), visibility);
-            event.insertBefore(firstEgg, PotionContents.createItemStack(bottle, LONG_POTION.getDelegate()), visibility);
-        }
         event.accept(EGG.get());
     }
 }

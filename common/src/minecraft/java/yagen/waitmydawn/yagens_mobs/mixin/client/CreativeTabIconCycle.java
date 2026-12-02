@@ -15,10 +15,12 @@ import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 
 @Mixin(CreativeModeInventoryScreen.class)
 abstract class CreativeTabIconCycle {
-    @Unique private static final long yagens$ICON_DURATION_NANOS = 3_000_000_000L;
+    @Unique private static final long yagens$ICON_DURATION_NANOS = 1_000_000_000L;
+    @Unique private static ItemStack yagens$lastIcon = ItemStack.EMPTY;
     @Unique private Collection<ItemStack> yagens$sourceItems;
     @Unique private List<ItemStack> yagens$tabIcons = List.of();
     @Unique private long yagens$cycleStart;
+    @Unique private int yagens$startIndex;
 
     // The icon lookup is unique to the tab button, whose render method was renamed in 26.3.
     @WrapOperation(method = "*", at = @At(value = "INVOKE",
@@ -36,9 +38,18 @@ abstract class CreativeTabIconCycle {
             yagens$sourceItems = displayItems;
             yagens$tabIcons = List.copyOf(displayItems);
             yagens$cycleStart = now;
+            yagens$startIndex = 0;
+            // The tab can be rebuilt while the inventory is closed, so resume by stack content.
+            for (int index = 0; index < yagens$tabIcons.size(); index++) {
+                if (ItemStack.matches(yagens$tabIcons.get(index), yagens$lastIcon)) {
+                    yagens$startIndex = index;
+                    break;
+                }
+            }
         }
         if (yagens$tabIcons.isEmpty()) return original.call(tab);
         long step = (now - yagens$cycleStart) / yagens$ICON_DURATION_NANOS;
-        return yagens$tabIcons.get((int) (step % yagens$tabIcons.size()));
+        yagens$lastIcon = yagens$tabIcons.get((int) ((yagens$startIndex + step) % yagens$tabIcons.size()));
+        return yagens$lastIcon;
     }
 }

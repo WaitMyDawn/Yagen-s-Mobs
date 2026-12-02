@@ -11,7 +11,9 @@
     "PlayerBubbleSalamanderMining",
     "CompanionTeleportSequence",
     "LivingEntityJumpInput",
-    "SlimeFlightAvoidance"
+    "SlimeFlightAvoidance",
+    "WindEnchantmentSelection",
+    "PeacockBreedingTrigger"
   ],
   "client": [
     "client.CreativeTabIconCycle",

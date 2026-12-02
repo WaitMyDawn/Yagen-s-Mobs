@@ -21,6 +21,7 @@ import yagen.waitmydawn.yagens_mobs.entity.bubblesalamander.BladderDive;
 import yagen.waitmydawn.yagens_mobs.entity.butterfly.LumenButterflies;
 import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralFishes;
 import yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs;
+import yagen.waitmydawn.yagens_mobs.entity.peacock.Peacocks;
 import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 import yagen.waitmydawn.yagens_mobs.config.ClientConfigs;
 import yagen.waitmydawn.yagens_mobs.config.ServerConfigs;
@@ -51,6 +52,7 @@ public final class YagensMobs {
         SlumberSnails.register(modBus);
         CoralFishes.register(modBus);
         HearthclawCrabs.register(modBus);
+        Peacocks.register(modBus);
         yagen.waitmydawn.yagens_mobs.entity.weasel.SnowcacheWeasels.register(modBus);
         yagen.waitmydawn.yagens_mobs.entity.salvage.SalvageRays.register(modBus);
         ModBlocks.register(modBus);

@@ -301,6 +301,10 @@
       }
     ]
   },
+  "velocipod.whistle": {
+    "subtitle": "subtitles.yagens_mobs.velocipod.whistle",
+    "sounds": ["yagens_mobs_audio:entity/velocipod/whistle"]
+  },
   "velocipod.wing": {
     "subtitle": "subtitles.yagens_mobs.velocipod.wing",
     "sounds": [

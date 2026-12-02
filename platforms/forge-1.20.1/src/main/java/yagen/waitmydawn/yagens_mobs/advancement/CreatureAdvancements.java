@@ -22,7 +22,8 @@ public enum CreatureAdvancements {
     NINE_DISHES("nine_dishes"), FULL_SERVICE("full_service"), FULL_CHEST("full_chest"),
     SILK_TRAVERSE("silk_traverse"), REEF_COLLECTION("reef_collection"), SLEEPY_CHEF("sleepy_chef"),
     VOID_ESCAPE("void_escape"), RAINBOW_BLOODLINE("rainbow_bloodline"), SHIELD_DEBT("shield_debt"),
-    FLAT_ARROW("flat_arrow"), SLIME_BROOD("slime_brood"), BLADDER_DIVE("bladder_dive");
+    FLAT_ARROW("flat_arrow"), SLIME_BROOD("slime_brood"), BLADDER_DIVE("bladder_dive"),
+    NINE_OFFSPRING("nine_offspring", "peacock");
 
     private static final String CRITERION = "completed";
     private static final String COLLECTOR_GIFT = ModIdentity.ID + ".collector_gift.";
@@ -30,8 +31,12 @@ public enum CreatureAdvancements {
     private final ResourceLocation id;
 
     CreatureAdvancements(String key) {
+        this(key, "creatures");
+    }
+
+    CreatureAdvancements(String key, String group) {
         this.key = key;
-        id = new ResourceLocation(ModIdentity.ID, "creatures/" + key);
+        id = new ResourceLocation(ModIdentity.ID, group + "/" + key);
     }
 
     public boolean available(ServerLevel level) {

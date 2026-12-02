@@ -34,6 +34,7 @@ import yagen.waitmydawn.yagens_mobs.registries.ModBlocks;
 import yagen.waitmydawn.yagens_mobs.registries.ModItems;
 import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralFishes;
 import yagen.waitmydawn.yagens_mobs.entity.slumbersnail.SlumberSnails;
+import yagen.waitmydawn.yagens_mobs.entity.peacock.Peacocks;
 import yagen.waitmydawn.yagens_mobs.registries.ModSounds;
 import yagen.waitmydawn.yagens_mobs.entity.rockhanger.silk.LauncherMenu;
 import yagen.waitmydawn.yagens_mobs.entity.rockhanger.silk.RockSilkPackets;
@@ -69,6 +70,7 @@ public final class YagensMobs implements ModInitializer {
         if (FieldGuide.isAvailable()) FieldGuide.register();
         LumenButterflies.register();
         SlumberSnails.register();
+        Peacocks.register();
         CoralFishes.register();
         yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs.register();
         KavatMemories.register();

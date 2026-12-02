@@ -1,0 +1,12 @@
+{
+  "values": {
+    "yagens_mobs:surf_and_sand_skewer": {
+      "thirst": 8,
+      "quenched": 4
+    },
+    "yagens_mobs:desert_skate_tomato_rice": {
+      "thirst": 8,
+      "quenched": 4
+    }
+  }
+}

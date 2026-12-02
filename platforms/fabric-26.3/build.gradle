@@ -61,6 +61,11 @@ tasks.named('processResources') {
         include 'data/minecraft/tags/block/mineable/pickaxe.json'
         include 'data/yagens_mobs/tags/entity_type/slumber_immune.json', 'data/yagens_mobs/loot_table/entities/slumber_snail.json'
         include 'data/yagens_mobs/tags/worldgen/biome/coral_fish_spawns.json'
+        include 'data/yagens_mobs/tags/worldgen/biome/peacock_spawns.json', 'data/yagens_mobs/tags/block/peacock_spawnable_on.json'
+        include 'data/yagens_mobs/tags/entity_type/spring_mood_special_breeding.json', 'data/yagens_mobs/loot_table/entities/peacock.json'
+        include 'data/yagens_mobs/advancement/peacock/nine_offspring.json', 'data/yagens_mobs/advancement/peacock/cupid.json'
+        include 'data/yagens_mobs/enchantment/*.json'
+        include 'data/minecraft/tags/enchantment/in_enchanting_table.json', 'data/minecraft/tags/item/enchantable/durability.json'
         exclude 'assets/yagens_mobs/models/item/*_spawn_egg.json'
         includeEmptyDirs = false
         eachFile { asset ->
@@ -80,7 +85,7 @@ tasks.named('processResources') {
     }
     from('../fabric-1.21.11/src/main/resources') {
         include 'assets/**', 'data/yagens_mobs/recipe/*slumber_snail_shell*.json', 'data/yagens_mobs/recipe/coral_fish/**', 'data/yagens_mobs/recipe/hearthclaw_*.json',
-                'data/yagens_mobs/recipe/coral_nursery_bed.json'
+                'data/yagens_mobs/recipe/coral_nursery_bed.json', 'data/yagens_mobs/recipe/feather_fan.json'
     }
 }
 
@@ -104,6 +109,13 @@ dependencies {
 }
 
 def modernJava = file('../fabric-1.21.11/src/main/java')
+def stagedCollectorCatalog = tasks.register('stageModernCollectorCatalog', Sync) {
+    from(modernJava) { include '**/entity/collector/client/CollectorCatalog.java' }
+    into layout.buildDirectory.dir('generated/sources/modern-collector-catalog')
+}
+sourceSets.main.java.srcDir(stagedCollectorCatalog)
+idea.module.generatedSourceDirs += layout.buildDirectory.dir('generated/sources/modern-collector-catalog').get().asFile
+
 def stagedAdvancements = tasks.register('stageModernCreatureAdvancementSources', Sync) {
     inputs.file(layout.projectDirectory.file('build.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
     from(modernJava) {
@@ -138,12 +150,14 @@ sourceSets.main.java.srcDir(stagedSnail)
 idea.module.generatedSourceDirs += layout.buildDirectory.dir('generated/sources/modern-slumber-snail').get().asFile
 
 def stagedCoralFish = tasks.register('stageModernCoralFishSources', Sync) {
+    inputs.file(layout.projectDirectory.file('build.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
     from('../fabric-1.21.11/src/main/java') {
         include 'yagen/waitmydawn/yagens_mobs/entity/coralfish/**/*.java'
         exclude '**/CoralFishes.java', '**/CoralOilCoatings.java'
         // These names changed in the 26.3 toolchain without changing the underlying APIs.
         filter { line -> line.replace('software.bernie.geckolib.', 'com.geckolib.')
                 .replace('BlockPos.withinManhattan(', 'BlockPos.withinBoxByManhattanDistance(')
+                .replace('net.minecraft.world.entity.animal.Bucketable', 'net.minecraft.world.entity.Bucketable')
                 .replace('player.displayClientMessage(message, true);', 'player.sendOverlayMessage(message);')
                 .replace('import com.mojang.serialization.MapCodec;', '')
                 .replace('    private static final MapCodec<CoralNurseryBlock> CODEC = simpleCodec(CoralNurseryBlock::new);', '')
@@ -153,6 +167,30 @@ def stagedCoralFish = tasks.register('stageModernCoralFishSources', Sync) {
 }
 sourceSets.main.java.srcDir(stagedCoralFish)
 idea.module.generatedSourceDirs += layout.buildDirectory.dir('generated/sources/modern-coral-fish').get().asFile
+
+def stagedPeacock = tasks.register('stageModernPeacockSources', Sync) {
+    inputs.file(layout.projectDirectory.file('build.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    from(modernJava) {
+        include 'yagen/waitmydawn/yagens_mobs/entity/peacock/**/*.java'
+        filter { line -> line.replace('software.bernie.geckolib.', 'com.geckolib.')
+                .replace('import net.fabricmc.fabric.api.registry.FabricBrewingRecipeRegistryBuilder;', '')
+                .replace('import net.minecraft.world.item.alchemy.Potions;', '')
+                .replace('        FabricBrewingRecipeRegistryBuilder.BUILD.register(builder -> builder.addMix(Potions.AWKWARD, FEATHER, SPRING_POTION));', '')
+                .replace('animal.getType().is(SPECIAL_BREEDING)', 'animal.typeHolder().is(SPECIAL_BREEDING)')
+                .replace('net.minecraft.advancements.criterion.BredAnimalsTrigger', 'net.minecraft.advancements.triggers.BredAnimalsTrigger')
+                .replace('return type == EntityType.TRADER_LLAMA ? EntityType.LLAMA : type;',
+                         'return type == net.minecraft.world.entity.EntityTypes.TRADER_LLAMA ? net.minecraft.world.entity.EntityTypes.LLAMA : type;')
+                .replace('ParticleFactoryRegistry', 'ParticleProviderRegistry')
+                .replace('net.minecraft.client.renderer.state.QuadParticleRenderState', 'net.minecraft.client.renderer.state.level.QuadParticleRenderState')
+                .replace('public int getLightColor(float partialTick)', 'protected int getLightCoords(float partialTick)')
+                .replace('.hurtMarked = true;', '.syncVelocity = true;')
+                .replace('Frustum frustum, double cameraX, double cameraY, double cameraZ)', 'Frustum frustum, double cameraX, double cameraY, double cameraZ, float partialTick)')
+                .replace('super.shouldRender(bird, frustum, cameraX, cameraY, cameraZ)', 'super.shouldRender(bird, frustum, cameraX, cameraY, cameraZ, partialTick)') }
+    }
+    into layout.buildDirectory.dir('generated/sources/modern-peacock')
+}
+sourceSets.main.java.srcDir(stagedPeacock)
+idea.module.generatedSourceDirs += layout.buildDirectory.dir('generated/sources/modern-peacock').get().asFile
 
 def stagedHearthclaw = tasks.register('stageModernHearthclawSources', Sync) {
     inputs.file(layout.projectDirectory.file('build.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)

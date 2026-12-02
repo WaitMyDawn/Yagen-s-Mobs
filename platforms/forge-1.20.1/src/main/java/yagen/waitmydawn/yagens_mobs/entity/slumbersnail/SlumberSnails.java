@@ -1,6 +1,5 @@
 package yagen.waitmydawn.yagens_mobs.entity.slumbersnail;
 
-import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
@@ -11,15 +10,12 @@ import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
-import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.brewing.BrewingRecipeRegistry;
-import net.minecraftforge.common.brewing.IBrewingRecipe;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
@@ -31,6 +27,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 import yagen.waitmydawn.yagens_mobs.registries.ModItems;
+import yagen.waitmydawn.yagens_mobs.registries.PotionMix;
 
 public final class SlumberSnails {
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ModIdentity.ID);
@@ -55,7 +52,6 @@ public final class SlumberSnails {
             () -> new SlumberShellItem(new Item.Properties().stacksTo(1), false));
     public static final RegistryObject<Item> COOKED_SHELL = ITEMS.register("cooked_slumber_snail_shell",
             () -> new Item(new Item.Properties().food(new FoodProperties.Builder().nutrition(8).saturationMod(.5F).build())));
-    private static final List<Item> POTION_BOTTLES = List.of(Items.POTION, Items.SPLASH_POTION, Items.LINGERING_POTION);
 
     private SlumberSnails() {}
 
@@ -90,28 +86,6 @@ public final class SlumberSnails {
         output.accept(SHELL.get());
         output.accept(INACTIVE_SHELL.get());
         output.accept(COOKED_SHELL.get());
-        for (Item bottle : POTION_BOTTLES) {
-            output.accept(PotionUtils.setPotion(new ItemStack(bottle), NORMAL_POTION.get()));
-            output.accept(PotionUtils.setPotion(new ItemStack(bottle), LONG_POTION.get()));
-        }
-    }
-
-    private record PotionMix(Potion input, Item reagent, Potion result) implements IBrewingRecipe {
-        @Override
-        public boolean isInput(ItemStack stack) {
-            return POTION_BOTTLES.contains(stack.getItem()) && PotionUtils.getPotion(stack) == input;
-        }
-
-        @Override
-        public boolean isIngredient(ItemStack stack) {
-            return stack.is(reagent);
-        }
-
-        @Override
-        public ItemStack getOutput(ItemStack input, ItemStack ingredient) {
-            return isInput(input) && isIngredient(ingredient)
-                    ? PotionUtils.setPotion(new ItemStack(input.getItem()), result) : ItemStack.EMPTY;
-        }
     }
 }
 

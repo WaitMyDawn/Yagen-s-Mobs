@@ -1,12 +1,18 @@
 # 游戏机制 / Gameplay
 
-本页记录当前仓库中已实现的玩法，数值以 **NeoForge 1.21.1** 为基准。所有生物均已接入五个构建目标。版本和前置依赖见 [README](README.md)，版本变更见 [更新日志](docs/changelog/)。
+本页记录当前仓库中已实现的玩法，数值以 **NeoForge 1.21.1** 为基准。所有生物均适用于五个构建目标。版本和前置依赖见 [README](README.md)，版本变更见 [更新日志](docs/changelog/)。
 
-This guide documents implemented gameplay in the current source tree, using **NeoForge 1.21.1** for its values. All creatures are available on all five build targets. See the [README](README.md) for versions and dependencies and the [changelog](docs/changelog/) for release history.
+This guide documents implemented gameplay in the current source tree, using **NeoForge 1.21.1** for its values. Every creature is available on all five build targets. See the [README](README.md) for versions and dependencies and the [changelog](docs/changelog/) for release history.
 
-打开创造物品栏时，Yagen's Mobs 标签页的图标每 3 秒依次展示一个当前标签页内的物品。
+打开创造物品栏时，Yagen's Mobs 标签页的图标每秒依次展示一个当前标签页内的物品。在同一次游戏运行中重新打开时，从上次显示的物品继续。
 
-While the creative inventory is open, the Yagen's Mobs tab icon cycles through the items listed in that tab, showing each for three seconds.
+While the creative inventory is open, the Yagen's Mobs tab icon cycles through the items listed in that tab, showing each for one second. Reopening the inventory during the same game session resumes from the last displayed item.
+
+五个平台的模组标签页按生物加入顺序排列。生物图鉴可用时排在第一位，相关物品按生物分组，刷怪蛋按同一生物顺序集中放在末尾。
+
+The mod tab follows the same creature introduction order on all five platforms. The Field Guide appears first when available. Related items are grouped by creature, with all spawn eggs together at the end in the same creature order.
+
+泡囊鲵桶和珊瑚鱼桶也会在原版「工具与实用物品」标签页紧接原版生物桶排列。 / The Bucket of Bubble Salamander and Bucket of Coral Fish also appear together after the vanilla mob buckets in Tools & Utilities.
 
 ## 目录 / Contents
 
@@ -24,6 +30,7 @@ While the creative inventory is open, the Yagen's Mobs tab icon cycles through t
 - [库娃与孵化器 / Kavat and incubator](#kavat)
 - [眠菌螺 / Slumber Snail](#slumber-snail)
 - [灶钳蟹 / Hearthclaw Crab](#hearthclaw-crab)
+- [孔雀与羽扇 / Peacock and Feather Fan](#peacock)
 - [Xaero 生物头像 / Xaero entity icons](#xaero-entity-icons)
 - [合成与获取 / Crafting and acquisition](#recipes)
 
@@ -95,9 +102,9 @@ The player who places a kitchen becomes its steward. The first player to switch 
 <a id="spawning"></a>
 ## 生成与配置 / Spawning and configuration
 
-服务器配置文件名为 `yagens_mobs-server.toml`。NeoForge 和 Fabric 使用 `config/yagens_mobs/` 下的全局配置，也可在存档的 `serverconfig/yagens_mobs/` 下放同名文件覆盖。Forge 1.20.1 直接加载存档的 `serverconfig/yagens_mobs/`。修改生成选项后重启服务器或重新打开单人存档。所有生物默认允许自然生成。创造模式下，模组物品位于 **Yagen's Mobs** 标签页，刷怪蛋排在末尾。
+服务器配置文件名为 `yagens_mobs-server.toml`。NeoForge 和 Fabric 使用 `config/yagens_mobs/` 下的全局配置，也可在存档的 `serverconfig/yagens_mobs/` 下放同名文件覆盖。Forge 1.20.1 直接加载存档的 `serverconfig/yagens_mobs/`。修改生成选项后重启服务器或重新打开单人存档。所有生物默认允许自然生成。
 
-The server config file is `yagens_mobs-server.toml`. NeoForge and Fabric use `config/yagens_mobs/` and accept a per-world override in the world's `serverconfig/yagens_mobs/` directory. Forge 1.20.1 loads the file from the world's `serverconfig/yagens_mobs/` directory. Restart the server or reopen the singleplayer world after changing spawn options. Natural spawning is enabled by default. Mod items are in the **Yagen's Mobs** creative tab, with spawn eggs at the end.
+The server config file is `yagens_mobs-server.toml`. NeoForge and Fabric use `config/yagens_mobs/` and accept a per-world override in the world's `serverconfig/yagens_mobs/` directory. Forge 1.20.1 loads the file from the world's `serverconfig/yagens_mobs/` directory. Restart the server or reopen the singleplayer world after changing spawn options. Natural spawning is enabled by default.
 
 | `[spawns.<id>]` | 生成池与地形 / Pool and habitat | 默认权重 / Default weight | 默认组大小 / Default group size |
 | --- | --- | --- | --- |
@@ -107,6 +114,7 @@ The server config file is `yagens_mobs-server.toml`. NeoForge and Fabric use `co
 | `bubble_salamander` | 水生动物池。河流、温水海洋和暖水海洋。 / Water creature pool. Rivers, lukewarm oceans, and warm oceans. | 河流 5，海洋 3 / 5 river, 3 ocean | 1–2 |
 | `coral_fish` | 水生环境池。暖水海洋中活珊瑚附近的水域。 / Water ambient pool. Water near live coral in warm oceans. | 8 | 2–6 |
 | `hearthclaw_crab` | 动物池。丛林、竹林和稀疏丛林的合适地面。 / Creature pool. Suitable ground in jungles, bamboo jungles and sparse jungles. | 20 | 1–2 |
+| `peacock` | 动物池。稀疏丛林和竹林中上方有三格净空的土质地面。 / Creature pool. Dirt-tagged ground with three blocks of clearance in sparse and bamboo jungles. | 20 | 1–2 |
 | `velocipod` | 动物池。沼泽、红树林沼泽的露天干燥地面。 / Creature pool. Dry ground under open sky in swamps and mangrove swamps. | 6 | 1–2 |
 | `lumen_butterfly` | 动物池。繁花森林、平原、向日葵平原和草甸。 / Creature pool. Flower forests, plains, sunflower plains, and meadows. | 8 | 2–4 |
 | `salvage_ray` | 末地外岛巢穴结构。 / Outer End nest structure. | `nestChance = 0.75` | 2–3 |
@@ -133,7 +141,7 @@ NeoForge 1.21.1 中，模组生物都可以随区块保存，远离玩家也会�
 
 - **属性与生成。** 成年体生命 20、护甲 4、韧性 2。幼年体生命 10、护甲和韧性均为 0。自然群第一只是成年体，其余成员分别有 25% 概率为幼年体，可用 `juvenileChance` 调整。需要沙子或红沙，和平难度关闭自然生成。
 - **潜沙。** 在沙层内移动，贴近沙面时留下有方向的沙迹。挖掉覆盖它的沙块可暴露真实位置。出沙后闲置 4 秒，在可潜入的沙地上每秒有 10% 概率回沙。所在位置下雨时会出沙，雨停后恢复潜沙。客户端选项 `sandTrails` 默认开启，可关闭沙迹显示。
-- **诱饵。** 检索 32 格内落在沙地上的生肉和生鱼。可用生牛肉、鸡肉、羊肉、猪肉、兔肉、鳕鱼、鲑鱼、热带鱼、河豚和生沙漠鳐鱼肉。它会锁定目标最多 12 秒，游到诱饵下方再破沙进食。也可以直接右键喂已经出沙的鳐鱼。进食获得 30 秒生命恢复 II。
+- **诱饵。** 检索 32 格内落在沙地上的生肉和生鱼。可用生牛肉、鸡肉、羊肉、猪肉、兔肉、鳕鱼、鲑鱼、热带鱼、河豚和生沙漠鳐鱼肉。它会锁定目标最多 12 秒，游到诱饵下方再破沙进食。也可以直接右键喂已经出沙的鳐鱼。进食获得 30 秒生命恢复 II。NeoForge 1.21.1 也接受五种生珊瑚鱼肉。
 - **狩猎。** 潜沙时，发现头顶 4 格内的玩家、兔子或村民后会先扬起沙粒预警。12 tick 后复查原目标的位置和视线，再破沙伏击。地面战斗中会追踪目标，目标逼近约 4 格时后退，并在有效射程内翘起尾部蓄力，随后从尾尖发射尖刺。蓄力 10 tick，尖刺伤害 4，射程 8 格。
 - **背部减伤。** 两个年龄阶段都把来自上方的命中乘以 0.1，再进行护甲计算。弹射物取飞行方向的反向，近战取攻击者眼睛相对鳐鱼碰撞箱中心的方向。归一化后竖直分量达到 0.6 才算命中背部。无来源位置或绕过护甲的伤害不触发背甲。
 - **成长与繁殖。** 幼体不主动攻击，跟随成年体，领头成年体战斗时会潜入可用沙层并躲在其下方。成长需要 20 分钟活跃实体时间，每吃一份生肉或生鱼减少 2 分钟。成年体进食后有 60 秒可繁殖，寻找 16 格内同样就绪的成年体，配对后产 1 只幼体，双方冷却 20 分钟。
@@ -144,7 +152,7 @@ NeoForge 1.21.1 中，模组生物都可以随区块保存，远离玩家也会�
 
 - **Stats and spawning.** Adults have 20 health, 4 armor, and 2 armor toughness. Juveniles have 10 health and zero armor or toughness. The first skate in a natural group is an adult. Each additional member has a 25% juvenile chance by default, controlled by `juvenileChance`. Spawning requires sand or red sand and a difficulty above Peaceful.
 - **Burrowing.** Skates move through sand, leaving a directional wake just below the surface. Digging away the sand exposes the skate at its actual position. After four idle seconds on suitable sand, a surfaced skate has a 10% chance per second to dive. Local rain drives skates to the surface and prevents them from burrowing until it clears. Client option `sandTrails` toggles the wake and defaults to on.
-- **Bait.** Skates detect raw meat and fish that have landed on sand within 32 blocks. They accept raw beef, chicken, mutton, porkchop, rabbit, cod, salmon, tropical fish, pufferfish, and raw skate meat. A skate commits to bait for up to 12 seconds and surfaces directly below it to eat. A surfaced skate also accepts hand-feeding. A meal grants Regeneration II for 30 seconds.
+- **Bait.** Skates detect raw meat and fish that have landed on sand within 32 blocks. They accept raw beef, chicken, mutton, porkchop, rabbit, cod, salmon, tropical fish, pufferfish, and raw skate meat. A skate commits to bait for up to 12 seconds and surfaces directly below it to eat. A surfaced skate also accepts hand-feeding. A meal grants Regeneration II for 30 seconds. On NeoForge 1.21.1, skates also accept all five raw Coral Fish.
 - **Hunting.** A buried adult emits a sand warning when a player, rabbit, or villager passes within four blocks above it. After 12 ticks it checks that the original prey remains close and visible before ambushing. On the surface it backs away as prey closes to about four blocks. It curls its tail for a ten-tick windup and fires a spine from the tip. The spine deals 4 base damage and travels up to eight blocks.
 - **Dorsal armor.** Both ages take 10% of incoming damage from above before normal armor calculations. A projectile uses its reverse velocity. Melee uses the attacker's eye relative to the center of the skate's hitbox. The normalized direction needs an upward component of at least 0.6. Damage with no source position or that bypasses armor skips this reduction.
 - **Growth and breeding.** Juveniles follow an adult and burrow beneath it in dry sand when it fights. Juveniles do not initiate attacks. They mature after 20 minutes of active entity time. Each raw meat or fish meal takes two minutes off that time. Fed adults remain ready for 60 seconds and seek another ready adult within 16 blocks. A pair produces one juvenile and both enter a 20-minute cooldown.
@@ -222,7 +230,7 @@ NeoForge 1.21.1 中，模组生物都可以随区块保存，远离玩家也会�
 
 - **栖息与生长。** 生命值 16，护甲和韧性为 0，捕食伤害 3。自然生成列需要从生成方块起连续 3–9 格水，水面上方是见天的空气。幼体会游动，通常 20 分钟长大，有与成体相同的体色系统，不能被佩戴。该生物没有专属物品掉落。
 - **野外 AI。** 空闲时挑选可到达的水中目标，游一段再停顿。搁浅时尝试返回水中。野生个体会捕食鳕鱼、鲑鱼、热带鱼和河豚，优先找附近可见目标，跳过带名字和从桶里放出的鱼。捕杀一条鱼回复 2 点生命。
-- **驯服与等待。** 同一个玩家给野生个体喂 3 条生鳕鱼或生鲑鱼后驯服，进度按玩家记，不显示信任度文本。驯服后可用四种生鱼手喂，回复 4 点生命。喂幼体可加快成长。空手潜行右键切换等待和随主人在水中游动。等待时偶尔会离开原位，去吃等待点 7 格内的掉落生鱼，吃后回复 4 点生命并返回原位。允许生物拾取环境食物时才会捡食。驯服后不猎杀活鱼。
+- **驯服与等待。** 同一个玩家给野生个体喂 3 条生鳕鱼或生鲑鱼后驯服，进度按玩家记，不显示信任度文本。驯服后可用四种原版生鱼手喂，回复 4 点生命。NeoForge 1.21.1 也可用五种生珊瑚鱼肉驯服或喂食。喂幼体可加快成长。空手潜行右键切换等待和随主人在水中游动。等待时偶尔会离开原位，去吃等待点 7 格内的掉落生鱼，吃后回复 4 点生命并返回原位。允许生物拾取环境食物时才会捡食。驯服后不猎杀活鱼。
 - **佩戴。** 在水下卸掉头盔，用主手空手右键自己的成年泡囊鲵。它套在头上，每 tick 补满空气，水下挖掘速度免受浸水与悬浮两项惩罚，清除并阻止挖掘疲劳。佩戴时提供持续的夜视画面，离开即结束且不覆盖已有药水效果。玩家眼睛离开水面自动摘下，可用 **B** 手动摘下。死亡、退出和切换维度也会解除佩戴。佩戴状态下，模型会随玩家从直立调整到水平游泳姿势，尾巴、鳍鳃和肢体随游动变化。
 - **水桶。** 用水桶右键未佩戴个体可装桶，已驯服个体仅主人可装。重新放出后保留年龄、体色、混色种子、性别和驯服状态等实体数据。
 - **繁殖与遗传。** 两只异性、已驯服、未佩戴且在水中的成年体，用生鱼进入繁殖。暖水海洋、温水海洋及深温水海洋禁繁殖。双方同主人时，后代自动驯服给该玩家。雌性有额外小鳍。体色及其花纹 **90% 母本、9% 父本、1% 重抽**。绿色、粉色、黄色、黑色、褐色、红色、蓝色权重各 2，白化与混色各 1。体色也作用于泡囊。新混色用单个 64 位种子确定斑块位置，客户端按需生成贴图，同时最多缓存 32 种动态花纹。较旧的 32 种预设花纹仍可读入。
@@ -231,7 +239,7 @@ NeoForge 1.21.1 中，模组生物都可以随区块保存，远离玩家也会�
 
 - **Habitat and growth.** Salamanders have 16 health, zero armor and toughness, and a 3-damage hunting bite. Natural placement needs 3–9 consecutive water blocks starting at the spawn cell, with sky-exposed air above. Babies swim, normally mature in 20 minutes, and use the same color system as adults. Only adults can be worn. There is no species-specific item drop.
 - **Wild behavior.** A salamander chooses a reachable point in the water, swims there, and pauses. A stranded salamander tries to return to the water. Wild individuals hunt nearby visible cod, salmon, tropical fish, and pufferfish. They skip named and bucket-released fish. A kill restores 2 health.
-- **Taming and waiting.** Feed a wild salamander three raw cod or salmon from the same player. Progress is tracked per player without a visible trust counter. Tamed salamanders accept all four raw fish by hand and heal 4 health. Feeding a baby speeds up growth. Sneak-right-click with an empty main hand to toggle waiting and underwater following. A waiting pet can pick up raw fish within seven blocks of its waiting point when mob pickup rules allow, heal 4 health, and return to that point. Tamed salamanders leave live fish alone.
+- **Taming and waiting.** Feed a wild salamander three raw cod or salmon from the same player. Progress is tracked per player without a visible trust counter. Tamed salamanders accept all four vanilla raw fish and heal 4 health. On NeoForge 1.21.1, all five raw Coral Fish also work for taming or feeding. Feeding a baby speeds up growth. Sneak-right-click with an empty main hand to toggle waiting and underwater following. A waiting pet can pick up raw fish within seven blocks of its waiting point when mob pickup rules allow, heal 4 health, and return to that point. Tamed salamanders leave live fish alone.
 - **Wearing.** Submerge, take off your helmet, and right-click your tamed adult with an empty main hand. The bubble refills air every tick, removes the submersion and floating mining penalties, and clears and prevents Mining Fatigue. It provides a continuous Night Vision view while fitted and leaves existing potion effects intact. It detaches when your eyes leave the water. Press **B** to remove it manually. Death, logout, and dimension changes also detach it. The model follows the wearer's upright or horizontal swimming pose, with animated limbs, gills, and tail.
 - **Buckets.** Use a water bucket on an unworn salamander. Only its owner can bucket a tamed one. Releasing it preserves its age, coat, mixed seed, sex, and taming data.
 - **Breeding and inheritance.** Feed raw fish to two tamed adults of opposite sexes while both are in water and neither is worn. Warm, lukewarm, and deep lukewarm oceans are excluded from breeding. Offspring of two pets with the same owner inherit that owner. Females have extra frills. Offspring inherit the mother's coat and pattern 90% of the time, the father's 9%, or roll a new coat 1%. Green, pink, yellow, black, brown, red, and blue each have weight 2. Albino and mixed each have weight 1. Coat color also affects the bubble. New mixed coats use a single 64-bit seed to generate patches on the client, which caches up to 32 generated patterns. The 32 older preset patterns remain readable.
@@ -249,6 +257,7 @@ NeoForge 1.21.1 中，模组生物都可以随区块保存，远离玩家也会�
 - **属性与取食。** 成年体 80 生命、8 护甲，幼体 40 生命、0 护甲。对玩家是中立生物，受攻击会反击，简单、普通、困难难度咬击 **8 / 10 / 12**。主动捕猎史莱姆，成年体可打所有体型，幼体只主动打最大生命 4 或以下的小、中史莱姆。每次有效咬击史莱姆给节虫 **生命恢复 II 4 秒**，幼体咬中合格史莱姆额外缩短 30 秒成长时间。会被它捕猎的史莱姆在 16 格内尝试向外逃离。
 - **甘蔗。** 在环境交互规则允许时，会从甘蔗顶部吃掉一格，保留根部，并寻找符合原版种植条件的空位补种。手喂每份甘蔗有 **20%** 概率驯服。每吃一份恢复 **4 点生命**和 **50 点体力**。即使体力已满，主人也可以给受伤的节虫喂甘蔗。
 - **育幼。** 成年体击杀最大型史莱姆可触发育幼。它先找干燥、有空间、附近没有敌对生物的安全地面位置，抵达后育幼 **60 秒**，产一只幼体。完成后繁殖冷却 20 分钟。幼体自然成长 20 分钟，有 90% 继承亲本体色、10% 随机抽色。绿、紫、蓝、粉、黄是两年龄阶段共有的五种配色。没有专属死亡物品掉落，死亡时背包内容会掉出。
+- **迅敏翼鞘与哨片（NeoForge 和 Fabric 1.21.1）。** 幼体长大和成年体成功产下幼体时，各从发生该行为的个体掉落一片迅敏翼鞘。将记录了来源的翼鞘与一个铁锭无序合成，可做成绑定该个体的迅敏哨片。创造模式下，持翼鞘或哨片潜行右键可清除记录，再持空白物品右键一只迅敏节虫可重新记录。主人右键吹哨，可呼唤同维度 128 格内、所在区块正在模拟的个体。它会飞到主人身边寻找安全落点。骑乘时用自己的哨片吹哨，可让这只节虫在空中离座后留在原处。再次吹这片哨或重新骑乘会解除滞空。
 - **骑乘。** 主人空手右键已驯服成年体可站上背部。战斗或育幼中的个体不能骑。方向键移动，地面约 **5 格/秒**。跳跃键起飞和抬升，空中前后移动结合视角俯仰控制升降，普通飞行 **12 格/秒**，疾跑 **36 格/秒**。降低高度接近地面会着陆。潜行下坐骑。骑手和节虫一起侧倾，最大 30°，冲刺时更快振翅。碰撞会检查骑手头顶空间。起飞、悬停、前飞、转向、降落和待机均有动画表现。
 - **体力与背包。** 体力为 0–100，骑乘时以无数字进度条占用经验条位置。低于 30 点不能冲刺。着地每 tick 回 1 点，空中速度不超过 2 格/秒每 tick 回 0.2 点，普通飞行每 tick 耗 0.1 点，冲刺每 tick 耗 0.25 点。一次甘蔗回复 50 点。主人潜行右键或骑乘时按 **E** 打开 27 格背包。有甘蔗且低于 50 点时会自己消耗一份。
 - **视角。** 原版第三人称背面、Ninjas Free Play 的自由和固定视角会随速度拉远。在 `config/yagens_mobs/yagens_mobs-client.toml` 中，`velocipodMaxCameraPullback` 默认最多增加 4 格，可设 0–16，设 0 关闭。
@@ -258,9 +267,12 @@ NeoForge 1.21.1 中，模组生物都可以随区块保存，远离玩家也会�
 - **Stats and hunting.** Adults have 80 health and 8 armor. Juveniles have 40 health and no armor. Velocipods are neutral to players and retaliate when attacked. The bite deals **8 / 10 / 12** on Easy, Normal, and Hard. Adults hunt all sizes of regular slime. Juveniles only hunt small and medium slimes with a maximum of 4 health. A successful slime bite grants **Regeneration II for four seconds**. A juvenile also takes 30 seconds off its growth time for each successful bite on eligible prey. Slimes the Velocipod can hunt try to flee out of its 16-block radius.
 - **Sugar cane.** When mob interactions are allowed, Velocipods eat a block off the top of a cane stalk, leave the root, and look for an empty slot where vanilla cane can grow. Each hand-fed cane has a **20%** chance to tame a wild Velocipod. Eating one restores **4 health** and **50 stamina**. Owners can feed injured Velocipods even when stamina is full.
 - **Brooding.** Killing a largest-size slime can make an adult brood. It first seeks dry, clear ground away from hostile mobs. After **60 seconds** at a safe site it produces one juvenile, then enters a 20-minute cooldown. Juveniles mature in 20 minutes. A juvenile inherits the parent's color 90% of the time and rolls a random color 10% of the time. Both ages come in green, purple, blue, pink, and yellow. The species has no dedicated death loot and drops its backpack contents on death.
+- **Wing Case and Whistle (NeoForge and Fabric 1.21.1).** A Velocipod sheds one Wing Case when it matures or successfully produces a juvenile. Shapelessly craft one recorded Wing Case with one iron ingot to make a Whistle bound to that Velocipod. In Creative mode, sneak-use a Wing Case or Whistle to clear its record, then use the blank item on a Velocipod to record it. Its owner can use the Whistle to call it from up to 128 blocks away in the same dimension while its chunk is ticking. It flies over and seeks a safe landing nearby. Use its Whistle while riding to make the Velocipod hold position after an airborne dismount. Use it again or remount to release the hold.
 - **Riding.** The owner can empty-hand right-click a tamed adult to stand on its back. A fighting or brooding adult cannot be mounted. Move at about **5 blocks/s** on the ground. Jump to take off or climb. In flight, forward and backward motion follow the camera pitch. Cruise at **12 blocks/s** or sprint at **36 blocks/s**. Descend to land and sneak to dismount. Mount and rider bank together up to 30° and the wings beat faster during sprints. Movement checks rider headroom. Takeoff, hovering, forward flight, turns, landing, and idle movement have distinct animation behavior.
 - **Stamina and backpack.** Stamina ranges from 0 to 100 and replaces the experience bar with an unnumbered bar while riding. Sprint requires 30 stamina. Recover 1 per tick on the ground or 0.2 per tick in the air at up to 2 blocks/s. Ordinary flight consumes 0.1 per tick and sprinting consumes 0.25. A cane restores 50 points. The owner can sneak-right-click or press **E** while mounted to open a 27-slot backpack. The Velocipod eats a stored cane when below 50 stamina.
 - **Camera.** The rear third-person camera and Ninjas Free Play free and fixed cameras pull back with speed. In `config/yagens_mobs/yagens_mobs-client.toml`, `velocipodMaxCameraPullback` defaults to four extra blocks and accepts 0–16. Set it to 0 to disable the pullback.
+
+迅敏哨片吹出约 1.6 秒的单音长哨。节虫从远处赶来时可加速至每秒 18 格，接近主人时减速。加速沿用原本的体力条件。 / The whistle plays a single sustained note of about 1.6 seconds. A Velocipod answering from far away can reach 18 blocks/s and slows as it approaches its owner. The normal stamina rules for sprint flight still apply.
 
 [实机 / In game](docs/assets-for-readme/velocipod-intro.gif)
 
@@ -491,8 +503,8 @@ A Collector has 20 health and spawns alone by default. Prairie, desert, cave, sn
 - 三枚吊牌分别显示想收的物品。把其中一种丢在地上，它会走近取一个，甩到背上，然后把一件隐藏的回礼抛向投喂者。同种需求可以重复。成交只收起对应吊牌，经过 6,000 个世界刻后独立补货。
 - Each tag shows one requested item. Drop it nearby and the Collector takes one, flicks it into its basket and tosses a mystery reward toward the player. Independent rolls can repeat. Only the completed tag disappears and renews after 6,000 world ticks.
 - 数据包物品标签 / Datapack item tags: `yagens_mobs:collector/requests`, `yagens_mobs:collector/rewards`. 吊牌与回礼在重进存档后保留。 / Offers and pending rewards persist across saves.
-- 需求和回礼各有独立的物品标签。1.21.1 默认可需求 1,211 种物品、回礼 1,212 种，两池各含 15 种本模组物品。紫水晶母岩仅作为回礼。其他版本按当地注册表抽取，可选的模组物品仅在已注册时参与。修改池子会影响新抽取的交易。NeoForge 1.21.1 可在客户端执行 `/ym_collector_catalog`，将游戏目录的 `collector-catalog.json` 导入[收藏者交易池编辑器](scripts/collector-pools.html)，按整合包的创造标签页编辑。
-- Requests and rewards use independent item tags. The default 1.21.1 pools contain 1,211 requests and 1,212 rewards, each including 15 items from this mod. Budding amethyst is exclusive to the reward pool. Other versions draw from their local registries. Optional modded items participate when registered. Pool changes apply to newly rolled offers. On NeoForge 1.21.1, run `/ym_collector_catalog` in the client and import `collector-catalog.json` from the game directory into the [Collector pool editor](scripts/collector-pools.html) to browse a modpack’s creative tabs.
+- 需求和回礼各有独立的物品标签。1.21.1 默认可需求 1,211 种物品、回礼 1,212 种，两池各含 15 种本模组物品。紫水晶母岩仅作为回礼。其他版本按当地注册表抽取，可选的模组物品仅在已注册时参与。修改池子会影响新抽取的交易。五个版本都可在进入世界后执行客户端命令 `/ym_collector_catalog`。将游戏目录的 `collector-catalog.json` 导入[收藏者交易池编辑器](scripts/collector-pools.html)，即可按整合包的创造标签页编辑。
+- Requests and rewards use independent item tags. The default 1.21.1 pools contain 1,211 requests and 1,212 rewards, each including 15 items from this mod. Budding amethyst is exclusive to the reward pool. Other versions draw from their local registries. Optional modded items participate when registered. Pool changes apply to newly rolled offers. On all five targets, run `/ym_collector_catalog` after joining a world and import `collector-catalog.json` from the game directory into the [Collector pool editor](scripts/collector-pools.html) to browse the modpack’s creative tabs.
 
 Windows 下双击 [open-collector-editor.cmd](scripts/open-collector-editor.cmd) 可通过 Python 3 直接打开当前项目的交易池。每次写入都会回读并显示文件名及物品数。 / On Windows, launch [open-collector-editor.cmd](scripts/open-collector-editor.cmd) with Python 3 installed to edit the current checkout. Each save reads the files back and displays their item counts.
 
@@ -530,18 +542,48 @@ Coral Fish are passive fish with **8 health**. Their five variants match tube, b
 - **巡游。** 单独活动的鱼和领游鱼偏爱同变种活珊瑚块周围的水域，尤其是被数面珊瑚围出的缝隙和凹处。找不到合适通路时会尝试在开放水域巡游，空间不足时会悬停。转弯和接近目的地时会减速。
 - **结群。** 成年鱼和幼鱼都会加入 10 格内可见的同变种鱼群。成员在领游鱼的侧后方保持间距。受惊、被海泡菜吸引或进入繁殖时会暂时散开。领游鱼离开水域、距离超过 14 格或长期无法跟上时，成员会寻找其他同伴或自行巡游。
 - **繁殖。** 在水下分别给两只同变种的成年鱼喂海泡菜，每窝有 1–4 只同变种幼鱼。父母的冷却为 5 分钟，幼鱼 20 分钟长大。可以用海泡菜加快幼鱼成长。
+- **水桶搬运。** 手持水桶右键可装起成鱼或幼鱼。珊瑚鱼桶提示鱼的变种，放出后保留变种、年龄、生命值和名字。
 - **掉落与烹饪。** 死亡掉落 1–3 份对应的生鱼肉和 0–1 份对应的鱼油。每级抢夺分别为鱼肉和鱼油各判定一次 50% 的额外掉落，单次成功加一份。生鱼肉恢复 4 饱食度和 3 饱和度，可用熔炉、烟熏炉或营火烤成对应的熟鱼肉，恢复 8 饱食度和 6 饱和度。
 - **鱼油。** 手持对应鱼油右键活珊瑚植株、立置珊瑚扇、墙挂珊瑚扇或珊瑚块即可防止它干死。对匹配的失活变种使用会先复活，墙挂扇保留朝向，植株和珊瑚扇仍需要支撑。鱼油保护随存档保存，原珊瑚被拆除后，新放的珊瑚需要重新涂抹。
+- **酿造。** 任意一种珊瑚鱼油可代替金胡萝卜，将普通、喷溅或滞留型粗制药水酿成同形态的原版夜视药水。
 - **珊瑚育苗床。** 用两块砂岩、一块沙砾和三块海晶石合成。把育苗床放进水源，对它使用一份鱼油即可接种同种珊瑚。床下两层各 3×3 格中的沙子和沙砾会逐格变成活珊瑚块。与床同高的八个相邻格若有水源和支撑，会长出珊瑚植株或珊瑚扇。底面不能承托时可沿侧面长出墙挂扇。每 10 秒生长一格，断水时暂停。被埋住的珊瑚块有鱼油保护。原有方块和植物按可生长条件保留，完成后可再次接种。
 - **图鉴与小地图。** 支持帕秋莉的版本在生物图鉴中提供一个珊瑚鱼条目。用望远镜观察成鱼或幼鱼都能记录对应体色，共五种。开启 Xaero 小地图的生物雷达后，五种珊瑚鱼分别显示各自的头像。
 - **Spawning.** In warm oceans, groups spawn at submerged positions within six blocks of Manhattan distance of live coral plants, fans or blocks. The nearest live coral determines each fish's variant. The five variants share a water ambient entry with weight 8 and 2–6 spawn attempts per group. Change these settings under `spawns.coral_fish`. Set the weight to 0 to disable natural spawning. On NeoForge 1.21.1, tropical fish have weight 25 and pufferfish have weight 15 in the same pool.
 - **Cruising.** Solo fish and school leaders favor water near matching live coral blocks, especially gaps and pockets bordered by coral on several sides. They try open water when they cannot find a route through the reef and hover when space is tight. They slow down when turning or approaching a destination.
 - **Schooling.** Adults and juveniles join visible same-variant fish within 10 blocks. Followers swim alongside and behind the leader, leaving room between fish. Panic, temptation and breeding temporarily interrupt schooling. Followers look for another school or resume roaming if the leader leaves the water, moves more than 14 blocks away or becomes unreachable.
 - **Breeding.** Feed two submerged adults of the same variant a sea pickle each. Each litter has 1–4 young of that variant. Adults have a five-minute breeding cooldown, and young mature in 20 minutes. Sea pickles speed up their growth.
+- **Bucket transport.** Use a water bucket on an adult or juvenile. The filled item lists the variant. Releasing the fish preserves its variant, age, health and name.
 - **Drops and cooking.** A fish drops 1–3 raw fish and 0–1 oil of its own variant. Each Looting level rolls a separate 50% chance to add one meat and one oil. Raw fish restores 4 hunger and 3 saturation. Cook it in a furnace, smoker or campfire to get the matching cooked fish, which restores 8 hunger and 6 saturation.
 - **Oil.** Use the corresponding oil on a living coral plant, floor fan, wall fan or full coral block to keep it alive out of water. Oil revives dead coral of the same type and keeps wall fans facing the same way. Plants and fans still need support. Coatings persist across saves. Apply oil again after removing and replacing a coral.
+- **Brewing.** Any of the five Coral Fish Oils can replace a golden carrot when brewing vanilla Night Vision. Regular, splash and lingering Awkward Potions retain their form.
 - **Field guide and minimap.** Platforms with Patchouli integration list a single Coral Fish entry. Observe an adult or a juvenile with a spyglass to record one of the five colors. With Xaero's entity radar enabled, the minimap shows a different face for each color.
 - **Coral Nursery Bed.** Craft it from two sandstone blocks, one gravel and three prismarine blocks. Place the bed in source water and use one fish oil to inoculate it with matching coral. Sand and gravel in the two 3×3 layers below the bed become live coral blocks. Source water in the eight cells around the bed can grow coral plants or fans where there is support. Wall fans can use side support when the floor cannot support a plant. One cell grows every ten seconds, and growth pauses when the bed dries out. Buried coral blocks receive the oil's protection. Eligible cells are checked again during growth. Inoculate again after the bed finishes.
+
+### 通用鱼食与菜品 / Fish Feed and Dishes
+
+目前适用于 NeoForge 1.21.1。五种生珊瑚鱼肉都可喂猫、豹猫和泡囊鲵，也可作为沙漠鳐鱼的诱饵。泡囊鲵的驯服、主人喂食和繁殖条件仍各自判定。农夫乐事的鱼汤也接受五种生鱼肉。下列菜品使用的珊瑚鱼可以是任意一种。
+
+Available on NeoForge 1.21.1. All five raw Coral Fish can feed cats, ocelots and Bubble Salamanders or bait Desert Skates. Bubble Salamanders keep their usual taming, owner-feeding and breeding requirements. Farmer's Delight Fish Stew also accepts all five raw variants. Any Coral Fish variant works in the dishes below.
+
+| 菜品 | 制作 | 饱食度 / 饱和度与效果（每份） |
+| --- | --- | --- |
+| 海苔鱼卷 | 熟珊瑚鱼、干海带、面包，无序合成两份 | 5 / 3，0.8 秒吃完 |
+| 潮汐鱼汤 | 熟珊瑚鱼、烤马铃薯、甜菜根和碗，无序合成一份。农夫乐事的厨锅也可用生珊瑚鱼、马铃薯和甜菜根烹煮，再用碗盛出 | 7 / 6，20 秒海豚的恩惠，吃完返还碗 |
+| 海陆烤串 | 熟珊瑚鱼、熟沙漠鳐鱼肉、胡萝卜和木棍，无序合成两串 | 9 / 8，兼容饮水模组时补水 |
+| 珊瑚鱼三明治 | 需要农夫乐事。熟珊瑚鱼、面包、番茄和卷心菜，无序合成一份 | 10 / 8 |
+| 鳐鱼番茄炖饭 | 需要农夫乐事。用厨锅烹煮生沙漠鳐鱼肉、稻米、番茄酱和洋葱，再用碗盛出 | 12 / 10，3 分钟滋养，吃完返还碗，兼容饮水模组时补水 |
+
+| Dish | Recipe | Hunger / saturation and effects per serving |
+| --- | --- | --- |
+| Kelp Fish Roll | Shapelessly craft two rolls from cooked Coral Fish, dried kelp and bread | 5 / 3, eaten in 0.8 seconds |
+| Tidal Fish Soup | Shapelessly craft one from cooked Coral Fish, a baked potato, a beetroot and a bowl. With Farmer's Delight, cook raw Coral Fish, a potato and beetroot in a Cooking Pot and serve in a bowl | 7 / 6, 20 seconds of Dolphin's Grace, returns a bowl |
+| Surf and Sand Skewer | Shapelessly craft two skewers from cooked Coral Fish, cooked Desert Skate, a carrot and a stick | 9 / 8, restores water with a supported thirst mod |
+| Coral Fish Sandwich | Requires Farmer's Delight. Shapelessly craft one from cooked Coral Fish, bread, a tomato and cabbage | 10 / 8 |
+| Desert Skate Tomato Rice | Requires Farmer's Delight. Cook raw Desert Skate, rice, tomato sauce and an onion in a Cooking Pot and serve in a bowl | 12 / 10, three minutes of Nourishment, returns a bowl and restores water with a supported thirst mod |
+
+每串海陆烤串与每碗鳐鱼番茄炖饭在 Thirst Was Taken 2 和 Homeostatic 中提供 8 水分和 4 水分饱和度。在 Tough As Nails 中为 8 水分、20% 水合档。灶钳蟹可按当前加载的工作台或厨锅配方制作这些菜。
+
+Each skewer or bowl of tomato rice supplies 8 water and 4 water saturation in Thirst Was Taken 2 and Homeostatic, or 8 water with the 20% hydration tier in Tough As Nails. Hearthclaw Crabs can prepare the dishes using the crafting and Cooking Pot recipes currently loaded.
 
 <a id="hearthclaw-crab"></a>
 ## 灶钳蟹 / Hearthclaw Crab
@@ -595,6 +637,41 @@ Surround one Hearthclaw Shell Fragment with eight Nether Quartz to craft eight s
 Sneak-use a held plate in the air to switch your client display. In the default `FLAT` mode, food stacks on the plate. Each portion faces the side from which the player or chef served it. Packing and replacing the plate preserves those angles. In `UPRIGHT` mode, icons face the camera and spread into a V with the newest portion in front. This uses the `hearthclawPlateDisplay` client setting. Chefs serve onto the nearest plates within eight blocks of the kitchen before using cabinets.
 
 A packed plate shows its top portion in hand, in the inventory and when dropped. Place the plate to see all its servings.
+
+<a id="peacock"></a>
+## 孔雀与羽扇 / Peacock and Feather Fan
+
+孔雀是有 10 点生命值的被动生物，拥有雄鸟、雌鸟和雏鸟三套外观。雏鸟会跟随亲鸟。喂西瓜种子可让成年孔雀进入繁殖状态。雄鸟在此状态下会走向成年雌鸟，面对她展开尾羽。开屏可表现为抬尾展开、前拱开屏或振翅跃起时开屏。亲鸟双方均处于繁殖状态时，一次成功繁殖会在雌鸟身边产出一只雏鸟，雄鸟掉下一根孔雀羽。成年孔雀死亡掉落 1–2 根孔雀羽，抢夺每级固定多掉一根。
+
+用四根孔雀羽和一根木棍制作羽扇。工作台配方由上到下为 `羽·羽 / ·羽· / 棍·羽`，`·` 为空格。羽扇耐久 369，可用孔雀羽在铁砧修补。右键向前方 120°、5 格内无遮挡的生物扇风，基础冷却为 20 游戏刻（1 秒）。淡灰绿色的细小风粒从玩家身前散开，沿扇形范围飞行，并在射程边缘或方块前消散。达到可繁殖条件的动物进入 10 秒「春心荡漾」。每次扇风对每个实际受益目标结算一次耐久，耐久附魔可以免除该次消耗。空扇不耗耐久。仍使用原有繁殖玩法的生物，例如库娃和蓄辉蝶，继续遵循自己的规则。
+
+| 附魔 / Enchantment | 效果 / Effect | 最高等级 / Max | 权重 / Weight |
+| --- | --- | --- | --- |
+| 劲风 / Reach Wind | 每级增加 1 格距离。 / Adds one block of reach per level. | 5 | 5 |
+| 狂风 / Gale | 推开范围内无遮挡的其他玩家和生物，包括怪物、幼体及繁殖冷却中的动物。每级增加 0.34 格每刻的水平速度和 0.08 格每刻的上抬速度。坠落时扇向范围内地面的上表面，可减缓下落并清零此前累计的摔落距离，按一次生效结算耐久。 / Pushes other players and mobs in the clear cone, including monsters, young animals and animals on breeding cooldown. Each level adds 0.34 blocks per tick of horizontal velocity and 0.08 blocks per tick upward. Fan an upward-facing surface within reach while falling to slow your descent and reset accumulated fall distance. This counts as one use of durability. | 5 | 4 |
+| 暖风 / Warm Wind | 给扇风范围内的玩家及非怪物生物 2 秒同等级的生命恢复。可以独立于繁殖生效。 / Grants two seconds of Regeneration at the same level to players and non-monster mobs in the cone, independently of breeding. | 3 | 2 |
+| 燥风 / Dry Wind | 每级缩短 1 分钟繁殖冷却。冷却归零后需在下一扇进入繁殖状态。 / Removes one minute of breeding cooldown per level. Newly eligible animals enter love mode on a later gust. | 5 | 2 |
+| 疾风 / Swift Wind | 每级减少 4 游戏刻（基础冷却的 20%），V 级时羽扇冷却为 0。 / Removes four game ticks (20% of the base cooldown) per level. Level V removes the item cooldown. | 5 | 5 |
+
+附魔台还可给羽扇附上耐久，经验修补可通过附魔书施加。用一根孔雀羽酿造粗制药水，可以得到春心荡漾药水。基础药效为 40 秒，喷溅和滞留形式沿用原版的距离和时长规则。春心荡漾药水和昏睡药水都在原版「食物与饮品」标签页。劲风、狂风、暖风、燥风和疾风的附魔书相邻排列在原版「原材料」标签页末尾。
+
+Peafowl are passive, have 10 health and come in male, female and chick forms. Chicks follow their parents. Feed melon seeds to put adult birds in love mode. A ready male approaches an adult female and presents his train with an upright, forward-curved or wing-assisted display. When both birds are ready, a successful pairing produces one chick beside the female, and the male sheds one feather. Adult peafowl drop one or two feathers on death, plus exactly one per Looting level.
+
+Craft a Feather Fan with four Peacock Feathers and a stick. The three rows are `F·F / ·F· / W·F`, where `F` is a feather, `W` is a stick and `·` is empty. The fan has 369 durability and accepts feathers as anvil repairs. Use it to send a gust through a clear 120° cone with a five-block reach and a base cooldown of 20 game ticks (one second). Small gray-green wind particles scatter from the player across the fan-shaped area and fade at the reach limit or before hitting a block. Eligible animals enter love mode for ten seconds through Spring Fever. One point of durability is attempted per affected target, even if multiple enchantments apply, and Unbreaking can prevent that wear. An ineffective gust spends no durability. Animals with distinct breeding systems, such as Kavats and Lumen Butterflies, still follow their own breeding rules.
+
+The enchanting table offers the five wind enchantments and Unbreaking. Apply Mending from an enchanted book. Brew a Peacock Feather into an Awkward Potion to make a Potion of Spring Fever. Its base effect lasts 40 seconds, with vanilla splash and lingering rules. Spring Fever and Slumber potions are in the vanilla Food & Drinks tab. Reach Wind, Gale, Warm Wind, Dry Wind and Swift Wind books appear together at the end of Ingredients.
+
+孔雀条目收录于支持帕秋莉的四个版本。使用望远镜可分别记录成年雄鸟、成年雌鸟和雏鸟，在图鉴内解锁对应照片。 / The four targets with Patchouli integration include the Peacock entry. Observe an adult male, an adult female and a chick with a spyglass to unlock their portraits.
+
+**孔雀进度 / Peacock advancements**
+
+「龙生九子」和「爱神降临」都使用原版的挑战框。 / The Dragon's Nine Children and Cupid Has Arrived both use the vanilla challenge frame.
+
+| 进度 / Advancement | 获取方式 / Requirement |
+| --- | --- |
+| 龙生九子 / The Dragon's Nine Children | 让九个不同物种各有一对亲代被同一扇风吹入春心荡漾，并在该次药效的十秒内分别完成繁殖。不同变种归为同一物种，原版产卵生物按原版完成交配的时机计数。 / Put a pair from each of nine different species in love with a single gust and have all nine species complete breeding during its ten-second effect. Variants count as one species. Vanilla egg-laying animals count at their normal breeding milestone. |
+| 别碰这个 / Don't Touch That | 用孔雀羽酿造春心荡漾药水，并从酿造台取出。 / Brew a Potion of Spring Fever with a Peacock Feather and collect it from the brewing stand. |
+| 爱神降临 / Cupid Has Arrived | 获得一把同时带有劲风 V、狂风 V、暖风 III、燥风 V 和疾风 V 的羽扇。 / Obtain one Feather Fan with Reach Wind V, Gale V, Warm Wind III, Dry Wind V and Swift Wind V. |
 
 ## 维护索引 / Maintenance index
 

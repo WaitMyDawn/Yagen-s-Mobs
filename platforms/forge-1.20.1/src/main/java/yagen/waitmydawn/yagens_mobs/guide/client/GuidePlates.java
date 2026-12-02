@@ -20,6 +20,7 @@ import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import org.joml.Quaternionf;
 import yagen.waitmydawn.yagens_mobs.guide.FieldGuide;
 import yagen.waitmydawn.yagens_mobs.guide.FieldNotes;
+import yagen.waitmydawn.yagens_mobs.entity.peacock.Peacock;
 
 @EventBusSubscriber(modid = "yagens_mobs", value = Dist.CLIENT)
 public final class GuidePlates {
@@ -100,10 +101,15 @@ public final class GuidePlates {
         boolean wrap = lines.size() == 2 && mc.font.width(caption) > w-1;
         int footer = 20;
         g.fill(x+3, y+h-footer-1, x+w-3, y+h-footer, line);
-        Mob model = models.computeIfAbsent(card.species(), s -> (Mob) BuiltInRegistries.ENTITY_TYPE.get(id(s)).create(mc.level));
+        Mob model = models.computeIfAbsent(card.species(), s -> {
+            var specimen = (Mob) BuiltInRegistries.ENTITY_TYPE.get(id(s)).create(mc.level);
+            if (specimen instanceof Peacock bird) bird.setMale(true);
+            return specimen;
+        });
         if (model != null) {
             float factor = switch (card.species()) {
                 case "velocipod" -> .18f; case "salvage_ray" -> .22f; case "condroc" -> .30f;
+                case "peacock" -> .34f;
                 case "lumen_butterfly" -> 1.7f; case "snowcache_weasel" -> .49f;
                 case "kavat" -> .27f; case "desert_skate", "bubble_salamander" -> .39f;
                 case "coral_fish" -> .69f; default -> .49f;

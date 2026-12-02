@@ -9,6 +9,7 @@
     "minecraft:salmon",
     "minecraft:tropical_fish",
     "minecraft:pufferfish",
-    "yagens_mobs:raw_desert_skate"
+    "yagens_mobs:raw_desert_skate",
+    {"id": "#yagens_mobs:raw_coral_fish", "required": false}
   ]
 }

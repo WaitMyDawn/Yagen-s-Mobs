@@ -32,6 +32,7 @@ import yagen.waitmydawn.yagens_mobs.loot.AttackerEnchantmentLevel;
 import yagen.waitmydawn.yagens_mobs.registries.ModEntities;
 import yagen.waitmydawn.yagens_mobs.registries.ModBlocks;
 import yagen.waitmydawn.yagens_mobs.registries.ModItems;
+import yagen.waitmydawn.yagens_mobs.entity.peacock.Peacocks;
 import yagen.waitmydawn.yagens_mobs.entity.slumbersnail.SlumberSnails;
 import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralFishes;
 import yagen.waitmydawn.yagens_mobs.registries.ModSounds;
@@ -67,6 +68,7 @@ public final class YagensMobs implements ModInitializer {
         if (FieldGuide.isAvailable()) FieldGuide.register();
         LumenButterflies.register();
         SlumberSnails.register();
+        Peacocks.register();
         yagen.waitmydawn.yagens_mobs.entity.kavat.KavatMemories.register();
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
                 yagen.waitmydawn.yagens_mobs.entity.kavat.KavatRescue.TYPE, yagen.waitmydawn.yagens_mobs.entity.kavat.KavatRescue.CODEC);

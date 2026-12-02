@@ -1,0 +1,7 @@
+{
+  "values": [
+    "minecraft:cod",
+    "minecraft:salmon",
+    {"id": "#yagens_mobs:raw_coral_fish", "required": false}
+  ]
+}

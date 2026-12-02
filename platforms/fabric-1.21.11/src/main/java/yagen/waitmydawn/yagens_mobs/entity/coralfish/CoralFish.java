@@ -1,6 +1,8 @@
 package yagen.waitmydawn.yagens_mobs.entity.coralfish;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -15,6 +17,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
@@ -30,9 +33,11 @@ import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.Bucketable;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
@@ -50,8 +55,11 @@ import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 import yagen.waitmydawn.yagens_mobs.config.ServerConfigs;
+import yagen.waitmydawn.yagens_mobs.registries.ModItems;
 
-public final class CoralFish extends Animal implements GeoEntity {
+public final class CoralFish extends Animal implements GeoEntity, Bucketable {
+    static final String VARIANT_TAG = "Variant";
+    private boolean fromBucket;
     private static final TagKey<Biome> REEF_BIOMES =
             TagKey.create(Registries.BIOME, CoralFishes.id("coral_fish_spawns"));
     private static final int REEF_REACH = 6;
@@ -99,7 +107,7 @@ public final class CoralFish extends Animal implements GeoEntity {
         if (reason == EntitySpawnReason.NATURAL || reason == EntitySpawnReason.CHUNK_GENERATION) {
             var reef = reefVariant(level, blockPosition());
             if (reef != null) setVariant(reef);
-        } else {
+        } else if (reason != EntitySpawnReason.BUCKET) {
             setVariant(CoralFishVariant.random(random));
         }
         return super.finalizeSpawn(level, difficulty, reason, group == null ? new AgeableMobGroupData(false) : group);
@@ -127,13 +135,57 @@ public final class CoralFish extends Animal implements GeoEntity {
     @Override
     public void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
-        output.putString("Variant", variant().id());
+        output.putString(VARIANT_TAG, variant().id());
+        output.putBoolean("FromBucket", fromBucket);
     }
 
     @Override
     public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
-        setVariant(CoralFishVariant.fromId(input.getStringOr("Variant", CoralFishVariant.TUBE.id())));
+        setVariant(CoralFishVariant.fromId(input.getStringOr(VARIANT_TAG, CoralFishVariant.TUBE.id())));
+        setFromBucket(input.getBooleanOr("FromBucket", false));
+    }
+
+    @Override
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        return Bucketable.bucketMobPickup(player, hand, this).orElseGet(() -> super.mobInteract(player, hand));
+    }
+
+    @Override
+    public boolean fromBucket() {
+        return fromBucket;
+    }
+
+    @Override
+    public void setFromBucket(boolean fromBucket) {
+        this.fromBucket = fromBucket;
+        if (fromBucket) setPersistenceRequired();
+    }
+
+    @Override
+    public ItemStack getBucketItemStack() {
+        return new ItemStack(ModItems.CORAL_FISH_BUCKET.get());
+    }
+
+    @Override
+    public SoundEvent getPickupSound() {
+        return SoundEvents.BUCKET_FILL_FISH;
+    }
+
+    @Override
+    public void saveToBucketTag(ItemStack stack) {
+        Bucketable.saveDefaultDataToBucketTag(this, stack);
+        CustomData.update(DataComponents.BUCKET_ENTITY_DATA, stack, tag -> {
+            tag.putString(VARIANT_TAG, variant().id());
+            tag.putInt("Age", getAge());
+        });
+    }
+
+    @Override
+    public void loadFromBucketTag(CompoundTag tag) {
+        Bucketable.loadDefaultDataFromBucketTag(this, tag);
+        setVariant(CoralFishVariant.fromId(tag.getStringOr(VARIANT_TAG, CoralFishVariant.TUBE.id())));
+        setAge(tag.getIntOr("Age", 0));
     }
 
     @Override

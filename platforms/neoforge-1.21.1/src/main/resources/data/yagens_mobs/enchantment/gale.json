@@ -1,0 +1,10 @@
+{
+  "description": {"translate": "enchantment.yagens_mobs.gale"},
+  "supported_items": "yagens_mobs:feather_fan",
+  "weight": 4,
+  "max_level": 5,
+  "min_cost": {"base": 9, "per_level_above_first": 7},
+  "max_cost": {"base": 45, "per_level_above_first": 7},
+  "anvil_cost": 2,
+  "slots": ["hand"]
+}

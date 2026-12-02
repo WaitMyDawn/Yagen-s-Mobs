@@ -76,11 +76,20 @@ tasks.named('processResources') {
         include 'data/yagens_mobs/tags/worldgen/biome/kavat_adjusted_habitat.json'
         include 'data/yagens_mobs/tags/worldgen/biome/kavat_reduced_habitat.json'
         include 'data/yagens_mobs/tags/worldgen/biome/condroc_ravine_exclusions.json'
+        include 'data/yagens_mobs/tags/worldgen/biome/peacock_spawns.json'
     }
     from('../neoforge-1.21.1/src/main/resources/data/yagens_mobs/tags/item') {
         include 'kavat_raw_meat.json', 'kavat_cooked_meat.json', 'hearthclaw_*.json'
         exclude 'hearthclaw_knives.json'
         into 'data/yagens_mobs/tags/items'
+    }
+    from('../neoforge-1.21.1/src/main/resources/data/yagens_mobs/tags/block') {
+        include 'peacock_spawnable_on.json'
+        into 'data/yagens_mobs/tags/blocks'
+    }
+    from('../neoforge-1.21.1/src/main/resources/data/yagens_mobs/tags/entity_type') {
+        include 'spring_mood_special_breeding.json'
+        into 'data/yagens_mobs/tags/entity_types'
     }
 }
 

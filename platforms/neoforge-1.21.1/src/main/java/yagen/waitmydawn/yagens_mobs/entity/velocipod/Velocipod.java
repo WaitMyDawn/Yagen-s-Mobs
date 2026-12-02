@@ -100,6 +100,7 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
     private static final float RIDDEN_TURN_STEP = 13;
     private static final double AI_FLIGHT_SPEED = 6.0 / 20;
     private static final double AI_SPRINT_SPEED = 12.0 / 20;
+    private static final double AI_RECALL_SPEED = 18.0 / 20;
     private static final double IDLE_SPEED = 2.0 / 20;
     private static final int STAMINA_MAX = 10_000;
     private static final int STAMINA_TO_SPRINT = 3_000;
@@ -148,6 +149,10 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
     private boolean replantCane;
     private int flightTicks;
     private int attackCooldown;
+    static final int RECALL_RANGE_SQUARED = 128 * 128;
+    @Nullable private ServerPlayer recallOwner;
+    private long recallExpiresAt;
+    private boolean whistleHover;
     private double nextY = Double.NaN;
     private Vec3 destination = Vec3.ZERO;
 
@@ -198,14 +203,15 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
     @Override
     protected void registerGoals() {
         targetSelector.addGoal(0, new VelocipodGoals.Assist(this));
-        goalSelector.addGoal(0, new VelocipodGoals.Land(this));
+        goalSelector.addGoal(0, new VelocipodRecallGoal(this));
+        goalSelector.addGoal(1, new VelocipodGoals.Land(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Slime.class, 10, true, false,
                 target -> target instanceof Slime slime && hunts(slime) && !isBrooding()));
-        goalSelector.addGoal(1, new VelocipodGoals.Hunt(this));
-        goalSelector.addGoal(2, new VelocipodGoals.Brood(this));
-        goalSelector.addGoal(3, new VelocipodGoals.SugarCane(this));
-        goalSelector.addGoal(4, new VelocipodGoals.Patrol(this));
+        goalSelector.addGoal(2, new VelocipodGoals.Hunt(this));
+        goalSelector.addGoal(3, new VelocipodGoals.Brood(this));
+        goalSelector.addGoal(4, new VelocipodGoals.SugarCane(this));
+        goalSelector.addGoal(5, new VelocipodGoals.Patrol(this));
     }
 
     @Override
@@ -286,6 +292,7 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
         broodReadyAt = level().getGameTime() + BROOD_COOLDOWN_TICKS;
         broodSponsor = null;
         setBroodTicks(0);
+        spawnAtLocation(VelocipodWingCase.from(this));
     }
 
     void identifyBroodChild(Velocipod child) {
@@ -306,7 +313,7 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
 
     @Override
     public boolean canAttack(LivingEntity target) {
-        return !isVehicle() && !isOwnedBy(target) && super.canAttack(target);
+        return recallOwner == null && !whistleHover && !isVehicle() && !isOwnedBy(target) && super.canAttack(target);
     }
 
     @Override
@@ -376,6 +383,40 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
         return entityData.get(OWNER).filter(entity.getUUID()::equals).isPresent();
     }
 
+    boolean recallTo(ServerPlayer player) {
+        if (isBaby() || isBrooding() || isVehicle() || isPassenger() || isLeashed() || isNoAi()) return false;
+        recallOwner = player;
+        recallExpiresAt = level().getGameTime() + 45 * 20;
+        choosingLanding = false;
+        setTarget(null);
+        getNavigation().stop();
+        return true;
+    }
+
+    @Nullable ServerPlayer recallOwner() {
+        return recallOwner;
+    }
+
+    void finishRecall() {
+        recallOwner = null;
+        choosingLanding = isTamed() && !onGround() && !hasRider();
+    }
+
+    boolean hasWhistleHover() {
+        return whistleHover;
+    }
+
+    boolean toggleWhistleHover() {
+        whistleHover = !whistleHover;
+        choosingLanding = !whistleHover && !hasRider() && !onGround();
+        if (whistleHover) {
+            recallOwner = null;
+            getNavigation().stop();
+            setTarget(null);
+        }
+        return whistleHover;
+    }
+
     @Override
     protected boolean canAddPassenger(Entity passenger) {
         return passenger instanceof Player && isOwnedBy(passenger) && !isBaby() && !isBrooding()
@@ -383,9 +424,22 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
     }
 
     @Override
+    protected void addPassenger(Entity passenger) {
+        super.addPassenger(passenger);
+        if (passenger instanceof Player) {
+            whistleHover = false;
+            choosingLanding = false;
+        }
+    }
+
+    @Override
     protected void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
-        choosingLanding = passenger instanceof Player && isTamed() && !onGround();
+        if (passenger instanceof Player) {
+            whistleHover &= !onGround();
+            choosingLanding = isTamed() && !onGround() && !whistleHover;
+            if (whistleHover) setDeltaMovement(Vec3.ZERO);
+        }
         sprintRequested = false;
         if (!level().isClientSide) {
             entityData.set(RIDE_MOTION, new Vector3f());
@@ -398,11 +452,13 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        var record = VelocipodWingCase.creativeInteraction(held, player, this);
+        if (record.consumesAction()) return record;
         if (player.isSecondaryUseActive() && canOpenBackpack(player)) {
             openCustomInventoryScreen(player);
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
-        ItemStack held = player.getItemInHand(hand);
         if (held.is(Items.SUGAR_CANE) && (!isTamed() || isOwnedBy(player)
                 && (stamina() < STAMINA_MAX || getHealth() < getMaxHealth()))) {
             if (!level().isClientSide) {
@@ -567,6 +623,19 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
         updateAttackDamage();
         if (growth > 0 && --growth == 0) {
             setBaby(false);
+            spawnAtLocation(VelocipodWingCase.from(this));
+        }
+        if (whistleHover && !hasRider() && onGround()) {
+            whistleHover = false;
+        }
+        if (recallOwner != null) {
+            if (!recallOwner.isAlive() || recallOwner.isRemoved() || recallOwner.level() != level()
+                    || isVehicle() || isPassenger() || isLeashed() || !isOwnedBy(recallOwner)) {
+                finishRecall();
+            } else if (distanceToSqr(recallOwner) > RECALL_RANGE_SQUARED || level().getGameTime() >= recallExpiresAt) {
+                recallOwner.displayClientMessage(Component.translatable("message.yagens_mobs.velocipod_whistle_interrupted"), true);
+                finishRecall();
+            }
         }
         if (attackCooldown > 0) {
             attackCooldown--;
@@ -598,6 +667,13 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
         boolean wasGrounded = onGround();
         float previousYaw = getYRot();
         Player rider = getFirstPassenger() instanceof Player player ? player : null;
+        if (rider == null && whistleHover && !wasGrounded) {
+            destination = Vec3.ZERO;
+            setDeltaMovement(Vec3.ZERO);
+            setFlight(Flight.HOVER);
+            calculateEntityAnimation(false);
+            return;
+        }
         boolean accelerate = canSprintInFlight() && (rider == null ? aiSprint
                 : sprintRequested && tickCount - sprintInputAt <= SPRINT_INPUT_TIMEOUT);
         Vec3 wanted = rider == null ? aiMotion(wasGrounded) : pilotedMotion(rider, wasGrounded, accelerate);
@@ -776,6 +852,7 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
         if (broodSponsor != null) tag.putUUID("BroodSponsor", broodSponsor);
         if (isBaby() && juvenileHuntSponsor != null) tag.putUUID("JuvenileHuntSponsor", juvenileHuntSponsor);
         tag.putBoolean("CaneToPlant", replantCane);
+        tag.putBoolean("WhistleHover", whistleHover);
         entityData.get(OWNER).ifPresent(owner -> tag.putUUID("Owner", owner));
         tag.putInt("Stamina", stamina());
         tag.put("Backpack", ContainerHelper.saveAllItems(new CompoundTag(), backpack.getItems(), registryAccess()));
@@ -794,6 +871,7 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
         broodSponsor = isBrooding() && tag.hasUUID("BroodSponsor") ? tag.getUUID("BroodSponsor") : null;
         juvenileHuntSponsor = isBaby() && tag.hasUUID("JuvenileHuntSponsor") ? tag.getUUID("JuvenileHuntSponsor") : null;
         replantCane = tag.getBoolean("CaneToPlant");
+        whistleHover = !isBaby() && !isBrooding() && tag.getBoolean("WhistleHover");
         entityData.set(OWNER, tag.hasUUID("Owner") ? Optional.of(tag.getUUID("Owner")) : Optional.empty());
         entityData.set(STAMINA, tag.contains("Stamina", 99)
                 ? Mth.clamp(tag.getInt("Stamina"), 0, STAMINA_MAX) : STAMINA_MAX);
@@ -873,7 +951,8 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
                 return;
             }
             mob.aiSprint = speedModifier > 1 && mob.canSprintInFlight();
-            double limit = mob.aiSprint ? AI_SPRINT_SPEED : AI_FLIGHT_SPEED;
+            double limit = AI_FLIGHT_SPEED;
+            if (mob.aiSprint) limit = mob.recallOwner != null ? AI_RECALL_SPEED : AI_SPRINT_SPEED;
             double speed = Math.min(distance, Math.min(limit, speedModifier * mob.getAttributeValue(Attributes.FLYING_SPEED)));
             var step = toward.scale(speed / distance);
             if (mob.onGround() && distance > .6 && step.y > -.01) {

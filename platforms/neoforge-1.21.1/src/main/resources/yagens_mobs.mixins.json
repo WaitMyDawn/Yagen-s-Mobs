@@ -5,7 +5,9 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "LegacySpawnConfig",
-    "PetCombatOrder","PlayerBubbleSalamanderMining", "LivingEntityJumpInput", "SlimeFlightAvoidance", "CompanionTeleportSequence"],
+    "PetCombatOrder","PlayerBubbleSalamanderMining", "LivingEntityJumpInput", "SlimeFlightAvoidance", "CompanionTeleportSequence",
+    "PeacockBreedingTrigger"
+  ],
   "client": [
     "client.CreativeTabIconCycle",
     "client.PetViewport",

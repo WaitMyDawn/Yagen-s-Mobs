@@ -24,7 +24,7 @@ final class VelocipodGoals {
     private VelocipodGoals() {
     }
 
-    private abstract static class FlightGoal extends Goal {
+    abstract static class FlightGoal extends Goal {
         final Velocipod pod;
         int retry;
 

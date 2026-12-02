@@ -1,0 +1,21 @@
+{
+  "parent": "yagens_mobs:creatures/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:potion",
+      "components": {"minecraft:potion_contents": {"potion": "yagens_mobs:spring_mood"}}
+    },
+    "title": {"translate": "advancements.yagens_mobs.peacock.dont_touch.title"},
+    "description": {"translate": "advancements.yagens_mobs.peacock.dont_touch.description"},
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "brewed": {
+      "trigger": "minecraft:brewed_potion",
+      "conditions": {"potion": "yagens_mobs:spring_mood"}
+    }
+  }
+}

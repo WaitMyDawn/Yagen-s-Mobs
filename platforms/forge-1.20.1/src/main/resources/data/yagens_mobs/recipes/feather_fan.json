@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["F F", " F ", "W F"],
+  "key": {
+    "F": {"item": "yagens_mobs:peacock_feather"},
+    "W": {"item": "minecraft:stick"}
+  },
+  "result": {"item": "yagens_mobs:feather_fan"}
+}

@@ -3,25 +3,36 @@ package yagen.waitmydawn.yagens_mobs.registries;
 import java.util.function.Supplier;
 import java.util.Map;
 import java.util.EnumMap;
-import java.util.Comparator;
+import java.util.ArrayList;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import yagen.waitmydawn.yagens_mobs.entity.bubblesalamander.AirBladderItem;
 import yagen.waitmydawn.yagens_mobs.entity.bubblesalamander.AirBladderVariants;
 import yagen.waitmydawn.yagens_mobs.entity.bubblesalamander.BubbleSalamanderColor;
-import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
+import yagen.waitmydawn.yagens_mobs.entity.peacock.Peacocks;
+import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralFishBucket;
+import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralFishes;
+import yagen.waitmydawn.yagens_mobs.entity.velocipod.VelocipodWingCase;
 import yagen.waitmydawn.yagens_mobs.guide.FieldGuide;
 import yagen.waitmydawn.yagens_mobs.entity.bubblesalamander.BubbleSalamanderBucket;
 import yagen.waitmydawn.yagens_mobs.entity.rockhanger.RockHangerSpawnEgg;
@@ -35,6 +46,8 @@ public final class ModItems {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ModIdentity.ID);
     private static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ModIdentity.ID);
+    private static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
+            DeferredRegister.create(Registries.RECIPE_SERIALIZER, ModIdentity.ID);
 
     // Keep the item ID stable when a world temporarily runs without Patchouli.
     public static final DeferredItem<FieldGuide> FIELD_GUIDE = ITEMS.register("field_guide", FieldGuide::new);
@@ -70,6 +83,15 @@ public final class ModItems {
             () -> new DeferredSpawnEggItem(ModEntities.BUBBLE_SALAMANDER, 0x1E5054, 0x87C69B, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> VELOCIPOD_SPAWN_EGG = ITEMS.register("velocipod_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.VELOCIPOD, 0x574659, 0x76A59A, new Item.Properties()));
+    public static final DeferredItem<VelocipodWingCase> VELOCIPOD_WING_CASE = ITEMS.register("velocipod_wing_case",
+            () -> new VelocipodWingCase(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<VelocipodWingCase.Whistle> VELOCIPOD_WHISTLE = ITEMS.register("velocipod_whistle",
+            () -> new VelocipodWingCase.Whistle(new Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<VelocipodWingCase.WhistleRecipe>>
+            VELOCIPOD_WHISTLE_RECIPE = RECIPE_SERIALIZERS.register("velocipod_whistle",
+                    () -> new SimpleCraftingRecipeSerializer<>(VelocipodWingCase.WhistleRecipe::new));
+    public static final DeferredItem<CoralFishBucket> CORAL_FISH_BUCKET = ITEMS.register("coral_fish_bucket",
+            () -> new CoralFishBucket(CoralFishes.TYPE.get(), new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> YAGENS_MOBS = TABS.register("yagens_mobs",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.yagens_mobs"))
@@ -78,7 +100,6 @@ public final class ModItems {
                             .filter(entry -> entry != ModItems.AIR_BLADDER)
                             .filter(entry -> entry != FIELD_GUIDE || FieldGuide.isAvailable())
                             .map(DeferredHolder::get)
-                            .sorted(Comparator.comparing(item -> item instanceof SpawnEggItem))
                             .forEach(output::accept))
                     .build());
 
@@ -110,9 +131,35 @@ public final class ModItems {
 
     private ModItems() {
     }
+    private static int windBookRank(ItemStack stack) {
+        var enchantments = EnchantmentHelper.getEnchantmentsForCrafting(stack).keySet();
+        return enchantments.size() == 1 ? Peacocks.windEnchantmentOrder(enchantments.iterator().next()) : 0;
+    }
+
+    private static void orderCreativeTab(BuildCreativeModeTabContentsEvent event) {
+        var order = CreativeTabOrder.forTab(event.getTab(), ModItems::windBookRank);
+        if (order == null) return;
+        var stacks = new ArrayList<>(event.getParentEntries());
+        stacks.sort(order);
+        var visibility = CreativeModeTab.TabVisibility.PARENT_TAB_ONLY;
+        stacks.forEach(stack -> event.remove(stack, visibility));
+        stacks.forEach(stack -> event.accept(stack, visibility));
+    }
+
+    private static void addToolBuckets(BuildCreativeModeTabContentsEvent event) {
+        if (!event.getTabKey().equals(CreativeModeTabs.TOOLS_AND_UTILITIES)) return;
+        var visibility = CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS;
+        var salamander = BUBBLE_SALAMANDER_BUCKET.toStack();
+        event.insertAfter(new ItemStack(Items.TADPOLE_BUCKET), salamander, visibility);
+        event.insertAfter(salamander, CORAL_FISH_BUCKET.toStack(), visibility);
+    }
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
+        RECIPE_SERIALIZERS.register(modBus);
         TABS.register(modBus);
+        modBus.addListener(ModItems::addToolBuckets);
+        modBus.addListener(EventPriority.LOWEST, ModItems::orderCreativeTab);
         modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(
                 () -> DispenserBlock.registerProjectileBehavior(LONG_FEATHER_ARROW.get())));
     }

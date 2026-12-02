@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.fabricmc.fabric.api.registry.FabricBrewingRecipeRegistryBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -20,6 +21,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -70,6 +72,11 @@ public final class CoralFishes {
     }
 
     public static void register() {
+        FabricBrewingRecipeRegistryBuilder.BUILD.register(builder -> {
+            for (var item : ITEMS) {
+                if (item instanceof CoralOilItem) builder.addMix(Potions.AWKWARD, item, Potions.NIGHT_VISION);
+            }
+        });
         FabricDefaultAttributeRegistry.register(TYPE, CoralFish.attributes());
         SpawnPlacements.register(TYPE, SpawnPlacementTypes.IN_WATER, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 CoralFish::canSpawn);

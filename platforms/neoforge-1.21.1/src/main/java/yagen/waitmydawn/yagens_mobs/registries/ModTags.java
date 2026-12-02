@@ -11,6 +11,8 @@ import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 
 public final class ModTags {
     public static final TagKey<Item> BUBBLE_SALAMANDER_FOOD = TagKey.create(Registries.ITEM, id("bubble_salamander_food"));
+    public static final TagKey<Item> BUBBLE_SALAMANDER_TAMING_FOOD =
+            TagKey.create(Registries.ITEM, id("bubble_salamander_taming_food"));
     public static final TagKey<EntityType<?>> BUBBLE_SALAMANDER_PREY = TagKey.create(Registries.ENTITY_TYPE, id("bubble_salamander_prey"));
     public static final TagKey<Biome> BUBBLE_SALAMANDER_BREEDING_EXCLUDED =
             TagKey.create(Registries.BIOME, id("bubble_salamander_breeding_excluded"));

@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.fabricmc.fabric.api.registry.FabricBrewingRecipeRegistryBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -17,6 +18,7 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -66,6 +68,9 @@ public final class CoralFishes {
     }
 
     public static void register() {
+        FabricBrewingRecipeRegistryBuilder.BUILD.register(builder -> {
+            for (var items : FISH_ITEMS) builder.addMix(Potions.AWKWARD, items.oil(), Potions.NIGHT_VISION);
+        });
         FieldNotes.registerForms("coral_fish", CoralFish.class,
                 Arrays.stream(CoralFishVariant.values()).map(CoralFishVariant::id).toList(), fish -> fish.variant().id());
         FabricDefaultAttributeRegistry.register(TYPE, CoralFish.attributes());

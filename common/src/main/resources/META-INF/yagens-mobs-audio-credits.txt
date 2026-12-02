@@ -135,6 +135,9 @@ velocipod.wing
 Bumblebee — Breviceps — https://freesound.org/s/466795/
 Wasp Wings 2 — Wakerone — https://freesound.org/s/398487/
 
+velocipod.whistle
+35'10'546 - Whistle - (+EQ) — laffik — https://freesound.org/s/725849/ — CC0
+
 snowcache_weasel.death
 Rat.ogg — egomassive — https://freesound.org/s/536753/
 

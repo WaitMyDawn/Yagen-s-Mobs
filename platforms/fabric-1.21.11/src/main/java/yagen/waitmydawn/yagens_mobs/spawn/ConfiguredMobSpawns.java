@@ -13,6 +13,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.biome.Biomes;
 import yagen.waitmydawn.yagens_mobs.entity.butterfly.LumenButterflies;
+import yagen.waitmydawn.yagens_mobs.entity.peacock.Peacocks;
 import yagen.waitmydawn.yagens_mobs.entity.slumbersnail.SlumberSnails;
 import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralFishes;
 import yagen.waitmydawn.yagens_mobs.config.ServerConfigs;
@@ -28,6 +29,7 @@ public final class ConfiguredMobSpawns {
         add("coral_fish", tagged("coral_fish_spawns"), CoralFishes.TYPE, ServerConfigs.CORAL_FISH, 1);
         add("hearthclaw_crab", tagged("hearthclaw_crab_spawns"), yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs.TYPE,
                 ServerConfigs.HEARTHCLAW_CRAB, 1);
+        add("peacock", tagged("peacock_spawns"), Peacocks.TYPE, ServerConfigs.PEACOCK, 1);
         add("slumber_snail", c -> c.getBiomeKey().equals(Biomes.DARK_FOREST),
                 SlumberSnails.TYPE, ServerConfigs.SLUMBER_SNAIL, .5);
         add("slumber_snail_mushroom_fields", c -> c.getBiomeKey().equals(Biomes.MUSHROOM_FIELDS),

@@ -57,7 +57,7 @@ def stageReferenceSources = tasks.register('stageReferenceSources', Sync) {
         include '**/weasel/FabricSlotInventory.java', '**/guide/client/PatchouliReader.java'
     }
     from(new File(reference, 'java')) {
-        exclude '**/yagens_mobs/guide/**', '**/entity/collector/client/CollectorCatalog.java'
+        exclude '**/yagens_mobs/guide/**'
         exclude '**/mixin/BladderWaterContact.java', '**/mixin/LegacySpawnConfig.java', '**/bubblesalamander/client/BladderClient.java',
                 '**/bubblesalamander/client/ConnectedBladderModel.java'
     }

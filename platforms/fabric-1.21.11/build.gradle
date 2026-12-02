@@ -69,6 +69,11 @@ tasks.named('processResources') {
         exclude 'assets/yagens_mobs/models/item/*_spawn_egg.json'
         include 'data/yagens_mobs/tags/worldgen/biome/coral_fish_spawns.json'
         include 'data/yagens_mobs/loot_table/entities/coral_fish/**'
+        include 'data/yagens_mobs/tags/worldgen/biome/peacock_spawns.json', 'data/yagens_mobs/tags/block/peacock_spawnable_on.json'
+        include 'data/yagens_mobs/tags/entity_type/spring_mood_special_breeding.json', 'data/yagens_mobs/loot_table/entities/peacock.json'
+        include 'data/yagens_mobs/advancement/peacock/*.json'
+        include 'data/yagens_mobs/enchantment/*.json'
+        include 'data/minecraft/tags/enchantment/in_enchanting_table.json', 'data/minecraft/tags/item/enchantable/durability.json'
         includeEmptyDirs = false
         eachFile { asset ->
             asset.path = asset.path.replaceFirst('^assets/yagens_mobs/geo/', 'assets/yagens_mobs/geckolib/models/')
@@ -118,7 +123,9 @@ dependencies {
         modRuntimeOnly('curse.maven:patchouli-fabric-edition-1664943:8713841') { transitive = false }
         // Loom strips nested jars during dev remapping. The release distribution already bundles Fiber.
         def distribution = configurations.detachedConfiguration(project.dependencies.create('curse.maven:patchouli-fabric-edition-1664943:8713841'))
-        modRuntimeOnly(files(zipTree(distribution.singleFile).matching { include 'META-INF/jars/fiber-*.jar' }))
+        modRuntimeOnly(files(providers.provider {
+            zipTree(distribution.singleFile).matching { include 'META-INF/jars/fiber-*.jar' }
+        }))
     }
 }
 

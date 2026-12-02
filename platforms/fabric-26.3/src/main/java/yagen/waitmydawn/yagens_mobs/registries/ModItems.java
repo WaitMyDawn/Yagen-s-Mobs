@@ -1,5 +1,7 @@
 package yagen.waitmydawn.yagens_mobs.registries;
 
+import yagen.waitmydawn.yagens_mobs.entity.peacock.Peacocks;
+import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralFishBucket;
 import yagen.waitmydawn.yagens_mobs.entity.slumbersnail.SlumberSnails;
 import java.util.Map;
 import java.util.EnumMap;
@@ -10,11 +12,11 @@ import yagen.waitmydawn.yagens_mobs.entity.bubblesalamander.AirBladderItem;
 import yagen.waitmydawn.yagens_mobs.entity.bubblesalamander.AirBladderVariants;
 import yagen.waitmydawn.yagens_mobs.entity.bubblesalamander.BubbleSalamanderColor;
 import yagen.waitmydawn.yagens_mobs.entity.kavat.*;
-import java.util.Comparator;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.function.Function;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -24,8 +26,12 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.MobBucketItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.block.Block;
 import yagen.waitmydawn.yagens_mobs.entity.butterfly.LumenButterflies;
@@ -64,6 +70,8 @@ public final class ModItems {
             properties -> new RockHangerSpawnEgg(properties));
     public static final Supplier<BubbleSalamanderBucket> BUBBLE_SALAMANDER_BUCKET = item("bubble_salamander_bucket",
             properties -> new BubbleSalamanderBucket(properties.stacksTo(1)));
+    public static final Supplier<CoralFishBucket> CORAL_FISH_BUCKET = item("coral_fish_bucket",
+            properties -> new CoralFishBucket(properties.stacksTo(1)));
     public static final Supplier<SpawnEggItem> BUBBLE_SALAMANDER_SPAWN_EGG = item("bubble_salamander_spawn_egg",
             properties -> new SpawnEggItem(properties.spawnEgg(ModEntities.BUBBLE_SALAMANDER.get())));
     public static final Supplier<SpawnEggItem> VELOCIPOD_SPAWN_EGG = item("velocipod_spawn_egg",
@@ -116,7 +124,23 @@ public final class ModItems {
         return item(name, ignored -> new Item(properties.setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(ModIdentity.ID, name)))));
     }
 
+    private static int windBookRank(ItemStack stack) {
+        var enchantments = EnchantmentHelper.getEnchantmentsForCrafting(stack).keySet();
+        return enchantments.size() == 1 ? Peacocks.windEnchantmentOrder(enchantments.iterator().next()) : 0;
+    }
+
     public static void register() {
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
+            var salamander = BUBBLE_SALAMANDER_BUCKET.get();
+            var coralFish = CORAL_FISH_BUCKET.get();
+            entries.getDisplayStacks().reversed().stream()
+                    .filter(stack -> stack.getItem() instanceof MobBucketItem
+                            && BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals("minecraft"))
+                    .findFirst().ifPresentOrElse(anchor -> entries.insertAfter(anchor, salamander, coralFish), () -> {
+                        entries.accept(salamander);
+                        entries.accept(coralFish);
+                    });
+        });
         DispenserBlock.registerProjectileBehavior(LONG_FEATHER_ARROW.get());
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, Identifier.fromNamespaceAndPath(ModIdentity.ID, "yagens_mobs"),
                 FabricCreativeModeTab.builder()
@@ -125,12 +149,18 @@ public final class ModItems {
                         .displayItems((parameters, output) -> {
                             SlumberSnails.addCreativeItems(output);
                             yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs.addCreativeItems(output);
+                            output.accept(Peacocks.FEATHER);
+                            output.accept(Peacocks.FAN);
                             ENTRIES.stream()
                                 .filter(item -> item != AIR_BLADDER.get())
-                                .sorted(Comparator.comparing(item -> item instanceof SpawnEggItem))
                                 .forEach(output::accept);
                             output.accept(yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs.EGG);
+                            output.accept(Peacocks.EGG);
                         })
                         .build());
+        CreativeModeTabEvents.MODIFY_OUTPUT_ALL.register((tab, entries) -> {
+            var order = CreativeTabOrder.forTab(tab, ModItems::windBookRank);
+            if (order != null) entries.getDisplayStacks().sort(order);
+        });
     }
 }

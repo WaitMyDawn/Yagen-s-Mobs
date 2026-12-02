@@ -44,6 +44,7 @@ public enum CreatureCue {
     SKATE_IDLE("desert_skate.idle"),
     SKATE_SPINE("desert_skate.spine"),
     VELOCIPOD_WING("velocipod.wing"),
+    VELOCIPOD_WHISTLE("velocipod.whistle"),
     WEASEL_DEATH("snowcache_weasel.death"),
     WEASEL_DELIVER("snowcache_weasel.deliver"),
     WEASEL_HURT("snowcache_weasel.hurt"),

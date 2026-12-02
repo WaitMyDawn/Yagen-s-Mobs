@@ -13,6 +13,7 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -21,6 +22,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.brewing.RegisterBrewingRecipesEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
@@ -84,6 +86,11 @@ public final class CoralFishes {
         modBus.addListener(CoralFishes::attributes);
         modBus.addListener(CoralFishes::placement);
         modBus.addListener(CoralFishes::creative);
+        NeoForge.EVENT_BUS.addListener(CoralFishes::brewing);
+    }
+
+    private static void brewing(RegisterBrewingRecipesEvent event) {
+        OIL.values().forEach(oil -> event.getBuilder().addMix(Potions.AWKWARD, oil.get(), Potions.NIGHT_VISION));
     }
 
     static @Nullable AgeableMob acceptOffspring(Animal parent, Animal mate, @Nullable AgeableMob child) {

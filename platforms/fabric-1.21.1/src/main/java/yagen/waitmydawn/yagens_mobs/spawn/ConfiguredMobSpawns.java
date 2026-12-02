@@ -15,6 +15,7 @@ import net.minecraft.world.level.biome.Biomes;
 import yagen.waitmydawn.yagens_mobs.entity.butterfly.LumenButterflies;
 import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralFishes;
 import yagen.waitmydawn.yagens_mobs.entity.slumbersnail.SlumberSnails;
+import yagen.waitmydawn.yagens_mobs.entity.peacock.Peacocks;
 import yagen.waitmydawn.yagens_mobs.config.ServerConfigs;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 import yagen.waitmydawn.yagens_mobs.core.SpawnDefaults;
@@ -25,6 +26,7 @@ public final class ConfiguredMobSpawns {
     }
 
     public static void register() {
+        add("peacock", tagged("peacock_spawns"), Peacocks.TYPE.get(), ServerConfigs.PEACOCK, 1);
         add("hearthclaw_crab", tagged("hearthclaw_crab_spawns"),
                 yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs.TYPE.get(), ServerConfigs.HEARTHCLAW_CRAB, 1);
         add("coral_fish", tagged("coral_fish_spawns"), CoralFishes.TYPE, ServerConfigs.CORAL_FISH, 1);

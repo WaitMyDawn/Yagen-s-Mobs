@@ -23,6 +23,7 @@ import yagen.waitmydawn.yagens_mobs.entity.collector.Collector;
 import yagen.waitmydawn.yagens_mobs.entity.butterfly.*;
 import yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrab;
 import yagen.waitmydawn.yagens_mobs.entity.kavat.*;
+import yagen.waitmydawn.yagens_mobs.entity.peacock.Peacock;
 import yagen.waitmydawn.yagens_mobs.entity.salvage.SalvageRay;
 import yagen.waitmydawn.yagens_mobs.entity.velocipod.Velocipod;
 import yagen.waitmydawn.yagens_mobs.entity.weasel.SnowcacheWeasel;
@@ -33,6 +34,7 @@ public final class FieldNotes {
     private static final String CRAB = "hearthclaw_crab";
     private static final int CRAB_STAGES = 6;
     private static final List<String> CRAB_FORMS = crabForms();
+    private static final List<String> PEACOCK_FORMS = List.of("adult/male", "adult/female", "young");
     private static final Map<String, String> LEGACY_CRAB_FORMS = legacyCrabForms();
 
     private record Forms(List<String> keys, Function<Mob, List<String>> observe) {}
@@ -65,6 +67,7 @@ public final class FieldNotes {
             return java.util.Arrays.stream(Collector.Coat.values()).map(coat -> coat.key).toList();
         }
         if (species.equals(CRAB)) return CRAB_FORMS;
+        if (species.equals("peacock")) return PEACOCK_FORMS;
         if (species.equals("kavat")) {
             for (var breed : KavatGenes.BREEDS) for (var coat : KavatGenes.COATS)
                 for (var ear : KavatGenes.EARS) for (var tail : KavatGenes.TAILS)
@@ -101,6 +104,7 @@ public final class FieldNotes {
         String age = mob.isBaby() ? "young" : "adult";
         if (mob instanceof Collector collector) return List.of(collector.coat());
         if (mob instanceof HearthclawCrab crab) return List.of(crabForm(crab.isBaby(), crab.stage(), crab.isChef()));
+        if (mob instanceof Peacock bird) return List.of(bird.isBaby() ? "young" : bird.isMale() ? "adult/male" : "adult/female");
         if (mob instanceof Kavat cat) {
             var g = cat.genes();
             return cat.decoy() ? List.of() : List.of(String.join("/", KavatGenes.BREEDS.get(g.breed()),

@@ -1,0 +1,13 @@
+{
+  "parent": "yagens_mobs:creatures/root",
+  "display": {
+    "icon": {"item": "yagens_mobs:peacock_feather"},
+    "title": {"translate": "advancements.yagens_mobs.peacock.nine_offspring.title"},
+    "description": {"translate": "advancements.yagens_mobs.peacock.nine_offspring.description"},
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {"completed": {"trigger": "minecraft:impossible"}}
+}

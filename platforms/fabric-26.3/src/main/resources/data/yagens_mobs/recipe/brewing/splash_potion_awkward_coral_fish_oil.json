@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:brewing",
+  "input": {"item": "minecraft:splash_potion", "potion_contents": {"potions": "minecraft:awkward"}},
+  "reagent": {"item": "#yagens_mobs:coral_fish_oils"},
+  "output": {"id": "minecraft:splash_potion", "components": {"minecraft:potion_contents": {"potion": "minecraft:night_vision"}}}
+}

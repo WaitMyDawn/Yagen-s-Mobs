@@ -28,6 +28,7 @@
   },
   "suggests": {"patchouli": "*"},
   "mixins": [
+    "yagens_mobs.peacock.mixins.json",
     "yagens_mobs.slumber_snail.mixins.json",
     "yagens_mobs.coral_fish.mixins.json",
     "yagens_mobs.hearthclaw.mixins.json",

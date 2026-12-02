@@ -1,0 +1,31 @@
+{
+  "parent": "yagens_mobs:creatures/root",
+  "display": {
+    "icon": {"item": "yagens_mobs:feather_fan", "nbt": "{Enchantments:[{id:\"yagens_mobs:reach_wind\",lvl:5s}]}"},
+    "title": {"translate": "advancements.yagens_mobs.peacock.cupid.title"},
+    "description": {"translate": "advancements.yagens_mobs.peacock.cupid.description"},
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "fan": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": ["yagens_mobs:feather_fan"],
+            "enchantments": [
+              {"enchantment": "yagens_mobs:reach_wind", "levels": 5},
+              {"enchantment": "yagens_mobs:gale", "levels": 5},
+              {"enchantment": "yagens_mobs:warm_wind", "levels": 3},
+              {"enchantment": "yagens_mobs:dry_wind", "levels": 5},
+              {"enchantment": "yagens_mobs:swift_wind", "levels": 5}
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

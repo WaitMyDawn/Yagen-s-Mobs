@@ -35,7 +35,9 @@ import yagen.waitmydawn.yagens_mobs.entity.vulture.client.VultureStationScreen;
 
 import yagen.waitmydawn.yagens_mobs.entity.butterfly.client.LumenRenderer;
 import yagen.waitmydawn.yagens_mobs.entity.coralfish.client.CoralFishRenderer;
+import yagen.waitmydawn.yagens_mobs.entity.collector.client.CollectorCatalog;
 import yagen.waitmydawn.yagens_mobs.entity.slumbersnail.client.SlumberSnailRenderer;
+import yagen.waitmydawn.yagens_mobs.entity.peacock.client.PeacockRenderer;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -93,6 +95,8 @@ public final class ClientSetup implements ClientModInitializer {
         if (FieldGuide.isAvailable()) FieldGuideClient.register();
         LumenRenderer.register();
         SlumberSnailRenderer.register();
+        PeacockRenderer.register();
+        CollectorCatalog.register();
         CoralFishRenderer.register();
         yagen.waitmydawn.yagens_mobs.entity.hearthclaw.client.HearthclawClient.register();
         yagen.waitmydawn.yagens_mobs.entity.weasel.client.WeaselClient.register();

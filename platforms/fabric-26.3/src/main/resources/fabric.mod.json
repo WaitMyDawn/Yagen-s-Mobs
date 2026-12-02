@@ -19,7 +19,8 @@
       "yagen.waitmydawn.yagens_mobs.entity.hearthclaw.client.HearthclawJei"
     ],
     "client": [
-      "yagen.waitmydawn.yagens_mobs.client.ClientSetup"
+      "yagen.waitmydawn.yagens_mobs.client.ClientSetup",
+      "yagen.waitmydawn.yagens_mobs.entity.collector.client.CollectorCatalog"
     ]
   },
   "depends": {
@@ -33,6 +34,7 @@
     "yagens_mobs.coral_fish.mixins.json",
     "yagens_mobs.hearthclaw.mixins.json",
     "yagens_mobs.slumber_snail.mixins.json",
+    "yagens_mobs.peacock.mixins.json",
     "yagens_mobs.bladder.mixins.json", "yagens_mobs.mixins.json",
     "yagens_mobs.lumen_butterfly.mixins.json",
     "yagens_mobs.salvage.mixins.json",
