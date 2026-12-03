@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_wing_case": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {"items": [{"items": ["yagens_mobs:velocipod_wing_case"]}]}
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {"recipe": "yagens_mobs:velocipod_whistle"}
+    }
+  },
+  "requirements": [["has_wing_case", "has_the_recipe"]],
+  "rewards": {"recipes": ["yagens_mobs:velocipod_whistle"]}
+}

@@ -21,7 +21,6 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.brewing.BrewingRecipeRegistry;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
 import net.minecraftforge.event.entity.living.BabyEntitySpawnEvent;
@@ -85,8 +84,9 @@ public final class CoralFishes {
         ITEMS.register(modBus);
         BLOCKS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
-        modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> OIL.values().forEach(oil ->
-                BrewingRecipeRegistry.addRecipe(new PotionMix(Potions.AWKWARD, oil.get(), Potions.NIGHT_VISION)))));
+        modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
+                PotionMix.register(Potions.AWKWARD, Potions.NIGHT_VISION,
+                        OIL.values().stream().map(RegistryObject::get).toArray(Item[]::new))));
         modBus.addListener((EntityAttributeCreationEvent event) -> event.put(TYPE.get(), CoralFish.attributes().build()));
         modBus.addListener((SpawnPlacementRegisterEvent event) -> event.register(TYPE.get(), SpawnPlacements.Type.IN_WATER,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, CoralFish::canSpawn, SpawnPlacementRegisterEvent.Operation.REPLACE));

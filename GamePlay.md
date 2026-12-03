@@ -31,6 +31,7 @@ The mod tab follows the same creature introduction order on all five platforms. 
 - [眠菌螺 / Slumber Snail](#slumber-snail)
 - [灶钳蟹 / Hearthclaw Crab](#hearthclaw-crab)
 - [孔雀与羽扇 / Peacock and Feather Fan](#peacock)
+- [织纹蛛 / Weaver Spider](#weaver-spider)
 - [Xaero 生物头像 / Xaero entity icons](#xaero-entity-icons)
 - [合成与获取 / Crafting and acquisition](#recipes)
 
@@ -110,11 +111,12 @@ The server config file is `yagens_mobs-server.toml`. NeoForge and Fabric use `co
 | --- | --- | --- | --- |
 | `desert_skate` | 怪物池。沙漠、恶地类群系的沙地，白天也可生成。 / Monster pool. Sand in deserts and badlands biomes, including in daylight. | 3 | 3–4 |
 | `condroc` | 动物池。热带草原、热带高原、风袭热带草原、沙漠、恶地及符合地形条件的露天峡谷。黑森林和蘑菇岛排除在峡谷条目之外。 / Creature pool. Savannas, savanna plateaus, windswept savannas, deserts, badlands, and qualifying open ravines, excluding dark forests and mushroom fields from the ravine entry. | 16 / 3 / 1 | 1–3 |
-| `rock_hanger` | 怪物池。普通地下洞穴、溶洞和繁茂洞穴，跳过深暗之域和和平难度。 / Monster pool. Ordinary underground caves, dripstone caves, and lush caves, excluding the Deep Dark and Peaceful difficulty. | 普通、溶洞 10，繁茂 3 / 10 ordinary and dripstone, 3 lush | 1 |
+| `rock_hanger` | 怪物池。普通地下洞穴、溶洞和繁茂洞穴，跳过深暗之域和和平难度。 / Monster pool. Ordinary underground caves, dripstone caves, and lush caves, excluding the Deep Dark and Peaceful difficulty. | 普通、溶洞 30，繁茂 9 / 30 ordinary and dripstone, 9 lush | 1 |
 | `bubble_salamander` | 水生动物池。河流、温水海洋和暖水海洋。 / Water creature pool. Rivers, lukewarm oceans, and warm oceans. | 河流 5，海洋 3 / 5 river, 3 ocean | 1–2 |
 | `coral_fish` | 水生环境池。暖水海洋中活珊瑚附近的水域。 / Water ambient pool. Water near live coral in warm oceans. | 8 | 2–6 |
 | `hearthclaw_crab` | 动物池。丛林、竹林和稀疏丛林的合适地面。 / Creature pool. Suitable ground in jungles, bamboo jungles and sparse jungles. | 20 | 1–2 |
 | `peacock` | 动物池。稀疏丛林和竹林中上方有三格净空的土质地面。 / Creature pool. Dirt-tagged ground with three blocks of clearance in sparse and bamboo jungles. | 20 | 1–2 |
+| `weaver_spider` | 动物池。主世界矿井和要塞中符合条件的结构落点。 / Creature pool. Eligible spots in Overworld mineshafts and strongholds. | 6 | 1–2 |
 | `velocipod` | 动物池。沼泽、红树林沼泽的露天干燥地面。 / Creature pool. Dry ground under open sky in swamps and mangrove swamps. | 6 | 1–2 |
 | `lumen_butterfly` | 动物池。繁花森林、平原、向日葵平原和草甸。 / Creature pool. Flower forests, plains, sunflower plains, and meadows. | 8 | 2–4 |
 | `salvage_ray` | 末地外岛巢穴结构。 / Outer End nest structure. | `nestChance = 0.75` | 2–3 |
@@ -127,6 +129,8 @@ The server config file is `yagens_mobs-server.toml`. NeoForge and Fabric use `co
 Regular creature entries use `weight`, `minGroupSize`, and `maxGroupSize`. Set `weight` to zero to disable natural spawning. Weight determines the relative share of selection within the same biome and pool. Spawn attempts also pass mob cap and placement checks. Group sizes count attempts. A maximum below the minimum is raised to the minimum. Condroc weights are scaled by 0.4 in arid biomes and 0.13 in other biomes with qualifying ravines. Ocean salamanders use 0.5 and lush-cave Rock Hangers use 0.3. Scaling rounds to the nearest integer and keeps nonzero entries at a minimum of 1. Salvage Rays use `nestChance` for structure candidates and a chance of zero disables new nests. Legacy `enabled = false` settings migrate to the corresponding zero value.
 
 NeoForge 1.21.1 中，模组生物都可以随区块保存，远离玩家也会保留。秃鹫可在露天陆地或树冠上方 0–3 格入场；吊岩兽也会从距洞顶 1–4 格的空气中寻找天然锚点，仍须满足黑暗与 16 格净空。 / On NeoForge 1.21.1, the mod's creatures survive distance-based despawning and save with their chunks. Condrocs can spawn up to three blocks above exposed ground or foliage. Rock Hangers can also find an anchor from air within four blocks of a cave ceiling. Darkness and 16 blocks of clearance still apply.
+
+NeoForge 1.21.1 的普通洞穴吊岩兽和峡谷秃鹫在自然补刷时，只有符合对应地形的落点才会把它们加入候选池。溶洞和繁茂洞穴的吊岩兽，以及热带草原、沙漠和恶地的秃鹫，继续使用各自的群系条目。 / In NeoForge 1.21.1, ordinary-cave Rock Hangers and ravine Condrocs enter the natural spawn pool only at positions with suitable terrain. Dripstone and lush cave Rock Hangers, and savanna, desert, and badlands Condrocs, retain their biome entries.
 
 ### 宠物停火与避险 / Pet commands and hazards
 
@@ -141,7 +145,7 @@ NeoForge 1.21.1 中，模组生物都可以随区块保存，远离玩家也会�
 
 - **属性与生成。** 成年体生命 20、护甲 4、韧性 2。幼年体生命 10、护甲和韧性均为 0。自然群第一只是成年体，其余成员分别有 25% 概率为幼年体，可用 `juvenileChance` 调整。需要沙子或红沙，和平难度关闭自然生成。
 - **潜沙。** 在沙层内移动，贴近沙面时留下有方向的沙迹。挖掉覆盖它的沙块可暴露真实位置。出沙后闲置 4 秒，在可潜入的沙地上每秒有 10% 概率回沙。所在位置下雨时会出沙，雨停后恢复潜沙。客户端选项 `sandTrails` 默认开启，可关闭沙迹显示。
-- **诱饵。** 检索 32 格内落在沙地上的生肉和生鱼。可用生牛肉、鸡肉、羊肉、猪肉、兔肉、鳕鱼、鲑鱼、热带鱼、河豚和生沙漠鳐鱼肉。它会锁定目标最多 12 秒，游到诱饵下方再破沙进食。也可以直接右键喂已经出沙的鳐鱼。进食获得 30 秒生命恢复 II。NeoForge 1.21.1 也接受五种生珊瑚鱼肉。
+- **诱饵。** 检索 32 格内落在沙地上的生肉和生鱼。可用生牛肉、鸡肉、羊肉、猪肉、兔肉、鳕鱼、鲑鱼、热带鱼、河豚和生沙漠鳐鱼肉。它会锁定目标最多 12 秒，游到诱饵下方再破沙进食。也可以直接右键喂已经出沙的鳐鱼。进食获得 30 秒生命恢复 II。也接受五种生珊瑚鱼肉。
 - **狩猎。** 潜沙时，发现头顶 4 格内的玩家、兔子或村民后会先扬起沙粒预警。12 tick 后复查原目标的位置和视线，再破沙伏击。地面战斗中会追踪目标，目标逼近约 4 格时后退，并在有效射程内翘起尾部蓄力，随后从尾尖发射尖刺。蓄力 10 tick，尖刺伤害 4，射程 8 格。
 - **背部减伤。** 两个年龄阶段都把来自上方的命中乘以 0.1，再进行护甲计算。弹射物取飞行方向的反向，近战取攻击者眼睛相对鳐鱼碰撞箱中心的方向。归一化后竖直分量达到 0.6 才算命中背部。无来源位置或绕过护甲的伤害不触发背甲。
 - **成长与繁殖。** 幼体不主动攻击，跟随成年体，领头成年体战斗时会潜入可用沙层并躲在其下方。成长需要 20 分钟活跃实体时间，每吃一份生肉或生鱼减少 2 分钟。成年体进食后有 60 秒可繁殖，寻找 16 格内同样就绪的成年体，配对后产 1 只幼体，双方冷却 20 分钟。
@@ -152,7 +156,7 @@ NeoForge 1.21.1 中，模组生物都可以随区块保存，远离玩家也会�
 
 - **Stats and spawning.** Adults have 20 health, 4 armor, and 2 armor toughness. Juveniles have 10 health and zero armor or toughness. The first skate in a natural group is an adult. Each additional member has a 25% juvenile chance by default, controlled by `juvenileChance`. Spawning requires sand or red sand and a difficulty above Peaceful.
 - **Burrowing.** Skates move through sand, leaving a directional wake just below the surface. Digging away the sand exposes the skate at its actual position. After four idle seconds on suitable sand, a surfaced skate has a 10% chance per second to dive. Local rain drives skates to the surface and prevents them from burrowing until it clears. Client option `sandTrails` toggles the wake and defaults to on.
-- **Bait.** Skates detect raw meat and fish that have landed on sand within 32 blocks. They accept raw beef, chicken, mutton, porkchop, rabbit, cod, salmon, tropical fish, pufferfish, and raw skate meat. A skate commits to bait for up to 12 seconds and surfaces directly below it to eat. A surfaced skate also accepts hand-feeding. A meal grants Regeneration II for 30 seconds. On NeoForge 1.21.1, skates also accept all five raw Coral Fish.
+- **Bait.** Skates detect raw meat and fish that have landed on sand within 32 blocks. They accept raw beef, chicken, mutton, porkchop, rabbit, cod, salmon, tropical fish, pufferfish, and raw skate meat. A skate commits to bait for up to 12 seconds and surfaces directly below it to eat. A surfaced skate also accepts hand-feeding. A meal grants Regeneration II for 30 seconds. Skates also accept all five raw Coral Fish.
 - **Hunting.** A buried adult emits a sand warning when a player, rabbit, or villager passes within four blocks above it. After 12 ticks it checks that the original prey remains close and visible before ambushing. On the surface it backs away as prey closes to about four blocks. It curls its tail for a ten-tick windup and fires a spine from the tip. The spine deals 4 base damage and travels up to eight blocks.
 - **Dorsal armor.** Both ages take 10% of incoming damage from above before normal armor calculations. A projectile uses its reverse velocity. Melee uses the attacker's eye relative to the center of the skate's hitbox. The normalized direction needs an upward component of at least 0.6. Damage with no source position or that bypasses armor skips this reduction.
 - **Growth and breeding.** Juveniles follow an adult and burrow beneath it in dry sand when it fights. Juveniles do not initiate attacks. They mature after 20 minutes of active entity time. Each raw meat or fish meal takes two minutes off that time. Fed adults remain ready for 60 seconds and seek another ready adult within 16 blocks. A pair produces one juvenile and both enter a 20-minute cooldown.
@@ -230,7 +234,7 @@ NeoForge 1.21.1 中，模组生物都可以随区块保存，远离玩家也会�
 
 - **栖息与生长。** 生命值 16，护甲和韧性为 0，捕食伤害 3。自然生成列需要从生成方块起连续 3–9 格水，水面上方是见天的空气。幼体会游动，通常 20 分钟长大，有与成体相同的体色系统，不能被佩戴。该生物没有专属物品掉落。
 - **野外 AI。** 空闲时挑选可到达的水中目标，游一段再停顿。搁浅时尝试返回水中。野生个体会捕食鳕鱼、鲑鱼、热带鱼和河豚，优先找附近可见目标，跳过带名字和从桶里放出的鱼。捕杀一条鱼回复 2 点生命。
-- **驯服与等待。** 同一个玩家给野生个体喂 3 条生鳕鱼或生鲑鱼后驯服，进度按玩家记，不显示信任度文本。驯服后可用四种原版生鱼手喂，回复 4 点生命。NeoForge 1.21.1 也可用五种生珊瑚鱼肉驯服或喂食。喂幼体可加快成长。空手潜行右键切换等待和随主人在水中游动。等待时偶尔会离开原位，去吃等待点 7 格内的掉落生鱼，吃后回复 4 点生命并返回原位。允许生物拾取环境食物时才会捡食。驯服后不猎杀活鱼。
+- **驯服与等待。** 同一个玩家给野生个体喂 3 条生鳕鱼或生鲑鱼后驯服，进度按玩家记，不显示信任度文本。驯服后可用四种原版生鱼手喂，回复 4 点生命。五种生珊瑚鱼肉也可用来驯服或喂食。喂幼体可加快成长。空手潜行右键切换等待和随主人在水中游动。等待时偶尔会离开原位，去吃等待点 7 格内的掉落生鱼，吃后回复 4 点生命并返回原位。允许生物拾取环境食物时才会捡食。驯服后不猎杀活鱼。
 - **佩戴。** 在水下卸掉头盔，用主手空手右键自己的成年泡囊鲵。它套在头上，每 tick 补满空气，水下挖掘速度免受浸水与悬浮两项惩罚，清除并阻止挖掘疲劳。佩戴时提供持续的夜视画面，离开即结束且不覆盖已有药水效果。玩家眼睛离开水面自动摘下，可用 **B** 手动摘下。死亡、退出和切换维度也会解除佩戴。佩戴状态下，模型会随玩家从直立调整到水平游泳姿势，尾巴、鳍鳃和肢体随游动变化。
 - **水桶。** 用水桶右键未佩戴个体可装桶，已驯服个体仅主人可装。重新放出后保留年龄、体色、混色种子、性别和驯服状态等实体数据。
 - **繁殖与遗传。** 两只异性、已驯服、未佩戴且在水中的成年体，用生鱼进入繁殖。暖水海洋、温水海洋及深温水海洋禁繁殖。双方同主人时，后代自动驯服给该玩家。雌性有额外小鳍。体色及其花纹 **90% 母本、9% 父本、1% 重抽**。绿色、粉色、黄色、黑色、褐色、红色、蓝色权重各 2，白化与混色各 1。体色也作用于泡囊。新混色用单个 64 位种子确定斑块位置，客户端按需生成贴图，同时最多缓存 32 种动态花纹。较旧的 32 种预设花纹仍可读入。
@@ -239,7 +243,7 @@ NeoForge 1.21.1 中，模组生物都可以随区块保存，远离玩家也会�
 
 - **Habitat and growth.** Salamanders have 16 health, zero armor and toughness, and a 3-damage hunting bite. Natural placement needs 3–9 consecutive water blocks starting at the spawn cell, with sky-exposed air above. Babies swim, normally mature in 20 minutes, and use the same color system as adults. Only adults can be worn. There is no species-specific item drop.
 - **Wild behavior.** A salamander chooses a reachable point in the water, swims there, and pauses. A stranded salamander tries to return to the water. Wild individuals hunt nearby visible cod, salmon, tropical fish, and pufferfish. They skip named and bucket-released fish. A kill restores 2 health.
-- **Taming and waiting.** Feed a wild salamander three raw cod or salmon from the same player. Progress is tracked per player without a visible trust counter. Tamed salamanders accept all four vanilla raw fish and heal 4 health. On NeoForge 1.21.1, all five raw Coral Fish also work for taming or feeding. Feeding a baby speeds up growth. Sneak-right-click with an empty main hand to toggle waiting and underwater following. A waiting pet can pick up raw fish within seven blocks of its waiting point when mob pickup rules allow, heal 4 health, and return to that point. Tamed salamanders leave live fish alone.
+- **Taming and waiting.** Feed a wild salamander three raw cod or salmon from the same player. Progress is tracked per player without a visible trust counter. Tamed salamanders accept all four vanilla raw fish and heal 4 health. All five raw Coral Fish also work for taming or feeding. Feeding a baby speeds up growth. Sneak-right-click with an empty main hand to toggle waiting and underwater following. A waiting pet can pick up raw fish within seven blocks of its waiting point when mob pickup rules allow, heal 4 health, and return to that point. Tamed salamanders leave live fish alone.
 - **Wearing.** Submerge, take off your helmet, and right-click your tamed adult with an empty main hand. The bubble refills air every tick, removes the submersion and floating mining penalties, and clears and prevents Mining Fatigue. It provides a continuous Night Vision view while fitted and leaves existing potion effects intact. It detaches when your eyes leave the water. Press **B** to remove it manually. Death, logout, and dimension changes also detach it. The model follows the wearer's upright or horizontal swimming pose, with animated limbs, gills, and tail.
 - **Buckets.** Use a water bucket on an unworn salamander. Only its owner can bucket a tamed one. Releasing it preserves its age, coat, mixed seed, sex, and taming data.
 - **Breeding and inheritance.** Feed raw fish to two tamed adults of opposite sexes while both are in water and neither is worn. Warm, lukewarm, and deep lukewarm oceans are excluded from breeding. Offspring of two pets with the same owner inherit that owner. Females have extra frills. Offspring inherit the mother's coat and pattern 90% of the time, the father's 9%, or roll a new coat 1%. Green, pink, yellow, black, brown, red, and blue each have weight 2. Albino and mixed each have weight 1. Coat color also affects the bubble. New mixed coats use a single 64-bit seed to generate patches on the client, which caches up to 32 generated patterns. The 32 older preset patterns remain readable.
@@ -257,7 +261,7 @@ NeoForge 1.21.1 中，模组生物都可以随区块保存，远离玩家也会�
 - **属性与取食。** 成年体 80 生命、8 护甲，幼体 40 生命、0 护甲。对玩家是中立生物，受攻击会反击，简单、普通、困难难度咬击 **8 / 10 / 12**。主动捕猎史莱姆，成年体可打所有体型，幼体只主动打最大生命 4 或以下的小、中史莱姆。每次有效咬击史莱姆给节虫 **生命恢复 II 4 秒**，幼体咬中合格史莱姆额外缩短 30 秒成长时间。会被它捕猎的史莱姆在 16 格内尝试向外逃离。
 - **甘蔗。** 在环境交互规则允许时，会从甘蔗顶部吃掉一格，保留根部，并寻找符合原版种植条件的空位补种。手喂每份甘蔗有 **20%** 概率驯服。每吃一份恢复 **4 点生命**和 **50 点体力**。即使体力已满，主人也可以给受伤的节虫喂甘蔗。
 - **育幼。** 成年体击杀最大型史莱姆可触发育幼。它先找干燥、有空间、附近没有敌对生物的安全地面位置，抵达后育幼 **60 秒**，产一只幼体。完成后繁殖冷却 20 分钟。幼体自然成长 20 分钟，有 90% 继承亲本体色、10% 随机抽色。绿、紫、蓝、粉、黄是两年龄阶段共有的五种配色。没有专属死亡物品掉落，死亡时背包内容会掉出。
-- **迅敏翼鞘与哨片（NeoForge 和 Fabric 1.21.1）。** 幼体长大和成年体成功产下幼体时，各从发生该行为的个体掉落一片迅敏翼鞘。将记录了来源的翼鞘与一个铁锭无序合成，可做成绑定该个体的迅敏哨片。创造模式下，持翼鞘或哨片潜行右键可清除记录，再持空白物品右键一只迅敏节虫可重新记录。主人右键吹哨，可呼唤同维度 128 格内、所在区块正在模拟的个体。它会飞到主人身边寻找安全落点。骑乘时用自己的哨片吹哨，可让这只节虫在空中离座后留在原处。再次吹这片哨或重新骑乘会解除滞空。
+- **迅敏翼鞘与哨片。** 幼体长大和成年体成功产下幼体时，各从发生该行为的个体掉落一片迅敏翼鞘。将记录了来源的翼鞘与一个铁锭无序合成，可做成绑定该个体的迅敏哨片。创造模式下，持翼鞘或哨片潜行右键可清除记录，再持空白物品右键一只迅敏节虫可重新记录。主人右键吹哨，可呼唤同维度 128 格内、所在区块正在模拟的个体。它会飞到主人身边寻找安全落点。骑乘时用自己的哨片吹哨，可让这只节虫在空中离座后留在原处。再次吹这片哨或重新骑乘会解除滞空。
 - **骑乘。** 主人空手右键已驯服成年体可站上背部。战斗或育幼中的个体不能骑。方向键移动，地面约 **5 格/秒**。跳跃键起飞和抬升，空中前后移动结合视角俯仰控制升降，普通飞行 **12 格/秒**，疾跑 **36 格/秒**。降低高度接近地面会着陆。潜行下坐骑。骑手和节虫一起侧倾，最大 30°，冲刺时更快振翅。碰撞会检查骑手头顶空间。起飞、悬停、前飞、转向、降落和待机均有动画表现。
 - **体力与背包。** 体力为 0–100，骑乘时以无数字进度条占用经验条位置。低于 30 点不能冲刺。着地每 tick 回 1 点，空中速度不超过 2 格/秒每 tick 回 0.2 点，普通飞行每 tick 耗 0.1 点，冲刺每 tick 耗 0.25 点。一次甘蔗回复 50 点。主人潜行右键或骑乘时按 **E** 打开 27 格背包。有甘蔗且低于 50 点时会自己消耗一份。
 - **视角。** 原版第三人称背面、Ninjas Free Play 的自由和固定视角会随速度拉远。在 `config/yagens_mobs/yagens_mobs-client.toml` 中，`velocipodMaxCameraPullback` 默认最多增加 4 格，可设 0–16，设 0 关闭。
@@ -267,7 +271,7 @@ NeoForge 1.21.1 中，模组生物都可以随区块保存，远离玩家也会�
 - **Stats and hunting.** Adults have 80 health and 8 armor. Juveniles have 40 health and no armor. Velocipods are neutral to players and retaliate when attacked. The bite deals **8 / 10 / 12** on Easy, Normal, and Hard. Adults hunt all sizes of regular slime. Juveniles only hunt small and medium slimes with a maximum of 4 health. A successful slime bite grants **Regeneration II for four seconds**. A juvenile also takes 30 seconds off its growth time for each successful bite on eligible prey. Slimes the Velocipod can hunt try to flee out of its 16-block radius.
 - **Sugar cane.** When mob interactions are allowed, Velocipods eat a block off the top of a cane stalk, leave the root, and look for an empty slot where vanilla cane can grow. Each hand-fed cane has a **20%** chance to tame a wild Velocipod. Eating one restores **4 health** and **50 stamina**. Owners can feed injured Velocipods even when stamina is full.
 - **Brooding.** Killing a largest-size slime can make an adult brood. It first seeks dry, clear ground away from hostile mobs. After **60 seconds** at a safe site it produces one juvenile, then enters a 20-minute cooldown. Juveniles mature in 20 minutes. A juvenile inherits the parent's color 90% of the time and rolls a random color 10% of the time. Both ages come in green, purple, blue, pink, and yellow. The species has no dedicated death loot and drops its backpack contents on death.
-- **Wing Case and Whistle (NeoForge and Fabric 1.21.1).** A Velocipod sheds one Wing Case when it matures or successfully produces a juvenile. Shapelessly craft one recorded Wing Case with one iron ingot to make a Whistle bound to that Velocipod. In Creative mode, sneak-use a Wing Case or Whistle to clear its record, then use the blank item on a Velocipod to record it. Its owner can use the Whistle to call it from up to 128 blocks away in the same dimension while its chunk is ticking. It flies over and seeks a safe landing nearby. Use its Whistle while riding to make the Velocipod hold position after an airborne dismount. Use it again or remount to release the hold.
+- **Wing Case and Whistle.** A Velocipod sheds one Wing Case when it matures or successfully produces a juvenile. Shapelessly craft one recorded Wing Case with one iron ingot to make a Whistle bound to that Velocipod. In Creative mode, sneak-use a Wing Case or Whistle to clear its record, then use the blank item on a Velocipod to record it. Its owner can use the Whistle to call it from up to 128 blocks away in the same dimension while its chunk is ticking. It flies over and seeks a safe landing nearby. Use its Whistle while riding to make the Velocipod hold position after an airborne dismount. Use it again or remount to release the hold.
 - **Riding.** The owner can empty-hand right-click a tamed adult to stand on its back. A fighting or brooding adult cannot be mounted. Move at about **5 blocks/s** on the ground. Jump to take off or climb. In flight, forward and backward motion follow the camera pitch. Cruise at **12 blocks/s** or sprint at **36 blocks/s**. Descend to land and sneak to dismount. Mount and rider bank together up to 30° and the wings beat faster during sprints. Movement checks rider headroom. Takeoff, hovering, forward flight, turns, landing, and idle movement have distinct animation behavior.
 - **Stamina and backpack.** Stamina ranges from 0 to 100 and replaces the experience bar with an unnumbered bar while riding. Sprint requires 30 stamina. Recover 1 per tick on the ground or 0.2 per tick in the air at up to 2 blocks/s. Ordinary flight consumes 0.1 per tick and sprinting consumes 0.25. A cane restores 50 points. The owner can sneak-right-click or press **E** while mounted to open a 27-slot backpack. The Velocipod eats a stored cane when below 50 stamina.
 - **Camera.** The rear third-person camera and Ninjas Free Play free and fixed cameras pull back with speed. In `config/yagens_mobs/yagens_mobs-client.toml`, `velocipodMaxCameraPullback` defaults to four extra blocks and accepts 0–16. Set it to 0 to disable the pullback.
@@ -420,14 +424,16 @@ Fabric 26.3 同时安装精妙背包移植版和 JEI 时，背包前置要求 JE
 <a id="xaero-entity-icons"></a>
 ## Xaero 生物头像 / Xaero entity icons
 
-安装 Xaero 的小地图后，十一种生物在实体雷达中都显示专用头像。收藏者的六种外观共用一张头像。在「实体雷达设置」中可将「图标」设为「总是显示」。同时安装 Xaero 的世界地图时，可在大地图里开启小地图的实体雷达叠层。
+安装 Xaero 的小地图后，实体雷达会显示模组生物的专用头像。收藏者的六种外观共用一张头像，孔雀各外观共用雄孔雀的蓝脸冠羽头像。在「实体雷达设置」中可将「图标」设为「总是显示」。同时安装 Xaero 的世界地图时，可在大地图里开启小地图的实体雷达叠层。
 
-With Xaero’s Minimap installed, all eleven creatures have face icons in its Entity Radar. The six Collector coats share one icon. Set Icons to Always in the radar settings. With Xaero’s World Map also installed, you can enable the minimap radar overlay on the full map.
+With Xaero’s Minimap installed, the Entity Radar shows custom faces for the mod’s creatures. The six Collector coats share one icon, and all peafowl forms use the blue face and crest of an adult male. Set Icons to Always in the radar settings. With Xaero’s World Map also installed, you can enable the minimap radar overlay on the full map.
 
 <a id="recipes"></a>
 ## 合成与获取 / Crafting and acquisition
 
 配方按工作台自上而下书写，`·` 表示空格。 / Recipe rows read from top to bottom on a crafting grid. `·` marks an empty slot.
+
+安装 JEI 后，可对织纹蛛残肢、昏睡孢子瓶、孔雀羽或珊瑚鱼油查看用途（默认 `U`），或对药水查看配方（默认 `R`）。 / With JEI installed, view the uses of Weaver Spider Limbs, Slumber Spore Bottles, Peacock Feathers or Coral Fish Oils (default `U`), or look up the resulting potion's recipe (default `R`).
 
 | 产物 / Result | 排列 / Pattern | 材料 / Ingredients |
 | --- | --- | --- |
@@ -561,9 +567,9 @@ Coral Fish are passive fish with **8 health**. Their five variants match tube, b
 
 ### 通用鱼食与菜品 / Fish Feed and Dishes
 
-目前适用于 NeoForge 1.21.1。五种生珊瑚鱼肉都可喂猫、豹猫和泡囊鲵，也可作为沙漠鳐鱼的诱饵。泡囊鲵的驯服、主人喂食和繁殖条件仍各自判定。农夫乐事的鱼汤也接受五种生鱼肉。下列菜品使用的珊瑚鱼可以是任意一种。
+五种生珊瑚鱼肉都可喂猫、豹猫和泡囊鲵，也可作为沙漠鳐鱼的诱饵。泡囊鲵的驯服、主人喂食和繁殖条件仍各自判定。农夫乐事的鱼汤也接受五种生鱼肉。下列菜品使用的珊瑚鱼可以是任意一种。
 
-Available on NeoForge 1.21.1. All five raw Coral Fish can feed cats, ocelots and Bubble Salamanders or bait Desert Skates. Bubble Salamanders keep their usual taming, owner-feeding and breeding requirements. Farmer's Delight Fish Stew also accepts all five raw variants. Any Coral Fish variant works in the dishes below.
+All five raw Coral Fish can feed cats, ocelots and Bubble Salamanders or bait Desert Skates. Bubble Salamanders keep their usual taming, owner-feeding and breeding requirements. Farmer's Delight Fish Stew also accepts all five raw variants. Any Coral Fish variant works in the dishes below.
 
 | 菜品 | 制作 | 饱食度 / 饱和度与效果（每份） |
 | --- | --- | --- |
@@ -672,6 +678,59 @@ The enchanting table offers the five wind enchantments and Unbreaking. Apply Men
 | 龙生九子 / The Dragon's Nine Children | 让九个不同物种各有一对亲代被同一扇风吹入春心荡漾，并在该次药效的十秒内分别完成繁殖。不同变种归为同一物种，原版产卵生物按原版完成交配的时机计数。 / Put a pair from each of nine different species in love with a single gust and have all nine species complete breeding during its ten-second effect. Variants count as one species. Vanilla egg-laying animals count at their normal breeding milestone. |
 | 别碰这个 / Don't Touch That | 用孔雀羽酿造春心荡漾药水，并从酿造台取出。 / Brew a Potion of Spring Fever with a Peacock Feather and collect it from the brewing stand. |
 | 爱神降临 / Cupid Has Arrived | 获得一把同时带有劲风 V、狂风 V、暖风 III、燥风 V 和疾风 V 的羽扇。 / Obtain one Feather Fan with Reach Wind V, Gale V, Warm Wind III, Dry Wind V and Swift Wind V. |
+
+<a id="weaver-spider"></a>
+
+## 织纹蛛 / Weaver Spider
+
+织纹蛛成年体生命值 16、护甲 2，受攻击时会还击。自然生成于主世界有遮蔽的废弃矿井和要塞部件内，包括恶地矿井。只有合法结构落点才会把织纹蛛加入当地陆生动物候选池，默认权重 6，每组尝试 1–2 只。
+
+每间要塞图书馆在第一次有玩家走进来时会生成一窝织纹蛛，默认 1–2 只，记录由整个世界共用。重访和重启后保留记录，已有存档中的图书馆也适用。服务端可以调整 `spawns.weaver_spider`，权重设为 0 时关闭自然补刷和图书馆首次生成。
+
+- 在 NeoForge 1.21.1 和 Fabric 1.21.1，织纹蛛能附着在结实的墙面和洞顶，爬过内侧夹角，也能绕过外沿登上平台。它会用这些路径追击高处的攻击者，贴近并能直接咬到才攻击。基础伤害与原版蜘蛛一致，为 2 点。空闲时，它也会偶尔爬上附近的表面。
+- 用附魔装备或附魔书右键成年织纹蛛，或把物品丢在它附近。成年蛛会寻找 12 格内、上下相差至多 4 格且能抵达的附魔掉落物，接近后摄取附魔并把原物品留在地上。附魔Ⅰ、Ⅱ、Ⅲ、Ⅳ、Ⅴ分别存入 1、2、4、8、16 点，以此类推。原物品保留耐久、名称和剩余附魔。被吃空的附魔书变为普通书。
+- 在雕纹书架里放普通书。成年蛛会寻找 12 格内、上下相差至多 4 格并可抵达的书架，织书约需 2 秒，完成后休息 5 秒。随机抽中的附魔权重等于该项的当前点数。写入等级由可支付点数和附魔本身的最高等级共同限制，书留在原槽位，成功才扣点。
+- 使用单片眼镜右键织纹蛛可查看库存、各项可织出的最高等级和专一附魔。用金粒、玻璃板和线合成单片眼镜。
+- 主世界日出时，成年蛛随机选择现存附魔条目的三分之二（向上取整，各条最多选一次），每项增加 1 点。某项至少 32 点并严格超过第二名的两倍时形成专一性。专一后，同样数量的日出增量全加给该项，手喂和地面取食也只摄取该项，织书仍从完整库存抽取。库存变化后立即重算专一性，失去专一性后可以摄取其他附魔。日出回拨和未加载期间不会补发增量。
+- 矿井的运输矿车有 20% 概率额外提供 1–2 个织纹蛛的卵。它是可以空手瞬间挖取的方块。放置后孵化 5 分钟，挖起和重放会保留剩余时间。
+- 对两只有库存的成年蛛分别喂线，它们会产下一枚卵。每个亲本随机交给卵一半库存点数，点数为奇数时向下取整。继承的附魔点数随卵保存，挖取和重放后仍会传给孵化的幼体。幼体能呈现达到专一标准的外观，成年后才开始摄取、自然增长和织书。专一外观分为盔甲、工具、剑、弓弩、三叉戟、宝藏、诅咒、羽扇、钓鱼竿和未知十类。
+- 幼体成年时掉落一片织纹蛛蜕。用蛛蜕和一张幻翼膜无序合成理纹补片。在锻造台把补片放入模板槽、物品放入中间槽，右侧材料槽留空。消耗一片补片即可清零物品的铁砧累积惩罚。
+- 织纹蛛死亡固定掉落一个残纹茧。每项附魔点数分别除以四并向下取整。手持残纹茧右键成年蛛，可以将其中的点数转给它，茧在转空时消耗。
+- 织纹蛛死亡掉落 0–2 个残肢。每级抢夺独立有 50% 概率额外掉落一个。食用残肢获得 15 秒编织知识 I 和 15 秒中毒 II。用残肢和粗制药水酿出编织知识 I（3 分钟），红石延长至 8 分钟，萤石粉升级成编织知识 II（1 分 30 秒）。使用附魔台时，编织知识在原版随机浮动之后给内部附魔等级每级加 5，用于选择词条等级和判断是否继续抽取。
+
+The Weaver Spider is a neutral creature found in covered portions of Overworld mineshafts and strongholds, including badlands mineshafts. Adults have 16 health and 2 armor. Eligible structure positions add it to the local Creature candidates, with a default weight of 6 and groups of 1–2.
+
+Each stronghold library spawns one initial group when a player first enters it, with 1–2 spiders by default. The record is shared by players in the world and survives revisits and restarts. Existing strongholds are eligible. Set `spawns.weaver_spider.weight` to zero to disable both natural spawning and the initial library group.
+
+- On NeoForge 1.21.1 and Fabric 1.21.1, Weaver Spiders can grip sturdy walls and ceilings, climb through inside corners and round outside edges onto ledges. They use these routes to reach attackers above them and need a clear bite at close range. Their base attack deals 2 damage, the same as a vanilla spider. They also occasionally climb nearby surfaces while idle.
+- Right-click an adult with enchanted equipment or a book, or drop it nearby. Adults approach eligible dropped items within 12 blocks and four blocks of height difference, absorb enchantments and leave the item on the ground. Levels I through V are worth 1, 2, 4, 8 and 16 points. The source item keeps its name, damage and any remaining enchantments. An emptied enchanted book becomes an ordinary book.
+- Put plain books in a reachable chiseled bookshelf within 12 blocks and four blocks of height difference. An adult takes about two seconds to weave a book and rests for five seconds afterward. The current stock weights the random enchantment draw. The spider makes the highest level permitted by its stock and the enchantment, then charges the points once the book is in the original slot.
+- Craft a Monocle from gold nuggets, a glass pane and string. Use it on a spider to read the stock, the highest available levels and the specialty.
+- At Overworld dawn, an adult adds one point to each of two thirds of its existing enchantments, rounded up. A leading entry of at least 32 points and strictly more than twice the runner-up creates a specialty. All daily growth and feeding go to that entry, including feeding from dropped items. The spider continues weaving from its full stock. Any change to the stock immediately reevaluates the specialty. Dawn does not replay after rewinding time or leaving the spider unloaded.
+- Mineshaft chest minecarts have a 20% chance to contain 1–2 additional Weaver Spider Eggs. Place an egg block to incubate it for five minutes. You can break it instantly by hand and place it again to resume incubation.
+- Feed string to two adults that hold enchantments. They lay one egg, and each parent transfers a random half of its points, rounded down. The egg keeps its inherited points when broken and passes them to the hatchling. The young can show the qualifying specialty pattern and begin absorbing, growing points and weaving as adults. Specialty appearances cover armor, tools, swords, bows and crossbows, tridents, treasure, curses, fans, fishing rods and unclassified enchantments.
+- A young spider drops one molt when it grows up. Craft a Reweaving Patch from one molt and one Phantom Membrane. Put the patch in a smithing table's template slot and the item in the middle slot. Leave the addition slot empty. One patch clears the item's prior work penalty.
+- A Weaver Spider always drops one Remnant Cocoon on death. It holds one quarter of the spider's points for each enchantment, rounded down. Use the cocoon on an adult to transfer the points. The cocoon is consumed when its stock is depleted.
+- A Weaver Spider drops 0–2 limbs on death, with an independent 50% chance of one extra per Looting level. Eating a limb gives 15 seconds each of Weaving Knowledge I and Poison II. Brew a limb into an Awkward Potion for Weaving Knowledge I (3 minutes). Redstone extends it to 8 minutes, and Glowstone Dust upgrades it to Weaving Knowledge II (1 minute 30 seconds). At an enchanting table, the effect adds 5 to the final internal enchanting level per effect level after the vanilla random adjustment.
+
+### 织纹蛛线饵 / Weaver Spider Thread Baits
+
+每种线饵都用两根线和下表的两件材料无序合成，一次产出一个。拿线饵右键成年织纹蛛即可喂食。单片眼镜的末页会显示待生效的线饵。 / Each shapeless bait recipe uses two pieces of String and the two materials below to make one bait. Right-click an adult with a bait to feed it. Pending baits appear on the Monocle's last page.
+
+| 线饵 / Bait | 额外材料 / Other ingredients | 效果 / Effect |
+| --- | --- | --- |
+| 解纹线饵 / Unbinding Thread Bait | 紫水晶碎片、糖 / Amethyst Shard, Sugar | 下一次成功摄取附魔时绕过专一性筛选，手喂和地面取食都能触发。 / Bypass the specialty filter for one successful meal, by hand or from a dropped item. |
+| 错纹线饵 / Shuffle Thread Bait | 蜘蛛眼、红石粉 / Spider Eye, Redstone Dust | 在现有条目之间洗牌库存点数，保留点数值本身和总量。 / Permute the existing point counts among the stored enchantments. |
+| 越纹线饵 / Breakthrough Thread Bait | 回响碎片、下界合金碎片 / Echo Shard, Netherite Scrap | 下一本书的附魔等级上限提高一级，最多叠三次。出书时按产出等级扣点，同时清空加成。超上限的书可以通过铁砧应用到兼容装备上。 / Raise the cap on the next woven book by one level per bait, up to three. The book uses the normal point cost for its actual level and spends the charges when placed in the shelf. Its elevated levels can be applied to compatible items with an anvil. |
+| 匀纹线饵 / Balancing Thread Bait | 下界石英、黏液球 / Nether Quartz, Slimeball | 按正态曲线分配同样总量，再按原有排名赋值，允许并列，每项至少保留 1 点。 / Apportion the same number of points along a bell curve, preserving the previous rank order with ties allowed and at least one point per entry. |
+| 护纹线饵 / Reserve Thread Bait | 蜜脾、岩丝 / Honeycomb, Rock Silk | 给专一型喂食，下一本书保留维持专一性所需的点数。织纹蛛可降低出书等级，也会等待足够库存。 / Feed a specialist to protect its specialty on the next book. It can weave a lower rank or wait for available stock. |
+| 合纹线饵 / Double-Weave Thread Bait | 秃鹫长羽、墨囊 / Condroc Flight Feather, Ink Sac | 下一本书尝试织入两项可用于同种装备的兼容附魔，两项分别扣点。缺少合适的第二项时产出单附魔书。 / Try to put two compatible enchantments that can share an item on the next book, paying for each. Weave one enchantment when there is no eligible second entry. |
+
+错纹或匀纹生效后会立即重算专一性。越纹、护纹和合纹可以同时用于同一本书，三类效果都在书成功写入书架时结算。 / Shuffling and balancing immediately recalculate the specialty. Breakthrough, Reserve, and Double-Weave can affect the same output and all settle when the book is written to the shelf.
+
+NeoForge 1.21.1、Forge 1.20.1、Fabric 1.21.1 和 Fabric 1.21.11 安装帕秋莉手册后，可在生物图鉴查看织纹蛛条目。用望远镜分别观察普通与十类专一外观的成年蛛和幼蛛，共可记录 22 种外观。安装 Xaero 小地图后，织纹蛛使用自己的面部头像。 / With Patchouli installed on NeoForge 1.21.1, Forge 1.20.1, Fabric 1.21.1 or Fabric 1.21.11, the field guide includes the Weaver Spider. Use a spyglass to record both ages of the ordinary and ten specialty patterns, for 22 appearances in total. Xaero's Minimap displays a dedicated Weaver Spider face icon.
+
+织纹蛛有独立的闲置、爬行和取食音效。成功取食附魔物品或接受线饵时会发出取食声，附魔书织成时播放原版附魔台音效。 / Weaver Spiders have their own idle, step and feeding sounds. Absorbing enchantments or accepting a thread bait triggers a feeding cue. A finished book plays the vanilla enchantment-table sound.
 
 ## 维护索引 / Maintenance index
 

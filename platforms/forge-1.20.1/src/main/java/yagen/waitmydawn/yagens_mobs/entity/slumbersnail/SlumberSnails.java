@@ -15,7 +15,6 @@ import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.brewing.BrewingRecipeRegistry;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
@@ -68,8 +67,8 @@ public final class SlumberSnails {
         modBus.addListener((SpawnPlacementRegisterEvent event) -> event.register(TYPE.get(), SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, SlumberSnail::canSpawn, SpawnPlacementRegisterEvent.Operation.REPLACE));
         modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
-            BrewingRecipeRegistry.addRecipe(new PotionMix(Potions.AWKWARD, ModItems.SLUMBER_SPORE_BOTTLE.get(), NORMAL_POTION.get()));
-            BrewingRecipeRegistry.addRecipe(new PotionMix(NORMAL_POTION.get(), Items.REDSTONE, LONG_POTION.get()));
+            PotionMix.register(Potions.AWKWARD, NORMAL_POTION.get(), ModItems.SLUMBER_SPORE_BOTTLE.get());
+            PotionMix.register(NORMAL_POTION.get(), LONG_POTION.get(), Items.REDSTONE);
         }));
         MinecraftForge.EVENT_BUS.addListener((LivingAttackEvent event) -> {
             if (!SlumberStatus.allowsDamage(event.getSource())) event.setCanceled(true);

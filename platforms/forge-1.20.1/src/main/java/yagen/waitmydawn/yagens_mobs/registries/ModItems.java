@@ -1,9 +1,11 @@
 package yagen.waitmydawn.yagens_mobs.registries;
 
+import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralCuisine;
 import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralFishes;
 import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralFishBucket;
 import yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs;
 import yagen.waitmydawn.yagens_mobs.entity.peacock.Peacocks;
+import yagen.waitmydawn.yagens_mobs.entity.weaverspider.WeaverSpiders;
 import yagen.waitmydawn.yagens_mobs.entity.slumbersnail.SlumberSnails;
 import java.util.function.Supplier;
 import java.util.Map;
@@ -23,6 +25,8 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
@@ -35,11 +39,14 @@ import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 import yagen.waitmydawn.yagens_mobs.entity.bubblesalamander.BubbleSalamanderBucket;
 import yagen.waitmydawn.yagens_mobs.entity.rockhanger.RockHangerSpawnEgg;
 import yagen.waitmydawn.yagens_mobs.entity.rockhanger.silk.SilkLauncher;
+import yagen.waitmydawn.yagens_mobs.entity.velocipod.VelocipodWingCase;
 import yagen.waitmydawn.yagens_mobs.entity.vulture.transport.CargoTongs;
 import yagen.waitmydawn.yagens_mobs.entity.vulture.transport.MailBag;
 
 public final class ModItems {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ModIdentity.ID);
+    private static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
+            DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, ModIdentity.ID);
     private static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ModIdentity.ID);
 
@@ -77,6 +84,13 @@ public final class ModItems {
             () -> new ForgeSpawnEggItem(ModEntities.BUBBLE_SALAMANDER, 0x1E5054, 0x87C69B, new Item.Properties()));
     public static final RegistryObject<ForgeSpawnEggItem> VELOCIPOD_SPAWN_EGG = ITEMS.register("velocipod_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.VELOCIPOD, 0x574659, 0x76A59A, new Item.Properties()));
+    public static final RegistryObject<VelocipodWingCase> VELOCIPOD_WING_CASE = ITEMS.register("velocipod_wing_case",
+            () -> new VelocipodWingCase(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<VelocipodWingCase.Whistle> VELOCIPOD_WHISTLE = ITEMS.register("velocipod_whistle",
+            () -> new VelocipodWingCase.Whistle(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<SimpleCraftingRecipeSerializer<VelocipodWingCase.WhistleRecipe>> VELOCIPOD_WHISTLE_RECIPE =
+            RECIPE_SERIALIZERS.register("velocipod_whistle",
+                    () -> new SimpleCraftingRecipeSerializer<>(VelocipodWingCase.WhistleRecipe::new));
     public static final RegistryObject<BlockItem> SALVAGE_NEST_BOX = ITEMS.register("salvage_nest_box",
             () -> new BlockItem(yagen.waitmydawn.yagens_mobs.entity.salvage.SalvageRays.NEST_BOX.get(), new Item.Properties()));
     public static final RegistryObject<ForgeSpawnEggItem> SALVAGE_RAY_SPAWN_EGG = ITEMS.register("salvage_ray_spawn_egg",
@@ -88,8 +102,10 @@ public final class ModItems {
                     .displayItems((parameters, output) -> {
                         SlumberSnails.addCreativeItems(output);
                         CoralFishes.addCreativeItems(output);
+                        CoralCuisine.addCreativeItems(output);
                         HearthclawCrabs.addCreativeItems(output);
                         Peacocks.addCreativeItems(output);
+                        WeaverSpiders.addCreativeItems(output);
                         ITEMS.getEntries().stream()
                             .map(RegistryObject::get)
                             .filter(item -> item != ModItems.AIR_BLADDER.get())
@@ -98,6 +114,7 @@ public final class ModItems {
                         output.accept(CoralFishes.EGG.get());
                         output.accept(HearthclawCrabs.EGG.get());
                         output.accept(Peacocks.EGG.get());
+                        output.accept(WeaverSpiders.EGG.get());
                     })
                     .build());
 
@@ -159,6 +176,7 @@ public final class ModItems {
 
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
+        RECIPE_SERIALIZERS.register(modBus);
         TABS.register(modBus);
         modBus.addListener(ModItems::addToolBuckets);
         modBus.addListener(EventPriority.LOWEST, ModItems::orderCreativeTab);

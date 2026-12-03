@@ -4,8 +4,10 @@
   "package": "yagen.waitmydawn.yagens_mobs.entity.coralfish.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
+    "CatCoralFishFood",
     "CoralDrying",
-    "CoralReplacement"
+    "CoralReplacement",
+    "OcelotCoralFishFood"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -75,6 +75,10 @@ final class SpecimenPortrait {
                 model += young ? "_juvenile" : "_" + v[2];
                 texture = model;
             }
+            case "weaver_spider" -> {
+                model = species + "/" + species + "_" + v[2] + (young ? "_juvenile" : "_adult");
+                texture = model;
+            }
             case "hearthclaw_crab" -> {
                 String stage = v.length > 2 ? v[2] : "stage_0";
                 if (!stage.equals("stage_5")) texture += "_" + stage;

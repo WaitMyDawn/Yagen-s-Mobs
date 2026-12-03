@@ -1,0 +1,29 @@
+package yagen.waitmydawn.yagens_mobs.entity.weaverspider.mixin;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import java.util.Map;
+import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import yagen.waitmydawn.yagens_mobs.entity.weaverspider.BreakthroughLevels;
+
+@Mixin(AnvilMenu.class)
+abstract class WeaverAnvilLevels {
+    @WrapOperation(method = "createResult", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/item/enchantment/Enchantment;getMaxLevel()I"))
+    private int yagens$limitWovenEnchantment(Enchantment enchantment, Operation<Integer> original) {
+        AnvilMenu menu = (AnvilMenu) (Object) this;
+        return BreakthroughLevels.anvilLimit(menu.getSlot(0).getItem(), menu.getSlot(1).getItem(), enchantment, original.call(enchantment));
+    }
+
+    @WrapOperation(method = "createResult", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;setEnchantments(Ljava/util/Map;Lnet/minecraft/world/item/ItemStack;)V"))
+    private void yagens$recordWovenLevels(Map<Enchantment, Integer> result, ItemStack output, Operation<Void> original) {
+        original.call(result, output);
+        AnvilMenu menu = (AnvilMenu) (Object) this;
+        BreakthroughLevels.preserveAnvilLevels(menu.getSlot(0).getItem(), menu.getSlot(1).getItem(), output, result);
+    }
+}

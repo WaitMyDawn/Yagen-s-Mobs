@@ -44,6 +44,19 @@ repositories {
 dependencies { implementation "maven.modrinth:geckolib:${geckolib_artifact}" }
 
 tasks.named('processResources') {
+    inputs.file(layout.projectDirectory.file('build.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    from('../neoforge-1.21.1/src/weaverSpider/resources') {
+        exclude 'yagens_mobs.weaver_spider.mixins.json', 'assets/yagens_mobs/models/item/weaver_spider_spawn_egg.json'
+        includeEmptyDirs = false
+        eachFile { asset ->
+            asset.path = asset.path.replaceFirst('^assets/yagens_mobs/geo/', 'assets/yagens_mobs/geckolib/models/')
+                    .replaceFirst('^assets/yagens_mobs/animations/', 'assets/yagens_mobs/geckolib/animations/')
+        }
+        exclude 'data/yagens_mobs/recipe/*.json', 'data/yagens_mobs/loot_table/blocks/weaver_spider_egg.json'
+        filesMatching('data/yagens_mobs/advancement/recipes/**/*.json') {
+            filter { line -> line.replace('"recipe":', '"recipes":') }
+        }
+    }
     from('../neoforge-1.21.1/src/main/resources') {
         exclude 'assets/yagens_mobs/models/block/hearthclaw_kitchen_fire.json'
         include 'data/yagens_mobs/tags/block/hearthclaw_*.json', 'data/yagens_mobs/tags/item/hearthclaw_*.json'
@@ -64,6 +77,11 @@ tasks.named('processResources') {
         include 'data/yagens_mobs/tags/worldgen/biome/peacock_spawns.json', 'data/yagens_mobs/tags/block/peacock_spawnable_on.json'
         include 'data/yagens_mobs/tags/entity_type/spring_mood_special_breeding.json', 'data/yagens_mobs/loot_table/entities/peacock.json'
         include 'data/yagens_mobs/advancement/peacock/nine_offspring.json', 'data/yagens_mobs/advancement/peacock/cupid.json'
+        include 'data/yagens_mobs/recipe/velocipod_whistle.json',
+                'data/yagens_mobs/advancement/recipes/tools/velocipod_whistle.json'
+        filesMatching('data/yagens_mobs/advancement/recipes/tools/velocipod_whistle.json') {
+            filter { line -> line.replace('"recipe":', '"recipes":') }
+        }
         include 'data/yagens_mobs/enchantment/*.json'
         include 'data/minecraft/tags/enchantment/in_enchanting_table.json', 'data/minecraft/tags/item/enchantable/durability.json'
         exclude 'assets/yagens_mobs/models/item/*_spawn_egg.json'
@@ -83,8 +101,14 @@ tasks.named('processResources') {
     from('../neoforge-1.21.1/src/plate/resources') {
         include 'assets/**'
     }
+    from('../fabric-1.21.11/src/coralCuisine/resources') {
+        filesMatching('data/yagens_mobs/advancement/recipes/**/*.json') {
+            filter { line -> line.replace('"recipe":', '"recipes":') }
+        }
+    }
     from('../fabric-1.21.11/src/main/resources') {
         include 'assets/**', 'data/yagens_mobs/recipe/*slumber_snail_shell*.json', 'data/yagens_mobs/recipe/coral_fish/**', 'data/yagens_mobs/recipe/hearthclaw_*.json',
+                'data/yagens_mobs/recipe/weaver*.json', 'data/yagens_mobs/recipe/*_thread_bait.json',
                 'data/yagens_mobs/recipe/coral_nursery_bed.json', 'data/yagens_mobs/recipe/feather_fan.json'
     }
 }
@@ -168,6 +192,17 @@ def stagedCoralFish = tasks.register('stageModernCoralFishSources', Sync) {
 sourceSets.main.java.srcDir(stagedCoralFish)
 idea.module.generatedSourceDirs += layout.buildDirectory.dir('generated/sources/modern-coral-fish').get().asFile
 
+def stagedVelocipodItems = tasks.register('stageModernVelocipodItems', Sync) {
+    inputs.file(layout.projectDirectory.file('build.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    from(modernJava) {
+        include '**/entity/velocipod/VelocipodWingCase.java', '**/entity/velocipod/VelocipodRecallGoal.java'
+        filter { line -> line.replace('player.displayClientMessage(message, true);', 'player.sendOverlayMessage(message);') }
+    }
+    into layout.buildDirectory.dir('generated/sources/modern-velocipod-items')
+}
+sourceSets.main.java.srcDir(stagedVelocipodItems)
+idea.module.generatedSourceDirs += layout.buildDirectory.dir('generated/sources/modern-velocipod-items').get().asFile
+
 def stagedPeacock = tasks.register('stageModernPeacockSources', Sync) {
     inputs.file(layout.projectDirectory.file('build.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
     from(modernJava) {
@@ -191,6 +226,48 @@ def stagedPeacock = tasks.register('stageModernPeacockSources', Sync) {
 }
 sourceSets.main.java.srcDir(stagedPeacock)
 idea.module.generatedSourceDirs += layout.buildDirectory.dir('generated/sources/modern-peacock').get().asFile
+
+def stagedWeaver = tasks.register('stageModernWeaverSources', Sync) {
+    inputs.file(layout.projectDirectory.file('build.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    from(modernJava) {
+        include 'yagen/waitmydawn/yagens_mobs/entity/weaverspider/**/*.java'
+        exclude '**/WeaverPatchSerializer.java', '**/WeaverGuide.java', '**/WeaverBrewing.java'
+        filter { line -> line.replace('software.bernie.geckolib.', 'com.geckolib.')
+                .replace('        WeaverGuide.register();', '')
+                .replace('        WeaverBrewing.register();', '')
+                .replace('ServerTickEvents.END_WORLD_TICK', 'ServerTickEvents.END_LEVEL_TICK')
+                .replace('server.random.nextFloat()', 'server.getRandom().nextFloat()')
+                .replace('level.random.nextInt(', 'level.getRandom().nextInt(')
+                .replace('pos, level.random)', 'pos, level.getRandom())')
+                .replace('PushReaction.DESTROY', 'PushReaction.POPPED')
+                .replace('    private static final MapCodec<WeaverEggBlock> CODEC = simpleCodec(WeaverEggBlock::new);', '')
+                .replace('    @Override protected MapCodec<WeaverEggBlock> codec() { return CODEC; }', '')
+                .replace('candidate.minCount()', 'candidate.count().minInclusive()')
+                .replace('candidate.maxCount()', 'candidate.count().maxInclusive()')
+                .replace('new MobSpawnSettings.SpawnerData(WeaverSpiders.TYPE, minimum, maximum)',
+                         'new MobSpawnSettings.SpawnerData(WeaverSpiders.TYPE, net.minecraft.util.valueproviders.UniformInt.of(minimum, maximum))')
+                .replace('    public boolean isSpecial() {',
+                         '    public String group() { return ""; }\n    @Override public boolean showNotification() { return false; }\n    @Override public boolean isSpecial() {')
+                .replace('net.minecraft.world.level.storage.loot.providers.number.UniformGenerator', 'net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders')
+                .replace('.when(LootItemRandomChanceCondition.randomChance(.20F))', '.when(net.minecraft.core.Holder.direct(LootItemRandomChanceCondition.randomChance(.20F).build()))')
+                .replace('.apply(SetItemCountFunction.setCount(UniformGenerator.between(1, 2)))', '.apply(net.minecraft.core.Holder.direct(SetItemCountFunction.setCount(ContextIntProviders.between(1, 2)).build()))')
+                .replace('public ItemStack assemble(SmithingRecipeInput input, HolderLookup.Provider registries)', 'public ItemStack assemble(SmithingRecipeInput input)')
+                .replace('new SavedDataType<>(DATA_KEY,', 'new SavedDataType<>(net.minecraft.resources.Identifier.withDefaultNamespace(DATA_KEY),')
+                .replace('MobCategory category, BlockPos pos, Holder<Biome> biome,', 'MobCategory category, BlockPos pos,')
+                .replace('BlockPos.withinManhattan(', 'BlockPos.withinBoxByManhattanDistance(')
+                .replace('.getDayTime()', '.getOverworldClockTime()')
+                .replace('player.displayClientMessage(', 'player.sendOverlayMessage(')
+                .replace('Component.translatable("weaver_spider.cocoon.no_transfer"), true)', 'Component.translatable("weaver_spider.cocoon.no_transfer"))')
+                .replace('Component.translatable("weaver_spider.bait.unavailable"), true)', 'Component.translatable("weaver_spider.bait.unavailable"))')
+                .replace('Component.translatable("weaver_spider.bait.accepted", name), true)', 'Component.translatable("weaver_spider.bait.accepted", name))')
+                .replace('PayloadTypeRegistry.playS2C()', 'PayloadTypeRegistry.clientboundPlay()')
+                .replace('Minecraft.getInstance().setScreen(', 'Minecraft.getInstance().gui.setScreen(')
+        }
+    }
+    into layout.buildDirectory.dir('generated/sources/modern-weaver')
+}
+sourceSets.main.java.srcDir(stagedWeaver)
+idea.module.generatedSourceDirs += layout.buildDirectory.dir('generated/sources/modern-weaver').get().asFile
 
 def stagedHearthclaw = tasks.register('stageModernHearthclawSources', Sync) {
     inputs.file(layout.projectDirectory.file('build.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)

@@ -39,6 +39,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
@@ -125,13 +126,28 @@ public final class RockHanger extends Monster implements GeoEntity {
 
     public static boolean checkSpawnPlacement(EntityType<RockHanger> type, ServerLevelAccessor level,
                                               MobSpawnType reason, BlockPos pos, RandomSource random) {
-        return ServerConfigs.ROCK_HANGER.canSpawn()
-                && level.getDifficulty() != Difficulty.PEACEFUL
-                && level.isEmptyBlock(pos) && !level.canSeeSky(pos)
-                && (level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)
-                        || RockHangerSurfaces.nearCeiling(level, pos))
+        return hasSpawnApproach(level, pos)
                 && Monster.isDarkEnoughToSpawn(level, pos, random)
                 && RockHangerSurfaces.findSpawnAnchor(level, pos, type) != null;
+    }
+
+    public static boolean canBeSpawnCandidate(EntityType<RockHanger> type, ServerLevelAccessor level, BlockPos pos) {
+        if (!hasSpawnApproach(level, pos)) return false;
+        var dimension = level.dimensionType();
+        int localLight = level.getLevel().isThundering() ? level.getMaxLocalRawBrightness(pos, 10)
+                : level.getMaxLocalRawBrightness(pos);
+        // The candidate list is also queried for pack membership. Apply only deterministic light limits here.
+        return level.getBrightness(LightLayer.BLOCK, pos) <= dimension.monsterSpawnBlockLightLimit()
+                && localLight <= dimension.monsterSpawnLightTest().getMaxValue()
+                && level.noBlockCollision(null, type.getSpawnAABB(pos.getX() + .5, pos.getY(), pos.getZ() + .5))
+                && RockHangerSurfaces.findSpawnAnchor(level, pos, type) != null;
+    }
+
+    private static boolean hasSpawnApproach(ServerLevelAccessor level, BlockPos pos) {
+        return ServerConfigs.ROCK_HANGER.canSpawn() && level.getDifficulty() != Difficulty.PEACEFUL
+                && level.isEmptyBlock(pos) && !level.canSeeSky(pos)
+                && (level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)
+                        || RockHangerSurfaces.nearCeiling(level, pos));
     }
 
     @Override

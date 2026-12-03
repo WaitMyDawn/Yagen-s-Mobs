@@ -326,7 +326,7 @@ public class BubbleSalamander extends TamableAnimal implements Bucketable, GeoEn
             return Bucketable.bucketMobPickup(player, hand, this).orElse(InteractionResult.PASS);
         }
         if (isFood(stack)) {
-            boolean acceptsFish = isTame() ? owner : stack.is(Items.COD) || stack.is(Items.SALMON);
+            boolean acceptsFish = isTame() ? owner : stack.is(ModTags.BUBBLE_SALAMANDER_TAMING_FOOD);
             if (!acceptsFish) {
                 return InteractionResult.PASS;
             }

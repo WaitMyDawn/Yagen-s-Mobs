@@ -5,6 +5,8 @@ plugins {
 ext.platformLoader = 'fabric'
 apply from: '../../gradle/platform.gradle'
 
+sourceSets.main.resources.srcDir('src/coralCuisine/resources')
+
 repositories { mavenCentral() }
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
@@ -44,6 +46,15 @@ repositories {
 dependencies { modImplementation "maven.modrinth:geckolib:${geckolib_artifact}" }
 
 tasks.named('processResources') {
+    from('../neoforge-1.21.1/src/weaverSpider/resources') {
+        exclude 'yagens_mobs.weaver_spider.mixins.json', 'assets/yagens_mobs/models/item/weaver_spider_spawn_egg.json'
+        includeEmptyDirs = false
+        eachFile { asset ->
+            asset.path = asset.path.replaceFirst('^assets/yagens_mobs/geo/', 'assets/yagens_mobs/geckolib/models/')
+                    .replaceFirst('^assets/yagens_mobs/animations/', 'assets/yagens_mobs/geckolib/animations/')
+        }
+        exclude 'data/yagens_mobs/recipe/*.json'
+    }
     from('../neoforge-1.21.1/src/creatureAdvancements/resources')
     from('../neoforge-1.21.1/src/nursery/resources') {
         include 'assets/**', 'data/yagens_mobs/loot_table/blocks/coral_nursery_bed.json'
@@ -72,6 +83,8 @@ tasks.named('processResources') {
         include 'data/yagens_mobs/tags/worldgen/biome/peacock_spawns.json', 'data/yagens_mobs/tags/block/peacock_spawnable_on.json'
         include 'data/yagens_mobs/tags/entity_type/spring_mood_special_breeding.json', 'data/yagens_mobs/loot_table/entities/peacock.json'
         include 'data/yagens_mobs/advancement/peacock/*.json'
+        include 'data/yagens_mobs/recipe/velocipod_whistle.json',
+                'data/yagens_mobs/advancement/recipes/tools/velocipod_whistle.json'
         include 'data/yagens_mobs/enchantment/*.json'
         include 'data/minecraft/tags/enchantment/in_enchanting_table.json', 'data/minecraft/tags/item/enchantable/durability.json'
         includeEmptyDirs = false

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#yagens_mobs:cooked_coral_fish",
+    "minecraft:dried_kelp",
+    "minecraft:bread"
+  ],
+  "result": {
+    "id": "yagens_mobs:coral_fish_roll",
+    "count": 2
+  }
+}

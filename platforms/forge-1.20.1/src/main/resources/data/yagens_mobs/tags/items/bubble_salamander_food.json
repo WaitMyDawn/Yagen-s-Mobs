@@ -1,3 +1,7 @@
 {
-  "values": ["minecraft:cod", "minecraft:salmon", "minecraft:tropical_fish", "minecraft:pufferfish"]
+  "values": [
+    "#yagens_mobs:bubble_salamander_taming_food",
+    "minecraft:tropical_fish",
+    "minecraft:pufferfish"
+  ]
 }

@@ -32,7 +32,7 @@ minecraft {
 
 tasks.named('jar') {
     destinationDirectory = layout.buildDirectory.dir('devlibs')
-    manifest.attributes 'MixinConfigs': 'yagens_mobs.mixins.json,yagens_mobs.lumen_butterfly.mixins.json,yagens_mobs.salvage.mixins.json,yagens_mobs.weasel.mixins.json,yagens_mobs.slumber_snail.mixins.json,yagens_mobs.coral_fish.mixins.json,yagens_mobs.hearthclaw.mixins.json'
+    manifest.attributes 'MixinConfigs': 'yagens_mobs.mixins.json,yagens_mobs.lumen_butterfly.mixins.json,yagens_mobs.salvage.mixins.json,yagens_mobs.weasel.mixins.json,yagens_mobs.slumber_snail.mixins.json,yagens_mobs.coral_fish.mixins.json,yagens_mobs.hearthclaw.mixins.json,yagens_mobs.weaver_spider.mixins.json'
     finalizedBy 'reobfJar'
 }
 
@@ -62,6 +62,14 @@ dependencies { compileOnly files(fileTree(layout.buildDirectory.dir('gecko-math'
 
 
 tasks.named('processResources') {
+    from('../neoforge-1.21.1/src/weaverSpider/resources') {
+        include 'assets/**', 'META-INF/yagens-mobs-weaver-audio-credits.txt'
+        include 'data/yagens_mobs/tags/worldgen/structure/weaver_spider_habitat.json'
+    }
+    from('../neoforge-1.21.1/src/weaverSpider/resources') {
+        include 'data/yagens_mobs/tags/enchantment/weaver_spider/*.json'
+        filter { it.replace('minecraft:sweeping_edge', 'minecraft:sweeping') }
+    }
     from('../neoforge-1.21.1/src/nursery/resources') {
         include 'assets/**'
     }
@@ -110,11 +118,12 @@ mixin {
     config 'yagens_mobs.slumber_snail.mixins.json'
     config 'yagens_mobs.coral_fish.mixins.json'
     config 'yagens_mobs.hearthclaw.mixins.json'
+    config 'yagens_mobs.weaver_spider.mixins.json'
 }
 tasks.named('jarJar') {
     archiveClassifier = ''
     from file('../../LICENSE.md')
-    manifest.attributes 'MixinConfigs': 'yagens_mobs.mixins.json,yagens_mobs.lumen_butterfly.mixins.json,yagens_mobs.salvage.mixins.json,yagens_mobs.weasel.mixins.json,yagens_mobs.slumber_snail.mixins.json,yagens_mobs.coral_fish.mixins.json,yagens_mobs.hearthclaw.mixins.json'
+    manifest.attributes 'MixinConfigs': 'yagens_mobs.mixins.json,yagens_mobs.lumen_butterfly.mixins.json,yagens_mobs.salvage.mixins.json,yagens_mobs.weasel.mixins.json,yagens_mobs.slumber_snail.mixins.json,yagens_mobs.coral_fish.mixins.json,yagens_mobs.hearthclaw.mixins.json,yagens_mobs.weaver_spider.mixins.json'
     finalizedBy 'reobfJarJar'
 }
 tasks.named('build') { dependsOn 'jarJar' }

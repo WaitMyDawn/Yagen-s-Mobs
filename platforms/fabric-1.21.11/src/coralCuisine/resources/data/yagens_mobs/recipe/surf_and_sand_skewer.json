@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#yagens_mobs:cooked_coral_fish",
+    "yagens_mobs:cooked_desert_skate",
+    "minecraft:carrot",
+    "minecraft:stick"
+  ],
+  "result": {
+    "id": "yagens_mobs:surf_and_sand_skewer",
+    "count": 2
+  }
+}

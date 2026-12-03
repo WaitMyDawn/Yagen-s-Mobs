@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:string",
+    "minecraft:string",
+    "minecraft:echo_shard",
+    "minecraft:netherite_scrap"
+  ],
+  "result": {
+    "id": "yagens_mobs:breakthrough_thread_bait",
+    "count": 1
+  }
+}

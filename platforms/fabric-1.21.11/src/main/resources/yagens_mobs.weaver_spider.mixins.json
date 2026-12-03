@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "yagen.waitmydawn.yagens_mobs.entity.weaverspider.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "WeaverAnvilLevels",
+    "WeavingKnowledgeTable",
+    "WeavingKnowledgeLevels",
+    "WeaverNaturalCandidates",
+    "WeaverMealAccess",
+    "WeaverSmithingIngredients",
+    "WeaverSmithingInputs",
+    "WeaverSmithingQuickMove"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

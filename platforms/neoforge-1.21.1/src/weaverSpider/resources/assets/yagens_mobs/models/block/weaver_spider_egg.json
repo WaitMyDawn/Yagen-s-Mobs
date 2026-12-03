@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/template_turtle_egg",
+  "textures": {
+    "all": "yagens_mobs:block/weaver_spider_egg"
+  }
+}

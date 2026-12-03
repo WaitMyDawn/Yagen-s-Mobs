@@ -30,6 +30,7 @@ public final class ServerConfigs {
     public static final Spawns CORAL_FISH = spawns(SpawnDefaults.CORAL_FISH);
     public static final Spawns HEARTHCLAW_CRAB = spawns(SpawnDefaults.HEARTHCLAW_CRAB);
     public static final Spawns PEACOCK = spawns(SpawnDefaults.PEACOCK);
+    public static final Spawns WEAVER_SPIDER = spawns(SpawnDefaults.WEAVER_SPIDER);
     public static final Supplier<Integer> WEASEL_POST_RANGE = register(FabricConfig.integer(
             "snowcacheWeasel.postRange", 256, 0, 1024, "Maximum horizontal distance between a Snowcache Weasel's work point and its linked Vulture Post. Zero disables pickup trips."));
     public static final Supplier<Integer> ROCK_HANGER_CEILING_CLEARANCE = register(FabricConfig.integer(

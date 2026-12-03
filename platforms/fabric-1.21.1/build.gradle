@@ -53,6 +53,7 @@ def replacedSources = fileTree(overlays).matching { include '**/*.java' }.files.
 }
 def stageReferenceSources = tasks.register('stageReferenceSources', Sync) {
     from('../neoforge-1.21.1/src/nursery/java')
+    from('../neoforge-1.21.1/src/weaverSpider/java')
     from('../fabric-1.21.11/src/main/java') {
         include '**/weasel/FabricSlotInventory.java', '**/guide/client/PatchouliReader.java'
     }
@@ -74,6 +75,18 @@ tasks.named('processResources') {
     from('../neoforge-1.21.1/src/creatureAdvancements/resources')
     from('../neoforge-1.21.1/src/nursery/resources')
     from('../neoforge-1.21.1/src/plate/resources')
+    from('../neoforge-1.21.1/src/weaverSpider/resources') {
+        exclude 'yagens_mobs.weaver_spider.mixins.json'
+    }
+    from('../neoforge-1.21.1/src/coralCuisine/resources') {
+        include 'data/**'
+        exclude 'data/yagens_mobs/recipe/coral_fish_sandwich.json',
+                'data/yagens_mobs/recipe/tidal_fish_soup_from_cooking.json',
+                'data/yagens_mobs/recipe/desert_skate_tomato_rice.json',
+                'data/yagens_mobs/advancement/recipes/food/coral_fish_sandwich.json',
+                'data/yagens_mobs/advancement/recipes/cooking/tidal_fish_soup_from_cooking.json',
+                'data/yagens_mobs/advancement/recipes/cooking/desert_skate_tomato_rice.json'
+    }
     from new File(reference, 'resources'), {
         exclude 'data/yagens_mobs/tags/item/collector/**'
         include 'assets/**', 'data/**', 'yagens_mobs.coral_fish.mixins.json'

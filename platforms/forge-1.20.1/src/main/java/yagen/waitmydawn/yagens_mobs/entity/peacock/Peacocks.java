@@ -18,7 +18,6 @@ import net.minecraft.world.item.enchantment.Enchantment.Rarity;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.brewing.BrewingRecipeRegistry;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -90,7 +89,7 @@ public final class Peacocks {
         modBus.addListener((SpawnPlacementRegisterEvent event) -> event.register(TYPE.get(), SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Peacock::canSpawn, SpawnPlacementRegisterEvent.Operation.REPLACE));
         modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
-                BrewingRecipeRegistry.addRecipe(new PotionMix(Potions.AWKWARD, FEATHER.get(), SPRING_POTION.get()))));
+                PotionMix.register(Potions.AWKWARD, SPRING_POTION.get(), FEATHER.get())));
         MinecraftForge.EVENT_BUS.addListener(SpringMood::canApply);
         MinecraftForge.EVENT_BUS.addListener(SpringMood::beginLove);
         MinecraftForge.EVENT_BUS.addListener(SpringMood::clearInactiveLove);

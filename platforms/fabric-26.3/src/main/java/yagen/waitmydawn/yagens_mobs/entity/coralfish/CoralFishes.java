@@ -43,6 +43,7 @@ public final class CoralFishes {
     }
 
     public static void register() {
+        CoralCuisine.register();
         FabricDefaultAttributeRegistry.register(TYPE, CoralFish.attributes());
         SpawnPlacements.register(TYPE, SpawnPlacementTypes.IN_WATER, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 CoralFish::canSpawn);

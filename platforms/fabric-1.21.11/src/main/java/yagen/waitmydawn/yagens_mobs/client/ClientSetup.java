@@ -22,6 +22,8 @@ import yagen.waitmydawn.yagens_mobs.entity.rockhanger.client.LauncherPreview;
 import yagen.waitmydawn.yagens_mobs.entity.rockhanger.client.LauncherScreen;
 import yagen.waitmydawn.yagens_mobs.entity.butterfly.client.LumenRenderer;
 import yagen.waitmydawn.yagens_mobs.entity.peacock.client.PeacockRenderer;
+import yagen.waitmydawn.yagens_mobs.entity.weaverspider.client.WeaverSpiderRenderer;
+import yagen.waitmydawn.yagens_mobs.entity.weaverspider.client.WeaverMonocleView;
 import yagen.waitmydawn.yagens_mobs.entity.slumbersnail.client.SlumberSnailRenderer;
 import yagen.waitmydawn.yagens_mobs.entity.coralfish.client.CoralFishRenderer;
 import yagen.waitmydawn.yagens_mobs.entity.vulture.client.MailBagScreen;
@@ -97,6 +99,8 @@ public final class ClientSetup implements ClientModInitializer {
         LumenRenderer.register();
         SlumberSnailRenderer.register();
         PeacockRenderer.register();
+        WeaverSpiderRenderer.register();
+        WeaverMonocleView.register();
         CoralFishRenderer.register();
         yagen.waitmydawn.yagens_mobs.entity.hearthclaw.client.HearthclawClient.register();
         yagen.waitmydawn.yagens_mobs.entity.weasel.client.WeaselClient.register();

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "yagens_mobs:weaver_spider_molt",
+    "minecraft:phantom_membrane"
+  ],
+  "result": {
+    "id": "yagens_mobs:weaver_anvil_patch",
+    "count": 1
+  }
+}

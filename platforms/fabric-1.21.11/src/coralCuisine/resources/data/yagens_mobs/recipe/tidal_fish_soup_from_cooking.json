@@ -1,0 +1,26 @@
+{
+  "type": "farmersdelight:cooking",
+  "recipe_book_tab": "meals",
+  "ingredients": [
+    "#yagens_mobs:raw_coral_fish",
+    "minecraft:potato",
+    "minecraft:beetroot"
+  ],
+  "result": {
+    "id": "yagens_mobs:tidal_fish_soup",
+    "count": 1
+  },
+  "container": {
+    "id": "minecraft:bowl"
+  },
+  "cookingtime": 200,
+  "experience": 1.0,
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "farmersdelight"
+      ]
+    }
+  ]
+}

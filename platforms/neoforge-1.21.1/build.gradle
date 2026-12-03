@@ -20,6 +20,8 @@ sourceSets.main.resources.srcDir('src/creatureAdvancements/resources')
 // Recipe conditions and item registration are loader-specific until the cuisine is ported.
 sourceSets.main.java.srcDir('src/coralCuisine/java')
 sourceSets.main.resources.srcDir('src/coralCuisine/resources')
+sourceSets.main.java.srcDir('src/weaverSpider/java')
+sourceSets.main.resources.srcDir('src/weaverSpider/resources')
 
 repositories {
     mavenCentral()

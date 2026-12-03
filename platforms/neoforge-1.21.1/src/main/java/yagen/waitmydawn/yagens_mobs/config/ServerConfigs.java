@@ -34,6 +34,7 @@ public final class ServerConfigs {
     public static final Spawns CORAL_FISH = spawns(SpawnDefaults.CORAL_FISH);
     public static final Spawns HEARTHCLAW_CRAB = spawns(SpawnDefaults.HEARTHCLAW_CRAB);
     public static final Spawns PEACOCK = spawns(SpawnDefaults.PEACOCK);
+    public static final Spawns WEAVER_SPIDER = spawns(SpawnDefaults.WEAVER_SPIDER);
     public static final Spawns VELOCIPOD = spawns(SpawnDefaults.VELOCIPOD);
     public static final Spawns LUMEN_BUTTERFLY = spawns(SpawnDefaults.LUMEN_BUTTERFLY);
     public static final ModConfigSpec.IntValue ROCK_HANGER_CEILING_CLEARANCE = BUILDER

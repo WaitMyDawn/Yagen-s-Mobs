@@ -66,3 +66,6 @@ config="yagens_mobs.coral_fish.mixins.json"
 
 [[mixins]]
 config="yagens_mobs.hearthclaw.mixins.json"
+
+[[mixins]]
+config="yagens_mobs.weaver_spider.mixins.json"

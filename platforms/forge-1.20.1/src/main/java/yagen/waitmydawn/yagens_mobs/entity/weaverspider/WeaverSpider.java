@@ -1,0 +1,494 @@
+package yagen.waitmydawn.yagens_mobs.entity.weaverspider;
+
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.BreedGoal;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.living.BabyEntitySpawnEvent;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+public final class WeaverSpider extends Animal implements GeoEntity {
+    private static final EntityDataAccessor<Integer> PATTERN =
+            SynchedEntityData.defineId(WeaverSpider.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Byte> ACTION =
+            SynchedEntityData.defineId(WeaverSpider.class, EntityDataSerializers.BYTE);
+    private static final byte IDLE = 0;
+    private static final byte FEED = 1;
+    private static final byte WEAVE = 2;
+    private static final RawAnimation IDLE_ANIMATION = RawAnimation.begin().thenLoop("animation.weaver_spider.idle");
+    private static final RawAnimation WALK_ANIMATION = RawAnimation.begin().thenLoop("animation.weaver_spider.walk");
+    private static final RawAnimation FEED_ANIMATION = RawAnimation.begin().thenPlayAndHold("animation.weaver_spider.feed");
+    private static final RawAnimation WEAVE_ANIMATION = RawAnimation.begin().thenLoop("animation.weaver_spider.weave");
+    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private final EnchantmentStock stock = new EnchantmentStock();
+    private ResourceLocation specialist;
+    private long seenDay = Long.MIN_VALUE;
+    private long growthDay = Long.MIN_VALUE;
+    private long nextWeaveTick;
+    private int feedTicks;
+    private boolean unbinding;
+    private int breakthrough;
+    private boolean reserve;
+    private boolean doubleWeave;
+    private boolean shedMolt;
+
+    WeaverSpider(EntityType<? extends WeaverSpider> type, Level level) {
+        super(type, level);
+    }
+
+    static AttributeSupplier.Builder attributes() {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 16).add(Attributes.ARMOR, 2)
+                .add(Attributes.MOVEMENT_SPEED, .24).add(Attributes.ATTACK_DAMAGE, 3).add(Attributes.FOLLOW_RANGE, 20);
+    }
+
+    static boolean canSpawn(EntityType<WeaverSpider> type, ServerLevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
+        if (reason == MobSpawnType.CHUNK_GENERATION) return false;
+        if (reason != MobSpawnType.NATURAL) return true;
+        return level instanceof ServerLevel server && WeaverSpawning.isNaturalSite(server, pos);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(PATTERN, WeaverPattern.ORDINARY.ordinal());
+        entityData.define(ACTION, IDLE);
+    }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.05, false));
+        goalSelector.addGoal(2, new BreedGoal(this, 1.0));
+        goalSelector.addGoal(3, new DroppedEnchantmentGoal(this));
+        goalSelector.addGoal(4, new ShelfWeavingGoal(this));
+        goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, .85));
+        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6));
+        goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+        targetSelector.addGoal(1, new HurtByTargetGoal(this));
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return false;
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return entityData.get(ACTION) == IDLE && getTarget() == null ? WeaverSpiders.AMBIENT.get() : null;
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 300;
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state) {
+        playSound(WeaverSpiders.STEP.get(), .14F, isBaby() ? 1.16F : .95F);
+    }
+
+    @Override
+    public boolean isFood(ItemStack held) {
+        return held.is(Items.STRING);
+    }
+
+    @Override
+    public boolean canFallInLove() {
+        return !stock.isEmpty() && super.canFallInLove();
+    }
+
+    @Override
+    public boolean canMate(Animal other) {
+        return other instanceof WeaverSpider spider && !stock.isEmpty() && !spider.stock.isEmpty() && super.canMate(other);
+    }
+
+    @Override
+    public WeaverSpider getBreedOffspring(ServerLevel level, AgeableMob parent) {
+        return WeaverSpiders.TYPE.get().create(level);
+    }
+
+    @Override
+    public void spawnChildFromBreeding(ServerLevel level, Animal mate) {
+        if (!(mate instanceof WeaverSpider other) || !canMate(other)) return;
+        var event = new BabyEntitySpawnEvent(this, mate, getBreedOffspring(level, mate));
+        if (MinecraftForge.EVENT_BUS.post(event)) {
+            setAge(6000);
+            mate.setAge(6000);
+            resetLove();
+            mate.resetLove();
+            return;
+        }
+        var child = event.getChild();
+        if (child == null) return;
+        child.setBaby(true);
+        child.moveTo(getX(), getY(), getZ(), 0, 0);
+        if (child instanceof WeaverSpider juvenile) {
+            var egg = WeaverEggBlock.lay(level, blockPosition());
+            if (egg == null) return;
+            stock.giveHalfTo(juvenile.stock, random);
+            other.stock.giveHalfTo(juvenile.stock, random);
+            refreshPattern();
+            other.refreshPattern();
+            juvenile.refreshPattern();
+            egg.store(juvenile.stock.save());
+        } else if (!level.addFreshEntity(child)) {
+            return;
+        }
+        finalizeSpawnChildFromBreeding(level, mate, child);
+    }
+
+    @Override
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        var held = player.getItemInHand(hand);
+        if (held.is(WeaverSpiders.MONOCLE.get())) {
+            if (player instanceof ServerPlayer serverPlayer) MonocleSnapshot.send(serverPlayer, this);
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        if (held.getItem() instanceof WeaverBait bait) {
+            if (!level().isClientSide) feedBait(player, held, bait.kind);
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        if (held.is(WeaverSpiders.COCOON.get())) {
+            if (isBaby()) return InteractionResult.PASS;
+            if (!level().isClientSide) feedCocoon(player, hand, held);
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        if (isBaby() || EnchantmentHelper.getEnchantments(held).isEmpty()) return super.mobInteract(player, hand);
+        if (level().isClientSide) return InteractionResult.SUCCESS;
+        var meal = prepareMeal(held);
+        if (meal != null) {
+            if (held.getCount() == 1) {
+                player.setItemInHand(hand, meal.remainder());
+                finishMeal(meal);
+            } else if (player.getInventory().add(meal.remainder()) || dropMealRemainder(player, meal.remainder())) {
+                held.shrink(1);
+                finishMeal(meal);
+            }
+        }
+        return InteractionResult.CONSUME;
+    }
+
+    private record Meal(ItemStack remainder, Map<ResourceLocation, Integer> credit) {}
+
+    private void feedCocoon(Player player, InteractionHand hand, ItemStack held) {
+        var stored = WeaverCocoon.read(held);
+        if (!stored.transferTo(stock)) {
+            player.displayClientMessage(Component.translatable("weaver_spider.cocoon.no_transfer"), true);
+            return;
+        }
+        if (stored.isEmpty()) player.setItemInHand(hand, ItemStack.EMPTY);
+        else WeaverCocoon.write(held, stored);
+        refreshPattern();
+        startFeedingAnimation();
+    }
+
+    private void feedBait(Player player, ItemStack held, WeaverBait.Kind kind) {
+        boolean accepted = !isBaby() && switch (kind) {
+            case UNBINDING -> !unbinding;
+            case SHUFFLE -> stock.shuffle(random);
+            case BREAKTHROUGH -> breakthrough < 3;
+            case REDISTRIBUTE -> stock.redistribute();
+            case RESERVE -> specialist != null && !reserve;
+            case DOUBLE_WEAVE -> !doubleWeave;
+        };
+        if (!accepted) {
+            player.displayClientMessage(Component.translatable("weaver_spider.bait.unavailable"), true);
+            return;
+        }
+        switch (kind) {
+            case UNBINDING -> unbinding = true;
+            case BREAKTHROUGH -> breakthrough++;
+            case RESERVE -> reserve = true;
+            case DOUBLE_WEAVE -> doubleWeave = true;
+            case SHUFFLE, REDISTRIBUTE -> refreshPattern();
+        }
+        var name = held.getHoverName();
+        if (!player.getAbilities().instabuild) held.shrink(1);
+        startFeedingAnimation();
+        player.displayClientMessage(Component.translatable("weaver_spider.bait.accepted", name), true);
+    }
+
+    private boolean dropMealRemainder(Player player, ItemStack remainder) {
+        var drop = new ItemEntity(level(), player.getX(), player.getY() + .25, player.getZ(), remainder);
+        drop.setThrower(player.getUUID());
+        drop.setDefaultPickUpDelay();
+        return level().addFreshEntity(drop);
+    }
+
+    boolean readyToForage() {
+        return !isBaby() && feedTicks == 0 && !isInLove() && getTarget() == null;
+    }
+
+    boolean canEat(ItemStack held) {
+        for (var entry : EnchantmentHelper.getEnchantments(held).entrySet()) {
+            if (edibleEnchantment(entry.getKey(), entry.getValue()) != null) return true;
+        }
+        return false;
+    }
+
+    void eatDropped(ItemEntity item) {
+        if (!readyToForage() || !item.isAlive() || !(level() instanceof ServerLevel server)) return;
+        var source = item.getItem();
+        var meal = prepareMeal(source);
+        if (meal == null) return;
+        if (source.getCount() == 1) {
+            item.setItem(meal.remainder());
+        } else {
+            // Keep the original stack and the stock intact if the detached remainder cannot enter the world.
+            var detached = item.copy();
+            var itemData = new CompoundTag();
+            item.addAdditionalSaveData(itemData);
+            itemData.put("Item", meal.remainder().save(new CompoundTag()));
+            detached.readAdditionalSaveData(itemData);
+            if (!server.addFreshEntity(detached)) return;
+            source.shrink(1);
+            item.setItem(source);
+        }
+        finishMeal(meal);
+    }
+
+    private ResourceLocation edibleEnchantment(Enchantment enchantment, int level) {
+        var key = BuiltInRegistries.ENCHANTMENT.getKey(enchantment);
+        if (key == null || !unbinding && specialist != null && !specialist.equals(key)
+                || level > enchantment.getMaxLevel()) return null;
+        return stock.canAdd(key, EnchantmentStock.cost(level)) ? key : null;
+    }
+
+    private Meal prepareMeal(ItemStack held) {
+        var enchantments = EnchantmentHelper.getEnchantments(held);
+        var remainder = new LinkedHashMap<>(enchantments);
+        var credit = new HashMap<ResourceLocation, Integer>();
+        for (var entry : enchantments.entrySet()) {
+            int level = entry.getValue();
+            var id = edibleEnchantment(entry.getKey(), level);
+            if (id == null) continue;
+            remainder.remove(entry.getKey());
+            credit.put(id, EnchantmentStock.cost(level));
+        }
+        if (credit.isEmpty()) return null;
+        boolean emptiedBook = remainder.isEmpty() && held.is(Items.ENCHANTED_BOOK);
+        var result = emptiedBook ? new ItemStack(Items.BOOK) : held.copyWithCount(1);
+        if (emptiedBook && held.hasTag()) result.setTag(held.getTag().copy());
+        if (result.getTag() != null) result.getTag().remove("StoredEnchantments");
+        EnchantmentHelper.setEnchantments(remainder, result);
+        return new Meal(result, credit);
+    }
+
+    private void finishMeal(Meal meal) {
+        meal.credit().forEach(stock::add);
+        unbinding = false;
+        refreshPattern();
+        startFeedingAnimation();
+    }
+
+    private void startFeedingAnimation() {
+        feedTicks = 36;
+        entityData.set(ACTION, FEED);
+        getNavigation().stop();
+        playSound(WeaverSpiders.FEED.get(), .68F, getVoicePitch());
+    }
+
+    @Override
+    protected void ageBoundaryReached() {
+        super.ageBoundaryReached();
+        if (level() instanceof ServerLevel server && !isBaby() && !shedMolt && isAlive()) {
+            shedMolt = true;
+            if (server.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) spawnAtLocation(WeaverSpiders.MOLT.get());
+        }
+    }
+
+    @Override
+    protected boolean shouldDropLoot() {
+        return true;
+    }
+
+    @Override
+    protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
+        super.dropCustomDeathLoot(source, looting, recentlyHit);
+        var recovered = new EnchantmentStock();
+        stock.snapshot().forEach((id, points) -> recovered.add(id, points / 4));
+        spawnAtLocation(WeaverCocoon.pack(recovered));
+
+        int count = random.nextInt(3);
+        for (int roll = 0; roll < looting; roll++) {
+            if (random.nextBoolean()) count++;
+        }
+        var limbs = new ItemStack(WeaverSpiders.LIMB.get(), count);
+        while (!limbs.isEmpty()) spawnAtLocation(limbs.split(limbs.getMaxStackSize()));
+    }
+
+    @Override
+    public void aiStep() {
+        boolean wasBaby = isBaby();
+        super.aiStep();
+        if (!(level() instanceof ServerLevel server)) return;
+        if (feedTicks > 0 && --feedTicks == 0 && entityData.get(ACTION) == FEED) entityData.set(ACTION, IDLE);
+        long today = Math.floorDiv(server.getServer().overworld().getDayTime(), 24000);
+        // A newly loaded entity records the current day without replaying unloaded dawns.
+        if (!isBaby() && seenDay != Long.MIN_VALUE && today > seenDay && today > growthDay) {
+            stock.grow(random, specialist, id -> enchantment(id).isPresent());
+            growthDay = today;
+            refreshPattern();
+        }
+        if (seenDay == Long.MIN_VALUE) growthDay = Math.max(today, growthDay);
+        if (seenDay == Long.MIN_VALUE || wasBaby && !isBaby()) {
+            refreshPattern();
+        }
+        seenDay = today;
+    }
+
+    void setWeaving(boolean weaving) {
+        if (weaving && feedTicks == 0) entityData.set(ACTION, WEAVE);
+        else if (!weaving && entityData.get(ACTION) == WEAVE) entityData.set(ACTION, IDLE);
+    }
+
+    boolean readyToWeave() {
+        return readyToForage() && !stock.isEmpty() && level().getGameTime() >= nextWeaveTick;
+    }
+
+    boolean hasBookEnchantments() {
+        return reserve ? new WeavePlanner(this, breakthrough, true).hasChoices()
+                : stock.any(id -> enchantment(id).isPresent());
+    }
+
+    WeavePlanner.Book weave(ItemStack source) {
+        return new WeavePlanner(this, breakthrough, reserve).weave(source, doubleWeave);
+    }
+
+    void finishBook(WeavePlanner.Book book) {
+        book.debits().forEach(stock::remove);
+        breakthrough = 0;
+        reserve = false;
+        doubleWeave = false;
+        nextWeaveTick = level().getGameTime() + 100;
+        refreshPattern();
+        playSound(SoundEvents.ENCHANTMENT_TABLE_USE, .7F, 1.15F);
+    }
+
+    Optional<Enchantment> enchantment(ResourceLocation id) {
+        return BuiltInRegistries.ENCHANTMENT.getOptional(id);
+    }
+
+    private void refreshPattern() {
+        var displayed = stock.dominant(id -> enchantment(id).isPresent());
+        specialist = isBaby() ? null : displayed;
+        var pattern = displayed == null ? WeaverPattern.ORDINARY
+                : enchantment(displayed).map(WeaverPattern::classify).orElse(WeaverPattern.UNKNOWN);
+        entityData.set(PATTERN, pattern.ordinal());
+    }
+
+    public WeaverPattern pattern() {
+        return WeaverPattern.byId(entityData.get(PATTERN));
+    }
+
+    Map<ResourceLocation, Integer> points() {
+        return stock.snapshot();
+    }
+
+    void inheritPoints(CompoundTag stored) {
+        stock.load(stored);
+        refreshPattern();
+    }
+
+    ResourceLocation specialist() {
+        return specialist;
+    }
+
+    CompoundTag activeBaits() {
+        var baits = new CompoundTag();
+        if (unbinding) baits.putBoolean("Unbinding", true);
+        if (breakthrough > 0) baits.putInt("Breakthrough", breakthrough);
+        if (reserve) baits.putBoolean("Reserve", true);
+        if (doubleWeave) baits.putBoolean("DoubleWeave", true);
+        return baits;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag nbt) {
+        super.addAdditionalSaveData(nbt);
+        nbt.put("EnchantmentPoints", stock.save());
+        if (specialist != null) nbt.putString("Specialist", specialist.toString());
+        nbt.putLong("LastWeaverGrowthDay", growthDay);
+        nbt.putLong("NextWeaveTick", nextWeaveTick);
+        nbt.putBoolean("ShedMolt", shedMolt);
+        var baits = activeBaits();
+        if (!baits.isEmpty()) nbt.put("WeaverBaits", baits);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag nbt) {
+        shedMolt = nbt.getBoolean("ShedMolt");
+        super.readAdditionalSaveData(nbt);
+        stock.load(nbt.getCompound("EnchantmentPoints"));
+        growthDay = nbt.contains("LastWeaverGrowthDay", Tag.TAG_LONG) ? nbt.getLong("LastWeaverGrowthDay") : Long.MIN_VALUE;
+        nextWeaveTick = nbt.getLong("NextWeaveTick");
+        var baits = nbt.getCompound("WeaverBaits");
+        unbinding = baits.getBoolean("Unbinding");
+        breakthrough = Math.max(0, Math.min(3, baits.getInt("Breakthrough")));
+        reserve = baits.getBoolean("Reserve");
+        doubleWeave = baits.getBoolean("DoubleWeave");
+        seenDay = Long.MIN_VALUE;
+        refreshPattern();
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "movement", 3, state -> switch (entityData.get(ACTION)) {
+            case FEED -> state.setAndContinue(FEED_ANIMATION);
+            case WEAVE -> state.setAndContinue(WEAVE_ANIMATION);
+            default -> state.setAndContinue(state.isMoving() ? WALK_ANIMATION : IDLE_ANIMATION);
+        }));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return animations;
+    }
+}

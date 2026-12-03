@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#yagens_mobs:cooked_coral_fish",
+    "minecraft:baked_potato",
+    "minecraft:beetroot",
+    "minecraft:bowl"
+  ],
+  "result": {
+    "id": "yagens_mobs:tidal_fish_soup",
+    "count": 1
+  }
+}

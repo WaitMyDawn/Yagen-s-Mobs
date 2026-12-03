@@ -37,7 +37,9 @@ public final class CreativeTabOrder {
             "raw_horn_coral_fish", "cooked_horn_coral_fish", "horn_coral_fish_oil", "coral_nursery_bed",
             "coral_fish_roll", "tidal_fish_soup", "surf_and_sand_skewer", "coral_fish_sandwich", "desert_skate_tomato_rice",
             "hearthclaw_crab_spawn_egg", "hearthclaw_kitchen", "hearthclaw_food_cabinet", "hearthclaw_shell_fragment", "hearthclaw_plate",
-            "peacock_spawn_egg", "peacock_feather", "feather_fan"
+            "peacock_spawn_egg", "peacock_feather", "feather_fan",
+            "weaver_spider_spawn_egg", "weaver_spider_monocle", "unbinding_thread_bait", "shuffle_thread_bait",
+            "breakthrough_thread_bait", "redistribute_thread_bait", "reserve_thread_bait", "double_weave_thread_bait"
     );
 
     private CreativeTabOrder() {}

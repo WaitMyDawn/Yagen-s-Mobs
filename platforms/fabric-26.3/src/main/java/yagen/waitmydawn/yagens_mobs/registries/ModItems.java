@@ -1,8 +1,10 @@
 package yagen.waitmydawn.yagens_mobs.registries;
 
 import yagen.waitmydawn.yagens_mobs.entity.peacock.Peacocks;
+import yagen.waitmydawn.yagens_mobs.entity.weaverspider.WeaverSpiders;
 import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralFishBucket;
 import yagen.waitmydawn.yagens_mobs.entity.slumbersnail.SlumberSnails;
+import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralCuisine;
 import java.util.Map;
 import java.util.EnumMap;
 import net.minecraft.world.level.block.DispenserBlock;
@@ -30,6 +32,8 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.MobBucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import yagen.waitmydawn.yagens_mobs.entity.velocipod.VelocipodWingCase;
+import yagen.waitmydawn.yagens_mobs.entity.velocipod.VelocipodWhistleRecipe;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.SpawnEggItem;
@@ -76,6 +80,10 @@ public final class ModItems {
             properties -> new SpawnEggItem(properties.spawnEgg(ModEntities.BUBBLE_SALAMANDER.get())));
     public static final Supplier<SpawnEggItem> VELOCIPOD_SPAWN_EGG = item("velocipod_spawn_egg",
             properties -> new SpawnEggItem(properties.spawnEgg(ModEntities.VELOCIPOD.get())));
+    public static final Supplier<VelocipodWingCase> VELOCIPOD_WING_CASE = item("velocipod_wing_case",
+            properties -> new VelocipodWingCase(properties.stacksTo(1)));
+    public static final Supplier<VelocipodWingCase.Whistle> VELOCIPOD_WHISTLE = item("velocipod_whistle",
+            properties -> new VelocipodWingCase.Whistle(properties.stacksTo(1)));
     public static final Supplier<SpawnEggItem> LUMEN_BUTTERFLY_SPAWN_EGG = item("lumen_butterfly_spawn_egg",
             properties -> new SpawnEggItem(properties.spawnEgg(LumenButterflies.TYPE.get())));
 
@@ -130,6 +138,8 @@ public final class ModItems {
     }
 
     public static void register() {
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER,
+                Identifier.fromNamespaceAndPath(ModIdentity.ID, "velocipod_whistle"), VelocipodWhistleRecipe.SERIALIZER);
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
             var salamander = BUBBLE_SALAMANDER_BUCKET.get();
             var coralFish = CORAL_FISH_BUCKET.get();
@@ -148,14 +158,17 @@ public final class ModItems {
                         .icon(() -> COOKED_DESERT_SKATE.get().getDefaultInstance())
                         .displayItems((parameters, output) -> {
                             SlumberSnails.addCreativeItems(output);
+                            CoralCuisine.addCreativeItems(output);
                             yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs.addCreativeItems(output);
                             output.accept(Peacocks.FEATHER);
                             output.accept(Peacocks.FAN);
+                            WeaverSpiders.addCreativeItems(output);
                             ENTRIES.stream()
                                 .filter(item -> item != AIR_BLADDER.get())
                                 .forEach(output::accept);
                             output.accept(yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs.EGG);
                             output.accept(Peacocks.EGG);
+                            output.accept(WeaverSpiders.EGG);
                         })
                         .build());
         CreativeModeTabEvents.MODIFY_OUTPUT_ALL.register((tab, entries) -> {

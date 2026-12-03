@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:string"
+    },
+    {
+      "item": "minecraft:string"
+    },
+    {
+      "item": "minecraft:honeycomb"
+    },
+    {
+      "item": "yagens_mobs:rock_silk"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "item": "yagens_mobs:reserve_thread_bait"
+  }
+}

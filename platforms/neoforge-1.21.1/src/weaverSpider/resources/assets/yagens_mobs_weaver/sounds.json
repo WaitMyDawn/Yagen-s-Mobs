@@ -1,0 +1,26 @@
+{
+  "weaver_spider.ambient": {
+    "subtitle": "subtitles.yagens_mobs.weaver_spider.ambient",
+    "sounds": [
+      "yagens_mobs_weaver:entity/weaver_spider/ambient_1",
+      "yagens_mobs_weaver:entity/weaver_spider/ambient_2",
+      "yagens_mobs_weaver:entity/weaver_spider/ambient_3"
+    ]
+  },
+  "weaver_spider.step": {
+    "subtitle": "subtitles.yagens_mobs.weaver_spider.step",
+    "sounds": [
+      "yagens_mobs_weaver:entity/weaver_spider/step_1",
+      "yagens_mobs_weaver:entity/weaver_spider/step_2",
+      "yagens_mobs_weaver:entity/weaver_spider/step_3"
+    ]
+  },
+  "weaver_spider.feed": {
+    "subtitle": "subtitles.yagens_mobs.weaver_spider.feed",
+    "sounds": [
+      "yagens_mobs_weaver:entity/weaver_spider/feed_1",
+      "yagens_mobs_weaver:entity/weaver_spider/feed_2",
+      "yagens_mobs_weaver:entity/weaver_spider/feed_3"
+    ]
+  }
+}

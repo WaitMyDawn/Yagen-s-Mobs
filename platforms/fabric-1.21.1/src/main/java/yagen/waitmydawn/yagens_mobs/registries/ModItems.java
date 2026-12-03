@@ -36,6 +36,7 @@ import net.minecraft.world.item.SpawnEggItem;
 import yagen.waitmydawn.yagens_mobs.entity.butterfly.LumenButterflies;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 import yagen.waitmydawn.yagens_mobs.entity.peacock.Peacocks;
+import yagen.waitmydawn.yagens_mobs.entity.weaverspider.WeaverSpiders;
 import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralFishBucket;
 import yagen.waitmydawn.yagens_mobs.entity.velocipod.VelocipodWingCase;
 import yagen.waitmydawn.yagens_mobs.entity.bubblesalamander.BubbleSalamanderBucket;
@@ -155,12 +156,14 @@ public final class ModItems {
                             output.accept(HearthclawCrabs.CABINET_ITEM.get());
                             output.accept(HearthclawCrabs.SHELL_FRAGMENT.get());
                             output.accept(ServingPlates.ITEM.get());
+                            WeaverSpiders.addCreativeItems(output);
                             ENTRIES.stream()
                                 .filter(item -> item != AIR_BLADDER.get())
                                 .filter(item -> item != FIELD_GUIDE.get() || FieldGuide.isAvailable())
                                 .forEach(output::accept);
                             output.accept(CoralFishes.EGG);
                             output.accept(HearthclawCrabs.EGG.get());
+                            output.accept(WeaverSpiders.EGG);
                         })
                         .build());
         ItemGroupEvents.MODIFY_ENTRIES_ALL.register((tab, entries) -> {

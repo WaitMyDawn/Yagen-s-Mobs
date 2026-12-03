@@ -72,6 +72,7 @@ public final class CoralFishes {
     }
 
     public static void register() {
+        CoralCuisine.register();
         FabricBrewingRecipeRegistryBuilder.BUILD.register(builder -> {
             for (var item : ITEMS) {
                 if (item instanceof CoralOilItem) builder.addMix(Potions.AWKWARD, item, Potions.NIGHT_VISION);
@@ -90,5 +91,6 @@ public final class CoralFishes {
 
     public static void addCreativeItems(CreativeModeTab.Output output) {
         ITEMS.forEach(output::accept);
+        CoralCuisine.addCreativeItems(output);
     }
 }

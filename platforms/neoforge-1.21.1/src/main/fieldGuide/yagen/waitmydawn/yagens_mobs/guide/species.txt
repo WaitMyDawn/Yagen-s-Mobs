@@ -1,3 +1,4 @@
 coral_fish
 hearthclaw_crab
 peacock
+weaver_spider

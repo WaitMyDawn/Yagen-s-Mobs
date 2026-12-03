@@ -3,7 +3,7 @@ package yagen.waitmydawn.yagens_mobs.core;
 public enum SpawnDefaults {
     DESERT_SKATE("desert_skate", 3, 3, 4),
     CONDROC("condroc", 8, 1, 3),
-    ROCK_HANGER("rock_hanger", 10, 1, 1),
+    ROCK_HANGER("rock_hanger", 30, 1, 1),
     BUBBLE_SALAMANDER("bubble_salamander", 5, 1, 2),
     VELOCIPOD("velocipod", 6, 1, 2),
     LUMEN_BUTTERFLY("lumen_butterfly", 8, 2, 4),
@@ -13,7 +13,8 @@ public enum SpawnDefaults {
     SLUMBER_SNAIL("slumber_snail", 4, 1, 2),
     CORAL_FISH("coral_fish", 8, 2, 6),
     HEARTHCLAW_CRAB("hearthclaw_crab", 20, 1, 2),
-    PEACOCK("peacock", HEARTHCLAW_CRAB.weight, 1, 2);
+    PEACOCK("peacock", HEARTHCLAW_CRAB.weight, 1, 2),
+    WEAVER_SPIDER("weaver_spider", 6, 1, 2);
 
     public static final double DESERT_SKATE_JUVENILE_CHANCE = 0.25;
     public static final double CONDROC_JUVENILE_CHANCE = 0.20;

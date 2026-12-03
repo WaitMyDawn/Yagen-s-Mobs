@@ -19,9 +19,11 @@ import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import yagen.waitmydawn.yagens_mobs.entity.bubblesalamander.BladderDive;
 import yagen.waitmydawn.yagens_mobs.entity.butterfly.LumenButterflies;
+import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralCuisine;
 import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralFishes;
 import yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs;
 import yagen.waitmydawn.yagens_mobs.entity.peacock.Peacocks;
+import yagen.waitmydawn.yagens_mobs.entity.weaverspider.WeaverSpiders;
 import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 import yagen.waitmydawn.yagens_mobs.config.ClientConfigs;
 import yagen.waitmydawn.yagens_mobs.config.ServerConfigs;
@@ -42,8 +44,7 @@ import yagen.waitmydawn.yagens_mobs.entity.vulture.transport.StationData;
 public final class YagensMobs {
     public static final String MODID = ModIdentity.ID;
 
-    public YagensMobs() {
-        FMLJavaModLoadingContext container = FMLJavaModLoadingContext.get();
+    public YagensMobs(FMLJavaModLoadingContext container) {
         IEventBus modBus = container.getModEventBus();
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfigs.SPEC, ModIdentity.CLIENT_CONFIG);
         container.registerConfig(ModConfig.Type.SERVER, ServerConfigs.SPEC, ModIdentity.SERVER_CONFIG);
@@ -51,8 +52,10 @@ public final class YagensMobs {
         LumenButterflies.register(modBus);
         SlumberSnails.register(modBus);
         CoralFishes.register(modBus);
+        CoralCuisine.register(modBus);
         HearthclawCrabs.register(modBus);
         Peacocks.register(modBus);
+        WeaverSpiders.register(modBus);
         yagen.waitmydawn.yagens_mobs.entity.weasel.SnowcacheWeasels.register(modBus);
         yagen.waitmydawn.yagens_mobs.entity.salvage.SalvageRays.register(modBus);
         ModBlocks.register(modBus);

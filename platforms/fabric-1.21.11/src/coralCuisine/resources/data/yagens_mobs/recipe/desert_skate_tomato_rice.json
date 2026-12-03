@@ -1,0 +1,27 @@
+{
+  "type": "farmersdelight:cooking",
+  "recipe_book_tab": "meals",
+  "ingredients": [
+    "yagens_mobs:raw_desert_skate",
+    "#c:crops/rice",
+    "farmersdelight:tomato_sauce",
+    "#c:crops/onion"
+  ],
+  "result": {
+    "id": "yagens_mobs:desert_skate_tomato_rice",
+    "count": 1
+  },
+  "container": {
+    "id": "minecraft:bowl"
+  },
+  "cookingtime": 200,
+  "experience": 1.0,
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "farmersdelight"
+      ]
+    }
+  ]
+}
