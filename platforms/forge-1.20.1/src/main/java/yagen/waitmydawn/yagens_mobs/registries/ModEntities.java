@@ -94,7 +94,7 @@ public final class ModEntities {
                 BubbleSalamander::checkSpawnPlacement, SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(DESERT_SKATE.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 DesertSkate::checkSpawnPlacement, SpawnPlacementRegisterEvent.Operation.REPLACE);
-        event.register(VULTURE.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+        event.register(VULTURE.get(), SpawnPlacements.Type.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING,
                 Vulture::checkSpawnPlacement, SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(ROCK_HANGER.get(), SpawnPlacements.Type.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 RockHanger::checkSpawnPlacement, SpawnPlacementRegisterEvent.Operation.REPLACE);

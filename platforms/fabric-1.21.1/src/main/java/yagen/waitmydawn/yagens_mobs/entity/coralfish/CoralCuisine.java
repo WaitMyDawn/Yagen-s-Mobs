@@ -21,12 +21,12 @@ final class CoralCuisine {
     private static final ResourceKey<MobEffect> NOURISHMENT = ResourceKey.create(Registries.MOB_EFFECT,
             ResourceLocation.fromNamespaceAndPath(FARMERS_DELIGHT, "nourishment"));
 
-    private static final Item FISH_ROLL = item("coral_fish_roll", new Item.Properties().food(food(5, 3).fast().build()));
+    private static final Item FISH_ROLL = item("coral_fish_roll", new Item.Properties().food(food(DishNutrition.KELP_FISH_ROLL).fast().build()));
     private static final Item FISH_SOUP = item("tidal_fish_soup",
-            new Item.Properties().stacksTo(16).food(food(7, 6).usingConvertsTo(Items.BOWL)
+            new Item.Properties().stacksTo(16).food(food(DishNutrition.TIDAL_FISH_SOUP).usingConvertsTo(Items.BOWL)
                     .effect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 20 * 20), 1F).build()));
-    private static final Item SKEWER = item("surf_and_sand_skewer", new Item.Properties().food(food(9, 8).build()));
-    private static final Item SANDWICH = item("coral_fish_sandwich", new Item.Properties().food(food(10, 8).build()));
+    private static final Item SKEWER = item("surf_and_sand_skewer", new Item.Properties().food(food(DishNutrition.SURF_AND_SAND_SKEWER).build()));
+    private static final Item SANDWICH = item("coral_fish_sandwich", new Item.Properties().food(food(DishNutrition.CORAL_FISH_SANDWICH).build()));
     private static final Item TOMATO_RICE = item("desert_skate_tomato_rice",
             new Item.Properties().stacksTo(16).food(tomatoRice().build()));
 
@@ -52,11 +52,11 @@ final class CoralCuisine {
         return Registry.register(BuiltInRegistries.ITEM, CoralFishes.id(path), new Item(properties));
     }
 
-    private static FoodProperties.Builder food(int hunger, float saturation) {
-        return new FoodProperties.Builder().nutrition(hunger).saturationModifier(saturation / (2 * hunger));
+    private static FoodProperties.Builder food(DishNutrition dish) {
+        return new FoodProperties.Builder().nutrition(dish.hunger).saturationModifier(dish.saturationModifier());
     }
 
     private static FoodProperties.Builder tomatoRice() {
-        return food(12, 10).usingConvertsTo(Items.BOWL);
+        return food(DishNutrition.DESERT_SKATE_TOMATO_RICE).usingConvertsTo(Items.BOWL);
     }
 }

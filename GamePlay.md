@@ -130,7 +130,7 @@ Regular creature entries use `weight`, `minGroupSize`, and `maxGroupSize`. Set `
 
 NeoForge 1.21.1 中，模组生物都可以随区块保存，远离玩家也会保留。秃鹫可在露天陆地或树冠上方 0–3 格入场；吊岩兽也会从距洞顶 1–4 格的空气中寻找天然锚点，仍须满足黑暗与 16 格净空。 / On NeoForge 1.21.1, the mod's creatures survive distance-based despawning and save with their chunks. Condrocs can spawn up to three blocks above exposed ground or foliage. Rock Hangers can also find an anchor from air within four blocks of a cave ceiling. Darkness and 16 blocks of clearance still apply.
 
-NeoForge 1.21.1 的普通洞穴吊岩兽和峡谷秃鹫在自然补刷时，只有符合对应地形的落点才会把它们加入候选池。溶洞和繁茂洞穴的吊岩兽，以及热带草原、沙漠和恶地的秃鹫，继续使用各自的群系条目。 / In NeoForge 1.21.1, ordinary-cave Rock Hangers and ravine Condrocs enter the natural spawn pool only at positions with suitable terrain. Dripstone and lush cave Rock Hangers, and savanna, desert, and badlands Condrocs, retain their biome entries.
+五个版本的普通洞穴吊岩兽和峡谷秃鹫在自然补刷时，只有符合对应地形的落点才会把它们加入候选池。溶洞和繁茂洞穴的吊岩兽，以及热带草原、沙漠和恶地的秃鹫，继续使用各自的群系条目。 / On all five platforms, ordinary-cave Rock Hangers and ravine Condrocs enter the natural spawn pool only at positions with suitable terrain. Dripstone and lush cave Rock Hangers, and savanna, desert, and badlands Condrocs, retain their biome entries.
 
 ### 宠物停火与避险 / Pet commands and hazards
 
@@ -573,19 +573,19 @@ All five raw Coral Fish can feed cats, ocelots and Bubble Salamanders or bait De
 
 | 菜品 | 制作 | 饱食度 / 饱和度与效果（每份） |
 | --- | --- | --- |
-| 海苔鱼卷 | 熟珊瑚鱼、干海带、面包，无序合成两份 | 5 / 3，0.8 秒吃完 |
-| 潮汐鱼汤 | 熟珊瑚鱼、烤马铃薯、甜菜根和碗，无序合成一份。农夫乐事的厨锅也可用生珊瑚鱼、马铃薯和甜菜根烹煮，再用碗盛出 | 7 / 6，20 秒海豚的恩惠，吃完返还碗 |
-| 海陆烤串 | 熟珊瑚鱼、熟沙漠鳐鱼肉、胡萝卜和木棍，无序合成两串 | 9 / 8，兼容饮水模组时补水 |
-| 珊瑚鱼三明治 | 需要农夫乐事。熟珊瑚鱼、面包、番茄和卷心菜，无序合成一份 | 10 / 8 |
-| 鳐鱼番茄炖饭 | 需要农夫乐事。用厨锅烹煮生沙漠鳐鱼肉、稻米、番茄酱和洋葱，再用碗盛出 | 12 / 10，3 分钟滋养，吃完返还碗，兼容饮水模组时补水 |
+| 海苔鱼卷 | 熟珊瑚鱼、干海带、面包，无序合成两份 | 7 / 6.5，0.8 秒吃完 |
+| 潮汐鱼汤 | 熟珊瑚鱼、烤马铃薯、甜菜根和一个碗，无序合成一份。农夫乐事的厨锅也可用生珊瑚鱼、马铃薯和甜菜根烹煮，再用碗盛出一份 | 14 / 14，20 秒海豚的恩惠，吃完返还碗 |
+| 海陆烤串 | 熟珊瑚鱼、熟沙漠鳐鱼肉、胡萝卜和木棍，无序合成两串 | 12 / 11，兼容饮水模组时补水 |
+| 珊瑚鱼三明治 | 需要农夫乐事。熟珊瑚鱼、面包、番茄和卷心菜，无序合成一份 | 16 / 14.5 |
+| 鳐鱼番茄炖饭 | 需要农夫乐事。用厨锅烹煮生沙漠鳐鱼肉、稻米、番茄酱和洋葱，再用碗盛出 | 11 / 7，3 分钟滋养，吃完返还碗，兼容饮水模组时补水 |
 
 | Dish | Recipe | Hunger / saturation and effects per serving |
 | --- | --- | --- |
-| Kelp Fish Roll | Shapelessly craft two rolls from cooked Coral Fish, dried kelp and bread | 5 / 3, eaten in 0.8 seconds |
-| Tidal Fish Soup | Shapelessly craft one from cooked Coral Fish, a baked potato, a beetroot and a bowl. With Farmer's Delight, cook raw Coral Fish, a potato and beetroot in a Cooking Pot and serve in a bowl | 7 / 6, 20 seconds of Dolphin's Grace, returns a bowl |
-| Surf and Sand Skewer | Shapelessly craft two skewers from cooked Coral Fish, cooked Desert Skate, a carrot and a stick | 9 / 8, restores water with a supported thirst mod |
-| Coral Fish Sandwich | Requires Farmer's Delight. Shapelessly craft one from cooked Coral Fish, bread, a tomato and cabbage | 10 / 8 |
-| Desert Skate Tomato Rice | Requires Farmer's Delight. Cook raw Desert Skate, rice, tomato sauce and an onion in a Cooking Pot and serve in a bowl | 12 / 10, three minutes of Nourishment, returns a bowl and restores water with a supported thirst mod |
+| Kelp Fish Roll | Shapelessly craft two rolls from cooked Coral Fish, dried kelp and bread | 7 / 6.5, eaten in 0.8 seconds |
+| Tidal Fish Soup | Shapelessly craft one serving from cooked Coral Fish, a baked potato, a beetroot and a bowl. With Farmer's Delight, cook raw Coral Fish, a potato and beetroot in a Cooking Pot and serve one portion in a bowl | 14 / 14, 20 seconds of Dolphin's Grace, returns a bowl |
+| Surf and Sand Skewer | Shapelessly craft two skewers from cooked Coral Fish, cooked Desert Skate, a carrot and a stick | 12 / 11, restores water with a supported thirst mod |
+| Coral Fish Sandwich | Requires Farmer's Delight. Shapelessly craft one from cooked Coral Fish, bread, a tomato and cabbage | 16 / 14.5 |
+| Desert Skate Tomato Rice | Requires Farmer's Delight. Cook raw Desert Skate, rice, tomato sauce and an onion in a Cooking Pot and serve in a bowl | 11 / 7, three minutes of Nourishment, returns a bowl and restores water with a supported thirst mod |
 
 每串海陆烤串与每碗鳐鱼番茄炖饭在 Thirst Was Taken 2 和 Homeostatic 中提供 8 水分和 4 水分饱和度。在 Tough As Nails 中为 8 水分、20% 水合档。灶钳蟹可按当前加载的工作台或厨锅配方制作这些菜。
 
@@ -669,6 +669,8 @@ The enchanting table offers the five wind enchantments and Unbreaking. Apply Men
 
 孔雀条目收录于支持帕秋莉的四个版本。使用望远镜可分别记录成年雄鸟、成年雌鸟和雏鸟，在图鉴内解锁对应照片。 / The four targets with Patchouli integration include the Peacock entry. Observe an adult male, an adult female and a chick with a spyglass to unlock their portraits.
 
+成年雄鸟、成年雌鸟和雏鸟有各自的叫声。孔雀开屏、跃起振翅、受伤及死亡也有对应音效。 / Adult males, adult females, and chicks have distinct calls. Peacocks also make separate sounds when displaying, leaping with a wingbeat, taking damage, and dying.
+
 **孔雀进度 / Peacock advancements**
 
 「龙生九子」和「爱神降临」都使用原版的挑战框。 / The Dragon's Nine Children and Cupid Has Arrived both use the vanilla challenge frame.
@@ -687,7 +689,7 @@ The enchanting table offers the five wind enchantments and Unbreaking. Apply Men
 
 每间要塞图书馆在第一次有玩家走进来时会生成一窝织纹蛛，默认 1–2 只，记录由整个世界共用。重访和重启后保留记录，已有存档中的图书馆也适用。服务端可以调整 `spawns.weaver_spider`，权重设为 0 时关闭自然补刷和图书馆首次生成。
 
-- 在 NeoForge 1.21.1 和 Fabric 1.21.1，织纹蛛能附着在结实的墙面和洞顶，爬过内侧夹角，也能绕过外沿登上平台。它会用这些路径追击高处的攻击者，贴近并能直接咬到才攻击。基础伤害与原版蜘蛛一致，为 2 点。空闲时，它也会偶尔爬上附近的表面。
+- 织纹蛛能附着在结实的墙面和洞顶，爬过内侧夹角，也能绕过外沿登上平台。它会用这些路径追击高处的攻击者，贴近并能直接咬到才攻击。基础伤害与原版蜘蛛一致，为 2 点。空闲时，它也会偶尔爬上附近的表面。
 - 用附魔装备或附魔书右键成年织纹蛛，或把物品丢在它附近。成年蛛会寻找 12 格内、上下相差至多 4 格且能抵达的附魔掉落物，接近后摄取附魔并把原物品留在地上。附魔Ⅰ、Ⅱ、Ⅲ、Ⅳ、Ⅴ分别存入 1、2、4、8、16 点，以此类推。原物品保留耐久、名称和剩余附魔。被吃空的附魔书变为普通书。
 - 在雕纹书架里放普通书。成年蛛会寻找 12 格内、上下相差至多 4 格并可抵达的书架，织书约需 2 秒，完成后休息 5 秒。随机抽中的附魔权重等于该项的当前点数。写入等级由可支付点数和附魔本身的最高等级共同限制，书留在原槽位，成功才扣点。
 - 使用单片眼镜右键织纹蛛可查看库存、各项可织出的最高等级和专一附魔。用金粒、玻璃板和线合成单片眼镜。
@@ -702,7 +704,7 @@ The Weaver Spider is a neutral creature found in covered portions of Overworld m
 
 Each stronghold library spawns one initial group when a player first enters it, with 1–2 spiders by default. The record is shared by players in the world and survives revisits and restarts. Existing strongholds are eligible. Set `spawns.weaver_spider.weight` to zero to disable both natural spawning and the initial library group.
 
-- On NeoForge 1.21.1 and Fabric 1.21.1, Weaver Spiders can grip sturdy walls and ceilings, climb through inside corners and round outside edges onto ledges. They use these routes to reach attackers above them and need a clear bite at close range. Their base attack deals 2 damage, the same as a vanilla spider. They also occasionally climb nearby surfaces while idle.
+- Weaver Spiders can grip sturdy walls and ceilings, climb through inside corners and round outside edges onto ledges. They use these routes to reach attackers above them and need a clear bite at close range. Their base attack deals 2 damage, the same as a vanilla spider. They also occasionally climb nearby surfaces while idle.
 - Right-click an adult with enchanted equipment or a book, or drop it nearby. Adults approach eligible dropped items within 12 blocks and four blocks of height difference, absorb enchantments and leave the item on the ground. Levels I through V are worth 1, 2, 4, 8 and 16 points. The source item keeps its name, damage and any remaining enchantments. An emptied enchanted book becomes an ordinary book.
 - Put plain books in a reachable chiseled bookshelf within 12 blocks and four blocks of height difference. An adult takes about two seconds to weave a book and rests for five seconds afterward. The current stock weights the random enchantment draw. The spider makes the highest level permitted by its stock and the enchantment, then charges the points once the book is in the original slot.
 - Craft a Monocle from gold nuggets, a glass pane and string. Use it on a spider to read the stock, the highest available levels and the specialty.

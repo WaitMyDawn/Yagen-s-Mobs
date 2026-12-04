@@ -4,6 +4,7 @@ import java.util.List;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
@@ -29,6 +30,15 @@ import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 import yagen.waitmydawn.yagens_mobs.registries.PotionMix;
 
 public final class Peacocks {
+    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, ModIdentity.ID);
+    static final RegistryObject<SoundEvent> SOUND_MALE = sound("male");
+    static final RegistryObject<SoundEvent> SOUND_FEMALE = sound("female");
+    static final RegistryObject<SoundEvent> SOUND_CHICK = sound("chick");
+    static final RegistryObject<SoundEvent> SOUND_DISPLAY = sound("display");
+    static final RegistryObject<SoundEvent> SOUND_FLAP = sound("flap");
+    static final RegistryObject<SoundEvent> SOUND_HURT = sound("hurt");
+    static final RegistryObject<SoundEvent> SOUND_DEATH = sound("death");
+
     private static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, ModIdentity.ID);
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ModIdentity.ID);
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ModIdentity.ID);
@@ -67,6 +77,10 @@ public final class Peacocks {
 
     private Peacocks() {}
 
+    private static RegistryObject<SoundEvent> sound(String path) {
+        return SOUNDS.register("peacock." + path, () -> SoundEvent.createVariableRangeEvent(id("peacock." + path)));
+    }
+
     public static int windEnchantmentOrder(Enchantment enchantment) {
         for (int index = 0; index < WIND_ENCHANTMENTS.size(); index++) {
             if (WIND_ENCHANTMENTS.get(index).get() == enchantment) return index + 1;
@@ -79,6 +93,7 @@ public final class Peacocks {
     }
 
     public static void register(IEventBus modBus) {
+        SOUNDS.register(modBus);
         PARTICLES.register(modBus);
         ENTITIES.register(modBus);
         ITEMS.register(modBus);

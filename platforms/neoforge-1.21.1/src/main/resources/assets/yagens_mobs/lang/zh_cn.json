@@ -1,4 +1,11 @@
 {
+  "subtitles.yagens_mobs.peacock.male": "雄孔雀鸣叫",
+  "subtitles.yagens_mobs.peacock.female": "雌孔雀轻鸣",
+  "subtitles.yagens_mobs.peacock.chick": "孔雀雏鸟啾鸣",
+  "subtitles.yagens_mobs.peacock.display": "孔雀开屏",
+  "subtitles.yagens_mobs.peacock.flap": "孔雀振翅",
+  "subtitles.yagens_mobs.peacock.hurt": "孔雀受伤",
+  "subtitles.yagens_mobs.peacock.death": "孔雀死亡",
   "entity.yagens_mobs.peacock": "孔雀",
   "entity.yagens_mobs.weaver_spider": "织纹蛛",
   "item.yagens_mobs.weaver_spider_spawn_egg": "织纹蛛刷怪蛋",

@@ -7,6 +7,7 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
@@ -34,6 +35,15 @@ import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 import yagen.waitmydawn.yagens_mobs.registries.ModItems;
 
 public final class Peacocks {
+    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, ModIdentity.ID);
+    static final DeferredHolder<SoundEvent, SoundEvent> SOUND_MALE = sound("male");
+    static final DeferredHolder<SoundEvent, SoundEvent> SOUND_FEMALE = sound("female");
+    static final DeferredHolder<SoundEvent, SoundEvent> SOUND_CHICK = sound("chick");
+    static final DeferredHolder<SoundEvent, SoundEvent> SOUND_DISPLAY = sound("display");
+    static final DeferredHolder<SoundEvent, SoundEvent> SOUND_FLAP = sound("flap");
+    static final DeferredHolder<SoundEvent, SoundEvent> SOUND_HURT = sound("hurt");
+    static final DeferredHolder<SoundEvent, SoundEvent> SOUND_DEATH = sound("death");
+
     private static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, ModIdentity.ID);
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ModIdentity.ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ModIdentity.ID);
@@ -68,6 +78,10 @@ public final class Peacocks {
 
     private Peacocks() {}
 
+    private static DeferredHolder<SoundEvent, SoundEvent> sound(String path) {
+        return SOUNDS.register("peacock." + path, SoundEvent::createVariableRangeEvent);
+    }
+
     public static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(ModIdentity.ID, path);
     }
@@ -85,6 +99,7 @@ public final class Peacocks {
     }
 
     public static void register(IEventBus modBus) {
+        SOUNDS.register(modBus);
         PARTICLES.register(modBus);
         ENTITIES.register(modBus);
         ITEMS.register(modBus);

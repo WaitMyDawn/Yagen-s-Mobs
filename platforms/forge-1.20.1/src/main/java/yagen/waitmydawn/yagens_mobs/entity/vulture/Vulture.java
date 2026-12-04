@@ -14,6 +14,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
@@ -130,30 +131,38 @@ public final class Vulture extends PathfinderMob implements GeoEntity {
 
     public static boolean checkSpawnPlacement(EntityType<Vulture> type, ServerLevelAccessor level,
                                               MobSpawnType reason, BlockPos pos, RandomSource random) {
-        if (!ServerConfigs.VULTURE.canSpawn() || !level.canSeeSky(pos)
-                || !level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)
-                || !level.getBlockState(pos).isAir() || !level.getBlockState(pos.above()).isAir()) {
-            return false;
-        }
+        if (!hasExposedSpawnSite(level, pos)) return false;
         var biome = level.getBiome(pos);
-        if (biome.is(ModTags.VULTURE_HABITAT)) {
-            return true;
-        }
-        if (biome.is(ModTags.VULTURE_RAVINE_EXCLUSIONS)) {
-            return false;
-        }
-        for (Direction.Axis axis : new Direction.Axis[]{Direction.Axis.X, Direction.Axis.Z}) {
-            Direction side = axis == Direction.Axis.X ? Direction.EAST : Direction.SOUTH;
-            BlockPos first = pos.relative(side, 9);
-            BlockPos other = pos.relative(side.getOpposite(), 9);
-            if (level.hasChunk(first.getX() >> 4, first.getZ() >> 4)
-                    && level.hasChunk(other.getX() >> 4, other.getZ() >> 4)
-                    && level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, first.getX(), first.getZ()) >= pos.getY() + 8
-                    && level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, other.getX(), other.getZ()) >= pos.getY() + 8) {
-                return true;
-            }
-        }
-        return false;
+        return biome.is(ModTags.VULTURE_HABITAT)
+                || (!biome.is(ModTags.VULTURE_RAVINE_EXCLUSIONS) && hasRavineWalls(level, pos));
+    }
+
+    public static boolean canSpawnInRavine(ServerLevelAccessor level, BlockPos pos) {
+        return !level.getBiome(pos).is(ModTags.VULTURE_RAVINE_EXCLUSIONS)
+                && hasExposedSpawnSite(level, pos) && hasRavineWalls(level, pos);
+    }
+
+    private static boolean hasExposedSpawnSite(ServerLevelAccessor level, BlockPos pos) {
+        if (!ServerConfigs.VULTURE.canSpawn() || !level.isEmptyBlock(pos) || !level.isEmptyBlock(pos.above())
+                || !level.canSeeSky(pos)) return false;
+        int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ());
+        if (pos.getY() < surfaceY || pos.getY() > surfaceY + 3) return false;
+        BlockPos floor = pos.atY(surfaceY - 1);
+        BlockState support = level.getBlockState(floor);
+        return support.getFluidState().isEmpty() && (support.isFaceSturdy(level, floor, Direction.UP)
+                || support.is(BlockTags.LEAVES));
+    }
+
+    private static boolean hasRavineWalls(ServerLevelAccessor level, BlockPos pos) {
+        return hasRavineWalls(level, pos, Direction.EAST) || hasRavineWalls(level, pos, Direction.SOUTH);
+    }
+
+    private static boolean hasRavineWalls(ServerLevelAccessor level, BlockPos pos, Direction axis) {
+        BlockPos first = pos.relative(axis, 9);
+        BlockPos other = pos.relative(axis.getOpposite(), 9);
+        return level.hasChunkAt(first) && level.hasChunkAt(other)
+                && level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, first.getX(), first.getZ()) >= pos.getY() + 8
+                && level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, other.getX(), other.getZ()) >= pos.getY() + 8;
     }
 
     @Override

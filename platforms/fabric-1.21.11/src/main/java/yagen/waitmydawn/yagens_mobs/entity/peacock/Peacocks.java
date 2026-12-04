@@ -11,6 +11,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
@@ -26,6 +27,14 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 
 public final class Peacocks {
+    static final SoundEvent SOUND_MALE = sound("male");
+    static final SoundEvent SOUND_FEMALE = sound("female");
+    static final SoundEvent SOUND_CHICK = sound("chick");
+    static final SoundEvent SOUND_DISPLAY = sound("display");
+    static final SoundEvent SOUND_FLAP = sound("flap");
+    static final SoundEvent SOUND_HURT = sound("hurt");
+    static final SoundEvent SOUND_DEATH = sound("death");
+
     public static final EntityType<Peacock> TYPE = Registry.register(BuiltInRegistries.ENTITY_TYPE, id("peacock"),
             EntityType.Builder.of(Peacock::new, MobCategory.CREATURE).sized(.67F, 1.18F).eyeHeight(1.06F)
                     .clientTrackingRange(8).build(ResourceKey.create(Registries.ENTITY_TYPE, id("peacock"))));
@@ -51,6 +60,11 @@ public final class Peacocks {
     private static final List<ResourceKey<Enchantment>> WIND_ENCHANTMENTS = List.of(REACH_WIND, GALE, WARM_WIND, DRY_WIND, SWIFT_WIND);
 
     private Peacocks() {}
+
+    private static SoundEvent sound(String path) {
+        Identifier location = id("peacock." + path);
+        return Registry.register(BuiltInRegistries.SOUND_EVENT, location, SoundEvent.createVariableRangeEvent(location));
+    }
 
     public static void register() {
         FabricDefaultAttributeRegistry.register(TYPE, Peacock.attributes());

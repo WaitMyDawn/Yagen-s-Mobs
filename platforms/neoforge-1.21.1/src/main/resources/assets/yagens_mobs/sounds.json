@@ -1,4 +1,53 @@
 {
+  "peacock.male": {
+    "subtitle": "subtitles.yagens_mobs.peacock.male",
+    "sounds": [
+      "yagens_mobs:entity/peacock/male_a",
+      "yagens_mobs:entity/peacock/male_b"
+    ]
+  },
+  "peacock.female": {
+    "subtitle": "subtitles.yagens_mobs.peacock.female",
+    "sounds": [
+      "yagens_mobs:entity/peacock/female_a",
+      "yagens_mobs:entity/peacock/female_b"
+    ]
+  },
+  "peacock.chick": {
+    "subtitle": "subtitles.yagens_mobs.peacock.chick",
+    "sounds": [
+      "yagens_mobs:entity/peacock/chick_a",
+      "yagens_mobs:entity/peacock/chick_b"
+    ]
+  },
+  "peacock.display": {
+    "subtitle": "subtitles.yagens_mobs.peacock.display",
+    "sounds": [
+      "yagens_mobs:entity/peacock/display_a",
+      "yagens_mobs:entity/peacock/display_b"
+    ]
+  },
+  "peacock.flap": {
+    "subtitle": "subtitles.yagens_mobs.peacock.flap",
+    "sounds": [
+      "yagens_mobs:entity/peacock/flap_a",
+      "yagens_mobs:entity/peacock/flap_b"
+    ]
+  },
+  "peacock.hurt": {
+    "subtitle": "subtitles.yagens_mobs.peacock.hurt",
+    "sounds": [
+      "yagens_mobs:entity/peacock/hurt_a",
+      "yagens_mobs:entity/peacock/hurt_b"
+    ]
+  },
+  "peacock.death": {
+    "subtitle": "subtitles.yagens_mobs.peacock.death",
+    "sounds": [
+      "yagens_mobs:entity/peacock/death_a",
+      "yagens_mobs:entity/peacock/death_b"
+    ]
+  },
   "condroc.chick": {
     "subtitle": "subtitles.yagens_mobs.condroc.chick",
     "sounds": [

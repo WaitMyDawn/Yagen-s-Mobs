@@ -1,13 +1,16 @@
 package yagen.waitmydawn.yagens_mobs.entity.weaverspider.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import org.joml.Vector3f;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
@@ -25,6 +28,20 @@ public final class WeaverSpiderRenderer extends GeoEntityRenderer<WeaverSpider> 
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(WeaverSpiders.TYPE.get(), WeaverSpiderRenderer::new);
+    }
+
+    @Override
+    protected void applyRotations(WeaverSpider spider, PoseStack stack, float age, float yaw, float partialTick) {
+        if (!spider.hasSurfacePose()) {
+            super.applyRotations(spider, stack, age, yaw, partialTick);
+            return;
+        }
+        var pose = spider.renderSurfacePose(partialTick);
+        float up = Math.abs(pose.transform(new Vector3f(0, 1, 0)).y);
+        float radius = Mth.lerp(up, spider.getBbWidth() * .5F, spider.getBbHeight() * .5F);
+        stack.translate(0, spider.getBbHeight() * .5F, 0);
+        stack.mulPose(pose);
+        stack.translate(0, -radius, 0);
     }
 
     private record Appearance(ResourceLocation geo, ResourceLocation texture) {}

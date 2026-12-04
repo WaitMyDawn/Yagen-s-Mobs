@@ -18,14 +18,17 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
@@ -50,6 +53,11 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animatable.manager.AnimatableManager;
@@ -62,13 +70,32 @@ public final class WeaverSpider extends Animal implements GeoEntity {
             SynchedEntityData.defineId(WeaverSpider.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> ACTION =
             SynchedEntityData.defineId(WeaverSpider.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Byte> POSTURE =
+            SynchedEntityData.defineId(WeaverSpider.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Vector3fc> SURFACE_NORMAL =
+            SynchedEntityData.defineId(WeaverSpider.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Vector3fc> SURFACE_FORWARD =
+            SynchedEntityData.defineId(WeaverSpider.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Boolean> SURFACE_MOVEMENT =
+            SynchedEntityData.defineId(WeaverSpider.class, EntityDataSerializers.BOOLEAN);
     private static final byte IDLE = 0;
     private static final byte FEED = 1;
     private static final byte WEAVE = 2;
+    private static final byte BITE = 3;
+    private static final byte GROUND = 0;
+    private static final byte WALL = 1;
+    private static final byte CEILING = 2;
+    private static final byte TURN = 3;
+    private static final Vec3 UP = new Vec3(0, 1, 0);
     private static final RawAnimation IDLE_ANIMATION = RawAnimation.begin().thenLoop("animation.weaver_spider.idle");
     private static final RawAnimation WALK_ANIMATION = RawAnimation.begin().thenLoop("animation.weaver_spider.walk");
     private static final RawAnimation FEED_ANIMATION = RawAnimation.begin().thenPlayAndHold("animation.weaver_spider.feed");
     private static final RawAnimation WEAVE_ANIMATION = RawAnimation.begin().thenLoop("animation.weaver_spider.weave");
+    private static final RawAnimation WALL_ANIMATION = RawAnimation.begin().thenLoop("animation.weaver_spider.wall_crawl");
+    private static final RawAnimation CEILING_ANIMATION = RawAnimation.begin().thenLoop("animation.weaver_spider.ceiling_crawl");
+    private static final RawAnimation GRIP_ANIMATION = RawAnimation.begin().thenLoop("animation.weaver_spider.surface_grip");
+    private static final RawAnimation TURN_ANIMATION = RawAnimation.begin().thenPlayAndHold("animation.weaver_spider.corner");
+    private static final RawAnimation BITE_ANIMATION = RawAnimation.begin().thenPlayAndHold("animation.weaver_spider.bite");
     private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
     private final EnchantmentStock stock = new EnchantmentStock();
     private Identifier specialist;
@@ -76,11 +103,20 @@ public final class WeaverSpider extends Animal implements GeoEntity {
     private long growthDay = Long.MIN_VALUE;
     private long nextWeaveTick;
     private int feedTicks;
+    private int biteTicks;
     private boolean unbinding;
     private int breakthrough;
     private boolean reserve;
     private boolean doubleWeave;
     private boolean shedMolt;
+    private WeaverSurfacePath.Contact surfaceContact;
+    private boolean surfaceDriving;
+    private double gripStepDistance;
+    private Vec3 surfaceNormal = UP;
+    private Vec3 surfaceHeading = new Vec3(0, 0, 1);
+    private final Quaternionf previousSurfacePose = new Quaternionf();
+    private final Quaternionf currentSurfacePose = new Quaternionf();
+    private int renderSurfaceTicks;
 
     WeaverSpider(EntityType<? extends WeaverSpider> type, Level level) {
         super(type, level);
@@ -88,7 +124,7 @@ public final class WeaverSpider extends Animal implements GeoEntity {
 
     static AttributeSupplier.Builder attributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 16).add(Attributes.ARMOR, 2)
-                .add(Attributes.MOVEMENT_SPEED, .24).add(Attributes.ATTACK_DAMAGE, 3).add(Attributes.FOLLOW_RANGE, 20);
+                .add(Attributes.MOVEMENT_SPEED, .24).add(Attributes.ATTACK_DAMAGE).add(Attributes.FOLLOW_RANGE, 20);
     }
 
     static boolean canSpawn(EntityType<WeaverSpider> type, LevelAccessor level, EntitySpawnReason reason, BlockPos pos, RandomSource random) {
@@ -102,19 +138,142 @@ public final class WeaverSpider extends Animal implements GeoEntity {
         super.defineSynchedData(data);
         data.define(PATTERN, WeaverPattern.ORDINARY.ordinal());
         data.define(ACTION, IDLE);
+        data.define(POSTURE, GROUND);
+        data.define(SURFACE_NORMAL, new Vector3f(0, 1, 0));
+        data.define(SURFACE_FORWARD, new Vector3f(0, 0, 1));
+        data.define(SURFACE_MOVEMENT, false);
     }
 
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.05, false));
-        goalSelector.addGoal(2, new BreedGoal(this, 1.0));
-        goalSelector.addGoal(3, new DroppedEnchantmentGoal(this));
-        goalSelector.addGoal(4, new ShelfWeavingGoal(this));
-        goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, .85));
-        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6));
-        goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+        goalSelector.addGoal(1, new WeaverSurfaceGoal(this, true));
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.05, false));
+        goalSelector.addGoal(3, new BreedGoal(this, 1.0));
+        goalSelector.addGoal(4, new DroppedEnchantmentGoal(this));
+        goalSelector.addGoal(5, new ShelfWeavingGoal(this));
+        goalSelector.addGoal(6, new WeaverSurfaceGoal(this, false));
+        goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, .85));
+        goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 6));
+        goalSelector.addGoal(9, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
+    }
+
+    WeaverSurfacePath.Contact surfaceContact() {
+        return surfaceContact;
+    }
+
+    void advanceOnSurface(Vec3 step) {
+        surfaceDriving = true;
+        setDeltaMovement(Vec3.ZERO);
+        if (step.lengthSqr() > 1e-8) move(MoverType.SELF, step);
+        if (entityData.get(POSTURE) != GROUND) {
+            gripStepDistance += step.length();
+            if (gripStepDistance >= .82) {
+                playSound(WeaverSpiders.STEP, .13F, isBaby() ? 1.18F : 1.02F);
+                gripStepDistance -= .82;
+            }
+        }
+    }
+
+    void driveSurface(WeaverSurfacePath.Contact contact, Vec3 normal, Vec3 heading, boolean turning, boolean moving) {
+        surfaceContact = contact;
+        surfaceNormal = normal;
+        byte posture = turning ? TURN : switch (contact.face().support()) {
+            case UP -> CEILING;
+            case DOWN -> GROUND;
+            default -> WALL;
+        };
+        entityData.set(POSTURE, posture);
+        entityData.set(SURFACE_MOVEMENT, moving);
+        setNoGravity(posture != GROUND);
+        fallDistance = 0;
+        faceOnSurface(heading);
+    }
+
+    private void faceOnSurface(Vec3 heading) {
+        Vec3 tangent = heading.subtract(surfaceNormal.scale(heading.dot(surfaceNormal)));
+        if (tangent.lengthSqr() < 1e-5) {
+            tangent = surfaceHeading.subtract(surfaceNormal.scale(surfaceHeading.dot(surfaceNormal)));
+            if (tangent.lengthSqr() < 1e-5) tangent = surfaceNormal.cross(new Vec3(1, 0, 0));
+        }
+        if (tangent.lengthSqr() < 1e-5) tangent = surfaceNormal.cross(new Vec3(0, 0, 1));
+        surfaceHeading = tangent.normalize();
+        entityData.set(SURFACE_NORMAL, surfaceNormal.toVector3f());
+        entityData.set(SURFACE_FORWARD, surfaceHeading.toVector3f());
+        if (surfaceHeading.horizontalDistanceSqr() > 1e-5) {
+            float angle = (float) (Mth.atan2(-surfaceHeading.x, surfaceHeading.z) * Mth.RAD_TO_DEG);
+            setYRot(Mth.approachDegrees(getYRot(), angle, 25));
+            yBodyRot = getYRot();
+            setYHeadRot(getYRot());
+        }
+    }
+
+    void faceSurfaceTarget(Vec3 heading) {
+        entityData.set(SURFACE_MOVEMENT, false);
+        faceOnSurface(heading);
+    }
+
+    void releaseSurface() {
+        if (surfaceDriving) setNoGravity(false);
+        surfaceDriving = false;
+        surfaceContact = null;
+        surfaceNormal = UP;
+        gripStepDistance = 0;
+        entityData.set(POSTURE, GROUND);
+        entityData.set(SURFACE_MOVEMENT, false);
+    }
+
+    @Override
+    public void travel(Vec3 direction) {
+        if (!surfaceDriving || level().isClientSide()) super.travel(direction);
+    }
+
+    @Override
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
+        boolean hit = super.doHurtTarget(level, target);
+        if (hit) {
+            biteTicks = 8;
+            entityData.set(ACTION, BITE);
+        }
+        return hit;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide()) updateSurfacePose();
+        else if (surfaceDriving && (!isAlive() || isNoAi())) releaseSurface();
+    }
+
+    private void updateSurfacePose() {
+        previousSurfacePose.set(currentSurfacePose);
+        var desired = new Quaternionf().rotationY(Mth.PI - yBodyRot * Mth.DEG_TO_RAD);
+        boolean mounted = entityData.get(POSTURE) != GROUND;
+        if (mounted) {
+            var up = entityData.get(SURFACE_NORMAL);
+            var forward = entityData.get(SURFACE_FORWARD);
+            var right = new Vector3f(forward).cross(up);
+            if (right.lengthSquared() > 1e-5) {
+                right.normalize();
+                var back = new Vector3f(right).cross(up);
+                desired.setFromNormalized(new Matrix3f().setColumn(0, right).setColumn(1, up).setColumn(2, back));
+            }
+        }
+        if (mounted || renderSurfaceTicks > 0) {
+            currentSurfacePose.slerp(desired, .53F);
+        } else {
+            currentSurfacePose.set(desired);
+        }
+        renderSurfaceTicks = mounted ? 6 : Math.max(0, renderSurfaceTicks - 1);
+    }
+
+    public boolean hasSurfacePose() {
+        return entityData.get(POSTURE) != GROUND || renderSurfaceTicks > 0;
+    }
+
+    public Quaternionf renderSurfacePose(float partialTick) {
+        return new Quaternionf(previousSurfacePose).slerp(currentSurfacePose, partialTick);
     }
 
     @Override
@@ -364,6 +523,7 @@ public final class WeaverSpider extends Animal implements GeoEntity {
         super.aiStep();
         if (!(level() instanceof ServerLevel server)) return;
         if (feedTicks > 0 && --feedTicks == 0 && entityData.get(ACTION) == FEED) entityData.set(ACTION, IDLE);
+        if (biteTicks > 0 && --biteTicks == 0 && entityData.get(ACTION) == BITE) entityData.set(ACTION, IDLE);
         long today = Math.floorDiv(server.getServer().overworld().getDayTime(), 24000);
         // A newly loaded entity records the current day without replaying unloaded dawns.
         if (!isBaby() && seenDay != Long.MIN_VALUE && today > seenDay && today > growthDay) {
@@ -452,6 +612,7 @@ public final class WeaverSpider extends Animal implements GeoEntity {
         nbt.putLong("LastWeaverGrowthDay", growthDay);
         nbt.putLong("NextWeaveTick", nextWeaveTick);
         nbt.putBoolean("ShedMolt", shedMolt);
+        if (surfaceDriving && isNoGravity()) nbt.putBoolean("WeaverSurfaceGrip", true);
         var baits = activeBaits();
         if (!baits.isEmpty()) nbt.store("WeaverBaits", CompoundTag.CODEC, baits);
     }
@@ -460,6 +621,7 @@ public final class WeaverSpider extends Animal implements GeoEntity {
     public void readAdditionalSaveData(ValueInput nbt) {
         shedMolt = nbt.getBooleanOr("ShedMolt", false);
         super.readAdditionalSaveData(nbt);
+        if (nbt.getBooleanOr("WeaverSurfaceGrip", false)) setNoGravity(false);
         stock.load(nbt.read("EnchantmentPoints", CompoundTag.CODEC).orElseGet(CompoundTag::new));
         growthDay = nbt.getLongOr("LastWeaverGrowthDay", Long.MIN_VALUE);
         nextWeaveTick = nbt.getLongOr("NextWeaveTick", 0);
@@ -477,7 +639,13 @@ public final class WeaverSpider extends Animal implements GeoEntity {
         controllers.add(new AnimationController<WeaverSpider>("movement", 3, state -> switch (entityData.get(ACTION)) {
             case FEED -> state.setAndContinue(FEED_ANIMATION);
             case WEAVE -> state.setAndContinue(WEAVE_ANIMATION);
-            default -> state.setAndContinue(state.isMoving() ? WALK_ANIMATION : IDLE_ANIMATION);
+            case BITE -> state.setAndContinue(BITE_ANIMATION);
+            default -> state.setAndContinue(switch (entityData.get(POSTURE)) {
+                case WALL -> entityData.get(SURFACE_MOVEMENT) ? WALL_ANIMATION : GRIP_ANIMATION;
+                case CEILING -> entityData.get(SURFACE_MOVEMENT) ? CEILING_ANIMATION : GRIP_ANIMATION;
+                case TURN -> TURN_ANIMATION;
+                default -> state.isMoving() || entityData.get(SURFACE_MOVEMENT) ? WALK_ANIMATION : IDLE_ANIMATION;
+            });
         }));
     }
 

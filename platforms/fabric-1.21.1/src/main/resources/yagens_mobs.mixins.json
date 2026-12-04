@@ -16,6 +16,7 @@
     "LivingEntityJumpInput",
     "SlimeFlightAvoidance",
     "BubbleSalamanderFatigue",
+    "PositionalSpawnCandidates",
     "WorldSpawnConfig"
   ],
   "client": [

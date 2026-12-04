@@ -13,6 +13,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
@@ -29,6 +30,14 @@ import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 import yagen.waitmydawn.yagens_mobs.registries.ModItems;
 
 public final class Peacocks {
+    static final Holder<SoundEvent> SOUND_MALE = sound("male");
+    static final Holder<SoundEvent> SOUND_FEMALE = sound("female");
+    static final Holder<SoundEvent> SOUND_CHICK = sound("chick");
+    static final Holder<SoundEvent> SOUND_DISPLAY = sound("display");
+    static final Holder<SoundEvent> SOUND_FLAP = sound("flap");
+    static final Holder<SoundEvent> SOUND_HURT = sound("hurt");
+    static final Holder<SoundEvent> SOUND_DEATH = sound("death");
+
     private static final EntityType<Peacock> ENTITY = Registry.register(BuiltInRegistries.ENTITY_TYPE, id("peacock"),
             EntityType.Builder.of(Peacock::new, MobCategory.CREATURE)
                     .sized(.67F, 1.18F).eyeHeight(1.06F).clientTrackingRange(8).build(id("peacock").toString()));
@@ -56,6 +65,11 @@ public final class Peacocks {
     private static final List<ResourceKey<Enchantment>> FAN_ENCHANTMENTS = List.of(REACH_WIND, GALE, WARM_WIND, DRY_WIND, SWIFT_WIND);
 
     private Peacocks() {}
+
+    private static Holder<SoundEvent> sound(String path) {
+        ResourceLocation location = id("peacock." + path);
+        return Registry.registerForHolder(BuiltInRegistries.SOUND_EVENT, location, SoundEvent.createVariableRangeEvent(location));
+    }
 
     public static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(ModIdentity.ID, path);

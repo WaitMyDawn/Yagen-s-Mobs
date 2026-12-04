@@ -6,7 +6,6 @@
   "mixins": [
     "WeaverAnvilLevels",
     "WeaverItemTargetAccess",
-    "WeaverPositionalSpawns",
     "WeavingKnowledgeTable",
     "WeavingKnowledgeLevels"
   ],

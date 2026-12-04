@@ -133,6 +133,21 @@ dependencies {
 }
 
 def modernJava = file('../fabric-1.21.11/src/main/java')
+def stagedPositionalSpawns = tasks.register('stageModernPositionalSpawns', Sync) {
+    inputs.file(layout.projectDirectory.file('build.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    from(modernJava) {
+        include '**/spawn/PositionalMobSpawns.java', '**/mixin/PositionalSpawnCandidates.java'
+        filter { line -> line.replace('candidate.minCount()', 'candidate.count().minInclusive()')
+                .replace('candidate.maxCount()', 'candidate.count().maxInclusive()')
+                .replace('new MobSpawnSettings.SpawnerData(entity, minimum, maximum)',
+                         'new MobSpawnSettings.SpawnerData(entity, net.minecraft.util.valueproviders.UniformInt.of(minimum, maximum))')
+                .replace('MobCategory category, BlockPos pos, Holder<Biome> biome)', 'MobCategory category, BlockPos pos)') }
+    }
+    into layout.buildDirectory.dir('generated/sources/modern-positional-spawns')
+}
+sourceSets.main.java.srcDir(stagedPositionalSpawns)
+idea.module.generatedSourceDirs += layout.buildDirectory.dir('generated/sources/modern-positional-spawns').get().asFile
+
 def stagedCollectorCatalog = tasks.register('stageModernCollectorCatalog', Sync) {
     from(modernJava) { include '**/entity/collector/client/CollectorCatalog.java' }
     into layout.buildDirectory.dir('generated/sources/modern-collector-catalog')
@@ -233,6 +248,8 @@ def stagedWeaver = tasks.register('stageModernWeaverSources', Sync) {
         include 'yagen/waitmydawn/yagens_mobs/entity/weaverspider/**/*.java'
         exclude '**/WeaverPatchSerializer.java', '**/WeaverGuide.java', '**/WeaverBrewing.java'
         filter { line -> line.replace('software.bernie.geckolib.', 'com.geckolib.')
+                .replace('spider.swing(InteractionHand.MAIN_HAND);',
+                        'spider.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT);')
                 .replace('        WeaverGuide.register();', '')
                 .replace('        WeaverBrewing.register();', '')
                 .replace('ServerTickEvents.END_WORLD_TICK', 'ServerTickEvents.END_LEVEL_TICK')
@@ -253,7 +270,6 @@ def stagedWeaver = tasks.register('stageModernWeaverSources', Sync) {
                 .replace('.apply(SetItemCountFunction.setCount(UniformGenerator.between(1, 2)))', '.apply(net.minecraft.core.Holder.direct(SetItemCountFunction.setCount(ContextIntProviders.between(1, 2)).build()))')
                 .replace('public ItemStack assemble(SmithingRecipeInput input, HolderLookup.Provider registries)', 'public ItemStack assemble(SmithingRecipeInput input)')
                 .replace('new SavedDataType<>(DATA_KEY,', 'new SavedDataType<>(net.minecraft.resources.Identifier.withDefaultNamespace(DATA_KEY),')
-                .replace('MobCategory category, BlockPos pos, Holder<Biome> biome,', 'MobCategory category, BlockPos pos,')
                 .replace('BlockPos.withinManhattan(', 'BlockPos.withinBoxByManhattanDistance(')
                 .replace('.getDayTime()', '.getOverworldClockTime()')
                 .replace('player.displayClientMessage(', 'player.sendOverlayMessage(')

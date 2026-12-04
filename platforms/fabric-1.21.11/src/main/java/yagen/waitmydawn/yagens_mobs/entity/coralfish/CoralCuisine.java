@@ -21,15 +21,15 @@ public final class CoralCuisine {
     private static final String FARMERS_DELIGHT = "farmersdelight";
     private static final Identifier NOURISHMENT = Identifier.fromNamespaceAndPath(FARMERS_DELIGHT, "nourishment");
 
-    private static final Item FISH_ROLL = item("coral_fish_roll", new Item.Properties().food(food(5, 3),
+    private static final Item FISH_ROLL = item("coral_fish_roll", new Item.Properties().food(food(DishNutrition.KELP_FISH_ROLL),
             Consumables.defaultFood().consumeSeconds(.8F).build()));
     private static final Item FISH_SOUP = item("tidal_fish_soup", new Item.Properties().stacksTo(16)
-            .usingConvertsTo(Items.BOWL).food(food(7, 6), Consumables.defaultFood()
+            .usingConvertsTo(Items.BOWL).food(food(DishNutrition.TIDAL_FISH_SOUP), Consumables.defaultFood()
                     .onConsume(new ApplyStatusEffectsConsumeEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 400))).build()));
-    private static final Item SKEWER = item("surf_and_sand_skewer", new Item.Properties().food(food(9, 8)));
-    private static final Item SANDWICH = item("coral_fish_sandwich", new Item.Properties().food(food(10, 8)));
+    private static final Item SKEWER = item("surf_and_sand_skewer", new Item.Properties().food(food(DishNutrition.SURF_AND_SAND_SKEWER)));
+    private static final Item SANDWICH = item("coral_fish_sandwich", new Item.Properties().food(food(DishNutrition.CORAL_FISH_SANDWICH)));
     private static final Item TOMATO_RICE = item("desert_skate_tomato_rice", new Item.Properties().stacksTo(16)
-            .usingConvertsTo(Items.BOWL).food(food(12, 10)));
+            .usingConvertsTo(Items.BOWL).food(food(DishNutrition.DESERT_SKATE_TOMATO_RICE)));
 
     private CoralCuisine() {}
 
@@ -39,8 +39,8 @@ public final class CoralCuisine {
                 new Item(properties.setId(ResourceKey.create(Registries.ITEM, id))));
     }
 
-    private static FoodProperties food(int hunger, float saturation) {
-        return new FoodProperties.Builder().nutrition(hunger).saturationModifier(saturation / (2 * hunger)).build();
+    private static FoodProperties food(DishNutrition dish) {
+        return new FoodProperties.Builder().nutrition(dish.hunger).saturationModifier(dish.saturationModifier()).build();
     }
 
     static void register() {

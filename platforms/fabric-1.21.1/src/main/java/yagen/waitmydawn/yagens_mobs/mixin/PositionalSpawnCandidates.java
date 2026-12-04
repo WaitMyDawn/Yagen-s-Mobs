@@ -1,4 +1,4 @@
-package yagen.waitmydawn.yagens_mobs.entity.weaverspider.mixin;
+package yagen.waitmydawn.yagens_mobs.mixin;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -15,15 +15,17 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import yagen.waitmydawn.yagens_mobs.entity.weaverspider.WeaverSpawning;
+import yagen.waitmydawn.yagens_mobs.spawn.ConfiguredMobSpawns;
 
 @Mixin(NaturalSpawner.class)
-abstract class WeaverPositionalSpawns {
+abstract class PositionalSpawnCandidates {
     @Inject(method = "mobsAt", at = @At("RETURN"), cancellable = true)
-    private static void yagens$weaverCandidates(ServerLevel level, StructureManager structures, ChunkGenerator generator,
+    private static void yagens$spawnCandidates(ServerLevel level, StructureManager structures, ChunkGenerator generator,
             MobCategory category, BlockPos pos, Holder<Biome> biome,
             CallbackInfoReturnable<WeightedRandomList<MobSpawnSettings.SpawnerData>> callback) {
         var original = callback.getReturnValue();
-        var updated = WeaverSpawning.addCandidate(original, level, category, pos);
+        var terrainCandidates = ConfiguredMobSpawns.addPositionalCandidates(original, level, category, pos);
+        var updated = WeaverSpawning.addCandidate(terrainCandidates, level, category, pos);
         if (original != updated) callback.setReturnValue(updated);
     }
 }

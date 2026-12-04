@@ -24,13 +24,13 @@ public final class CoralCuisine {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ModIdentity.ID);
 
     private static final RegistryObject<Item> FISH_ROLL = ITEMS.register("coral_fish_roll",
-            () -> new Item(new Item.Properties().food(food(5, 3).fast().build())));
+            () -> new Item(new Item.Properties().food(food(DishNutrition.KELP_FISH_ROLL).fast().build())));
     private static final RegistryObject<Item> FISH_SOUP = ITEMS.register("tidal_fish_soup",
-            () -> new BowlMealItem(food(7, 6).effect(() -> new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 20 * 20), 1F).build()));
+            () -> new BowlMealItem(food(DishNutrition.TIDAL_FISH_SOUP).effect(() -> new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 20 * 20), 1F).build()));
     private static final RegistryObject<Item> SKEWER = ITEMS.register("surf_and_sand_skewer",
-            () -> new Item(new Item.Properties().food(food(9, 8).build())));
+            () -> new Item(new Item.Properties().food(food(DishNutrition.SURF_AND_SAND_SKEWER).build())));
     private static final RegistryObject<Item> SANDWICH = ITEMS.register("coral_fish_sandwich",
-            () -> new Item(new Item.Properties().food(food(10, 8).build())));
+            () -> new Item(new Item.Properties().food(food(DishNutrition.CORAL_FISH_SANDWICH).build())));
     private static final RegistryObject<Item> TOMATO_RICE = ITEMS.register("desert_skate_tomato_rice",
             () -> new BowlMealItem(tomatoRice()));
 
@@ -50,12 +50,12 @@ public final class CoralCuisine {
         }
     }
 
-    private static FoodProperties.Builder food(int hunger, float saturation) {
-        return new FoodProperties.Builder().nutrition(hunger).saturationMod(saturation / (2 * hunger));
+    private static FoodProperties.Builder food(DishNutrition dish) {
+        return new FoodProperties.Builder().nutrition(dish.hunger).saturationMod(dish.saturationModifier());
     }
 
     private static FoodProperties tomatoRice() {
-        var food = food(12, 10);
+        var food = food(DishNutrition.DESERT_SKATE_TOMATO_RICE);
         if (ModList.get().isLoaded(FARMERS_DELIGHT)) {
             // The effect registry may still be loading while the item is being registered.
             food.effect(() -> new MobEffectInstance(ForgeRegistries.MOB_EFFECTS.getValue(NOURISHMENT), 3 * 60 * 20), 1F);

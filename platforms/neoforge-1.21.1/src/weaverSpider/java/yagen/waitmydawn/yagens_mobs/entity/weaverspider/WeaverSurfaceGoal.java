@@ -94,6 +94,11 @@ final class WeaverSurfaceGoal extends Goal {
     @Override
     public void tick() {
         if (route == null) return;
+        var mounted = spider.surfaceContact();
+        if (mounted != null && !WeaverSurfacePath.supports(spider.level(), mounted.face())) {
+            stop();
+            return;
+        }
         long now = spider.level().getGameTime();
         if (hunting) {
             if (!validTarget()) {
@@ -110,7 +115,7 @@ final class WeaverSurfaceGoal extends Goal {
                 return;
             }
             if (now >= nextSearch && (index >= route.steps().size() || targetPosition.distanceToSqr(target.position()) > 2.25)
-                    && !plan(now, spider.surfaceContact())) {
+                    && !plan(now, mounted)) {
                 stop();
                 return;
             }

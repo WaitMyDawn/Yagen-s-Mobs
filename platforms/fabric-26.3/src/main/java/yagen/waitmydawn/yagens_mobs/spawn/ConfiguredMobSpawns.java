@@ -47,15 +47,11 @@ public final class ConfiguredMobSpawns {
         add("desert_skate", tagged("has_desert_skate"), ModEntities.DESERT_SKATE.get(), ServerConfigs.DESERT_SKATE, 1);
         add("condroc_savanna", tagged("condroc_savannas"), ModEntities.VULTURE.get(), ServerConfigs.VULTURE, 2);
         add("condroc_arid", tagged("condroc_arid"), ModEntities.VULTURE.get(), ServerConfigs.VULTURE, .4);
-        add("condroc_ravines", overworld().and(tagged("condroc_ravine_exclusions").negate()),
-                ModEntities.VULTURE.get(), ServerConfigs.VULTURE, .13);
         add("rock_hanger_dripstone", context -> context.getBiomeKey().equals(Biomes.DRIPSTONE_CAVES),
                 ModEntities.ROCK_HANGER.get(), ServerConfigs.ROCK_HANGER, 1);
         add("rock_hanger_lush", tagged("rock_hanger_habitat")
                         .and(context -> !context.getBiomeKey().equals(Biomes.DRIPSTONE_CAVES)),
                 ModEntities.ROCK_HANGER.get(), ServerConfigs.ROCK_HANGER, .3);
-        add("rock_hanger_ordinary_caves", overworld().and(tagged("rock_hanger_ordinary_cave_exclusions").negate()),
-                ModEntities.ROCK_HANGER.get(), ServerConfigs.ROCK_HANGER, 1);
         add("bubble_salamander_river", tagged("bubble_salamander_river"), ModEntities.BUBBLE_SALAMANDER.get(),
                 ServerConfigs.BUBBLE_SALAMANDER, 1);
         add("bubble_salamander_ocean", tagged("bubble_salamander_ocean"), ModEntities.BUBBLE_SALAMANDER.get(),
@@ -70,10 +66,6 @@ public final class ConfiguredMobSpawns {
     private static Predicate<BiomeSelectionContext> tagged(String name) {
         var tag = TagKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(ModIdentity.ID, name));
         return context -> context.hasTag(tag);
-    }
-
-    private static Predicate<BiomeSelectionContext> overworld() {
-        return context -> context.hasTag(BiomeTags.IS_OVERWORLD);
     }
 
     private static void add(String path, Predicate<BiomeSelectionContext> selector, EntityType<?> entity,

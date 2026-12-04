@@ -1,4 +1,11 @@
 {
+  "subtitles.yagens_mobs.peacock.male": "Peacock calls",
+  "subtitles.yagens_mobs.peacock.female": "Peahen calls",
+  "subtitles.yagens_mobs.peacock.chick": "Peacock chick chirps",
+  "subtitles.yagens_mobs.peacock.display": "Peacock fans its tail",
+  "subtitles.yagens_mobs.peacock.flap": "Peacock flaps its wings",
+  "subtitles.yagens_mobs.peacock.hurt": "Peacock hurts",
+  "subtitles.yagens_mobs.peacock.death": "Peacock dies",
   "entity.yagens_mobs.peacock": "Peacock",
   "entity.yagens_mobs.weaver_spider": "Weaver Spider",
   "item.yagens_mobs.weaver_spider_spawn_egg": "Weaver Spider Spawn Egg",

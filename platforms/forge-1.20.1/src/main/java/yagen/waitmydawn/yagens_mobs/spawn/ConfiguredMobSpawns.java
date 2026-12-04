@@ -2,24 +2,48 @@ package yagen.waitmydawn.yagens_mobs.spawn;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
+import java.util.Map;
 import java.util.Optional;
+import java.util.WeakHashMap;
+import java.util.function.BiPredicate;
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.MobSpawnSettings;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.world.BiomeModifier;
 import net.minecraftforge.common.world.ModifiableBiomeInfo;
+import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import yagen.waitmydawn.yagens_mobs.config.ServerConfigs;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 import yagen.waitmydawn.yagens_mobs.core.SpawnDefaults;
+import yagen.waitmydawn.yagens_mobs.entity.rockhanger.RockHanger;
+import yagen.waitmydawn.yagens_mobs.entity.vulture.Vulture;
+import yagen.waitmydawn.yagens_mobs.registries.ModEntities;
 
 public record ConfiguredMobSpawns(HolderSet<Biome> biomes, EntityType<?> entityType, double weightFactor,
                                   Optional<HolderSet<Biome>> excludedBiomes) implements BiomeModifier {
+    private static final TagKey<Biome> ORDINARY_CAVE_EXCLUSIONS = TagKey.create(Registries.BIOME,
+            new ResourceLocation(ModIdentity.ID, "rock_hanger_ordinary_cave_exclusions"));
+    private static final PositionalSpawn ORDINARY_CAVE =
+            new PositionalSpawn(ModEntities.ROCK_HANGER, ServerConfigs.ROCK_HANGER, 1);
+    private static final PositionalSpawn RAVINE =
+            new PositionalSpawn(ModEntities.VULTURE, ServerConfigs.VULTURE, .13);
+    private static final Map<ServerLevel, CaveSites> CAVE_SITES = new WeakHashMap<>();
+
     private static final Codec<ConfiguredMobSpawns> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Biome.LIST_CODEC.fieldOf("biomes").forGetter(ConfiguredMobSpawns::biomes),
             BuiltInRegistries.ENTITY_TYPE.byNameCodec().fieldOf("entity").forGetter(ConfiguredMobSpawns::entityType),
@@ -31,6 +55,65 @@ public record ConfiguredMobSpawns(HolderSet<Biome> biomes, EntityType<?> entityT
         var serializers = DeferredRegister.create(ForgeRegistries.Keys.BIOME_MODIFIER_SERIALIZERS, ModIdentity.ID);
         serializers.register("configured_mob_spawns", () -> CODEC);
         serializers.register(modBus);
+        MinecraftForge.EVENT_BUS.addListener(ConfiguredMobSpawns::addPositionalCandidates);
+    }
+
+    private static void addPositionalCandidates(LevelEvent.PotentialSpawns event) {
+        ORDINARY_CAVE.addIfEligible(event, ConfiguredMobSpawns::isOrdinaryCaveSite);
+        RAVINE.addIfEligible(event, (level, pos) -> level.getBiome(pos).is(BiomeTags.IS_OVERWORLD)
+                && Vulture.canSpawnInRavine(level, pos));
+    }
+
+    private static boolean isOrdinaryCaveSite(ServerLevel level, BlockPos pos) {
+        var biome = level.getBiome(pos);
+        return biome.is(BiomeTags.IS_OVERWORLD) && !biome.is(ORDINARY_CAVE_EXCLUSIONS)
+                && CAVE_SITES.computeIfAbsent(level, ignored -> new CaveSites()).canHang(level, pos);
+    }
+
+    private static final class CaveSites {
+        private final Long2BooleanOpenHashMap byPosition = new Long2BooleanOpenHashMap();
+        private long tick = Long.MIN_VALUE;
+
+        private boolean canHang(ServerLevel level, BlockPos pos) {
+            // The same position can be queried during both candidate selection and pack validation.
+            if (tick != level.getGameTime()) {
+                byPosition.clear();
+                tick = level.getGameTime();
+            }
+            return byPosition.computeIfAbsent(pos.asLong(),
+                    (long ignored) -> RockHanger.canBeSpawnCandidate(ModEntities.ROCK_HANGER.get(), level, pos));
+        }
+    }
+
+    public static final class PositionalSpawn {
+        private final Supplier<? extends EntityType<?>> type;
+        private final ServerConfigs.Spawns settings;
+        private final double factor;
+        private MobSpawnSettings.SpawnerData cached;
+
+        public PositionalSpawn(Supplier<? extends EntityType<?>> type, ServerConfigs.Spawns settings, double factor) {
+            this.type = type;
+            this.settings = settings;
+            this.factor = factor;
+        }
+
+        public void addIfEligible(LevelEvent.PotentialSpawns event, BiPredicate<ServerLevel, BlockPos> site) {
+            EntityType<?> entity = type.get();
+            BlockPos pos = event.getPos();
+            if (event.getMobCategory() != entity.getCategory() || !settings.canSpawn()
+                    || !(event.getLevel() instanceof ServerLevel level) || !level.hasChunkAt(pos)
+                    || event.getSpawnerDataList().stream().anyMatch(entry -> entry.type == entity)
+                    || !site.test(level, pos)) return;
+
+            int weight = SpawnDefaults.scaledWeight(settings.weight().get(), factor);
+            int min = settings.minGroupSize().get();
+            int max = settings.maxGroupCount();
+            // Pack validation checks whether the selected instance is still present at a new position.
+            if (cached == null || cached.getWeight().asInt() != weight || cached.minCount != min || cached.maxCount != max) {
+                cached = new MobSpawnSettings.SpawnerData(entity, weight, min, max);
+            }
+            event.addSpawnerData(cached);
+        }
     }
 
     @Override

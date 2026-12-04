@@ -11,7 +11,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
@@ -190,17 +189,18 @@ public final class Peacock extends Animal implements GeoEntity {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.PARROT_AMBIENT;
+        if (isBaby()) return Peacocks.SOUND_CHICK.value();
+        return isMale() ? Peacocks.SOUND_MALE.value() : Peacocks.SOUND_FEMALE.value();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource damage) {
-        return SoundEvents.PARROT_HURT;
+        return Peacocks.SOUND_HURT.value();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.PARROT_DEATH;
+        return Peacocks.SOUND_DEATH.value();
     }
 
     private Pose pose() {
@@ -337,6 +337,8 @@ public final class Peacock extends Animal implements GeoEntity {
                 };
                 if (!canMate(mate)) nextUnpairedDisplay = level().getGameTime() + 160;
                 show(display, 0);
+                playSound(display == Pose.LEAP ? Peacocks.SOUND_FLAP.value() : Peacocks.SOUND_DISPLAY.value(),
+                        getSoundVolume(), getVoicePitch());
             }
             if (++displayTicks >= 78 && level() instanceof ServerLevel server) {
                 travelTicks = 100;
