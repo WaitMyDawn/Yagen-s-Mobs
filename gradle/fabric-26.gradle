@@ -1,0 +1,176 @@
+ext.platformLoader = 'fabric'
+apply from: '../../gradle/platform.gradle'
+
+repositories { mavenCentral() }
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    implementation commonProject.sourceSets.main.output
+    implementation 'com.electronwill.night-config:core:3.8.3'
+    implementation 'com.electronwill.night-config:toml:3.8.3'
+    include 'com.electronwill.night-config:core:3.8.3'
+    include 'com.electronwill.night-config:toml:3.8.3'
+}
+
+loom {
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+            sourceSet commonProject.sourceSets.main
+        }
+    }
+    runs {
+        client { runDir 'run/client'; ideConfigGenerated true }
+        server { runDir 'run/server'; ideConfigGenerated true }
+    }
+}
+
+tasks.named('jar') { from commonProject.sourceSets.main.output }
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven { url = providers.gradleProperty('geckolibRepository').orElse('https://api.modrinth.com/maven').get() }
+        }
+        filter { includeModule('maven.modrinth', 'geckolib') }
+    }
+}
+dependencies { implementation "maven.modrinth:geckolib:${geckolib_artifact}" }
+
+tasks.named('processResources') {
+    inputs.file(layout.projectDirectory.file('../../gradle/fabric-26.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    from('../neoforge-1.21.1/src/weaverSpider/resources') {
+        exclude 'yagens_mobs.weaver_spider.mixins.json', 'assets/yagens_mobs/models/item/weaver_spider_spawn_egg.json'
+        includeEmptyDirs = false
+        eachFile { asset ->
+            asset.path = asset.path.replaceFirst('^assets/yagens_mobs/geo/', 'assets/yagens_mobs/geckolib/models/')
+                    .replaceFirst('^assets/yagens_mobs/animations/', 'assets/yagens_mobs/geckolib/animations/')
+        }
+        exclude 'data/yagens_mobs/recipe/*.json', 'data/yagens_mobs/loot_table/blocks/weaver_spider_egg.json'
+        filesMatching('data/yagens_mobs/advancement/recipes/**/*.json') {
+            filter { line -> line.replace('"recipe":', '"recipes":') }
+        }
+    }
+    from('../neoforge-1.21.1/src/main/resources') {
+        exclude 'assets/yagens_mobs/models/block/hearthclaw_kitchen_fire.json'
+        include 'data/yagens_mobs/tags/block/hearthclaw_*.json', 'data/yagens_mobs/tags/item/hearthclaw_*.json'
+        include 'data/yagens_mobs/tags/worldgen/biome/hearthclaw_*.json'
+        include 'data/yagens_mobs/loot_table/blocks/hearthclaw_*.json', 'data/yagens_mobs/loot_table/entities/hearthclaw_*.json'
+        include 'data/yagens_mobs/tags/worldgen/biome/collector/**'
+        exclude 'assets/yagens_mobs/models/block/void_cloud*.json'
+        include 'assets/**', 'data/yagens_mobs/**/salvage_ray*.json', 'data/yagens_mobs/loot_table/blocks/salvage_nest_box.json'
+        include 'data/yagens_mobs/tags/worldgen/biome/snowcache_weasel_spawns.json'
+        include 'data/yagens_mobs/tags/worldgen/biome/kavat_adjusted_habitat.json'
+        include 'data/yagens_mobs/tags/worldgen/biome/kavat_reduced_habitat.json'
+        include 'data/yagens_mobs/tags/worldgen/biome/kavat_habitat.json', 'data/yagens_mobs/loot_table/blocks/kavat_incubator.json'
+        include 'data/yagens_mobs/tags/item/kavat_raw_meat.json', 'data/yagens_mobs/tags/item/kavat_cooked_meat.json'
+        include 'data/minecraft/tags/block/mineable/pickaxe.json'
+        include 'data/yagens_mobs/tags/entity_type/slumber_immune.json', 'data/yagens_mobs/loot_table/entities/slumber_snail.json'
+        include 'data/yagens_mobs/tags/worldgen/biome/coral_fish_spawns.json'
+        include 'data/yagens_mobs/tags/worldgen/biome/peacock_spawns.json', 'data/yagens_mobs/tags/block/peacock_spawnable_on.json'
+        include 'data/yagens_mobs/tags/entity_type/spring_mood_special_breeding.json', 'data/yagens_mobs/loot_table/entities/peacock.json'
+        include 'data/yagens_mobs/advancement/peacock/nine_offspring.json', 'data/yagens_mobs/advancement/peacock/cupid.json'
+        include 'data/yagens_mobs/recipe/velocipod_whistle.json',
+                'data/yagens_mobs/advancement/recipes/tools/velocipod_whistle.json'
+        filesMatching('data/yagens_mobs/advancement/recipes/tools/velocipod_whistle.json') {
+            filter { line -> line.replace('"recipe":', '"recipes":') }
+        }
+        include 'data/yagens_mobs/enchantment/*.json'
+        include 'data/minecraft/tags/enchantment/in_enchanting_table.json', 'data/minecraft/tags/item/enchantable/durability.json'
+        exclude 'assets/yagens_mobs/models/item/*_spawn_egg.json'
+        includeEmptyDirs = false
+        eachFile { asset ->
+            asset.path = asset.path.replaceFirst('^assets/yagens_mobs/geo/', 'assets/yagens_mobs/geckolib/models/')
+                    .replaceFirst('^assets/yagens_mobs/animations/', 'assets/yagens_mobs/geckolib/animations/')
+        }
+    }
+}
+
+tasks.named('processResources') {
+    from('../neoforge-1.21.1/src/creatureAdvancements/resources')
+    from('../neoforge-1.21.1/src/nursery/resources') {
+        include 'assets/**', 'data/yagens_mobs/loot_table/blocks/coral_nursery_bed.json'
+    }
+    from('../neoforge-1.21.1/src/plate/resources') {
+        include 'assets/**'
+    }
+    from('../fabric-1.21.11/src/coralCuisine/resources') {
+        filesMatching('data/yagens_mobs/advancement/recipes/**/*.json') {
+            filter { line -> line.replace('"recipe":', '"recipes":') }
+        }
+    }
+    from('../fabric-1.21.11/src/main/resources') {
+        include 'assets/**', 'data/yagens_mobs/recipe/*slumber_snail_shell*.json', 'data/yagens_mobs/recipe/coral_fish/**', 'data/yagens_mobs/recipe/hearthclaw_*.json',
+                'data/yagens_mobs/recipe/weaver*.json', 'data/yagens_mobs/recipe/*_thread_bait.json',
+                'data/yagens_mobs/recipe/coral_nursery_bed.json', 'data/yagens_mobs/recipe/feather_fan.json'
+    }
+}
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven { url = providers.gradleProperty('jeiRepository').orElse('https://maven.blamejared.com').get() }
+        }
+        filter {
+            includeGroup('mezz.jei')
+            includeModule('net.mezzdev.config', "mezz_config-${minecraft_version}-fabric")
+        }
+    }
+}
+dependencies {
+    compileOnly("mezz.jei:jei-${minecraft_version}-fabric:${jei_version}") { transitive = false }
+    if (providers.gradleProperty('withJei').isPresent()) {
+        runtimeOnly("mezz.jei:jei-${minecraft_version}-fabric:${jei_version}") { transitive = false }
+        runtimeOnly("net.mezzdev.config:mezz_config-${minecraft_version}-fabric:${jei_config_version}") { transitive = false }
+    }
+}
+
+apply from: '../../gradle/modern-game-sources.gradle'
+
+ext.fabric26SourceStages = modernGameSourceStages
+if (minecraft_version == '26.3') {
+    modernGameSourceStages.each { stage ->
+        sourceSets.main.java.srcDir(stage)
+        idea.module.generatedSourceDirs += stage.get().destinationDir
+    }
+}
+
+repositories {
+    maven {
+        url = providers.gradleProperty('storagePortRepository').orElse('https://api.modrinth.com/maven').get()
+        content { includeGroup('maven.modrinth') }
+    }
+    maven {
+        url = providers.gradleProperty('storagePortRepository').orElse('https://www.cursemaven.com').get()
+        content { includeGroup('curse.maven') }
+    }
+}
+
+dependencies {
+    compileOnly('curse.maven:ironchest-498534:9148154') { transitive = false }
+    compileOnly('maven.modrinth:create-fly:Y5Ryytu0') { transitive = false }
+    compileOnly('curse.maven:sophisticated-backpacks-unofficial-fabric-1749520:9727619') { transitive = false }
+    compileOnly('curse.maven:sophisticated-core-unofficial-fabric-continuation-1749510:9727610') { transitive = false }
+    compileOnly('curse.maven:iron-core-utilities-1721007:9134588') { transitive = false }
+}
+
+apply from: '../../gradle/bladder.gradle'
+apply from: '../../gradle/gathering.gradle'
+apply from: '../../gradle/collector-pools.gradle'
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven { url = providers.gradleProperty('farmersDelightRepository').orElse('https://api.modrinth.com/maven').get() }
+        }
+        filter { includeModule('maven.modrinth', 'farmers-delight-refabricated') }
+    }
+}
+dependencies {
+    def delight = "maven.modrinth:farmers-delight-refabricated:${findProperty('farmers_delight_artifact') ?: 'Zdr0cHIz'}"
+    compileOnly(delight) { transitive = false }
+    if (providers.gradleProperty('withFarmersDelight').isPresent()) {
+        runtimeOnly(delight) { transitive = false }
+    }
+}

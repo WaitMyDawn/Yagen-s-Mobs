@@ -18,6 +18,7 @@ interface WeaselInventory {
     ItemStack peek(int slot);
     ItemStack take(int slot, int amount, boolean simulate);
     int insert(int slot, ItemStack stack, int amount, boolean simulate);
+    default boolean replace(int slot, ItemStack expected, ItemStack replacement, boolean simulate) { return false; }
 
     default void addStock(WeaselStock stock, Set<Item> relevant) {
         for (int slot = 0; slot < size(); slot++) {
@@ -64,6 +65,16 @@ interface WeaselInventory {
     record Vanilla(Container container) implements WeaselInventory {
         @Override public int size() { return container.getContainerSize(); }
         @Override public ItemStack peek(int slot) { return container.getItem(slot); }
+
+        @Override
+        public boolean replace(int slot, ItemStack expected, ItemStack replacement, boolean simulate) {
+            if (!ItemStack.matches(peek(slot), expected) || !container.canPlaceItem(slot, replacement)) return false;
+            if (!simulate) {
+                container.setItem(slot, replacement);
+                container.setChanged();
+            }
+            return true;
+        }
 
         @Override
         public ItemStack take(int slot, int amount, boolean simulate) {

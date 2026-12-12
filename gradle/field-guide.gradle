@@ -1,16 +1,19 @@
 def shared = file('../../common/src/fieldGuide/resources')
 def catalogPath = 'yagen/waitmydawn/yagens_mobs/guide/species.txt'
 def catalog = new File(shared, catalogPath)
-def platformCatalog = file("src/main/fieldGuide/${catalogPath}")
-def legacyUi = projectDir.name != 'fabric-1.21.11'
-sourceSets.main.java.srcDir('../../common/src/fieldGuide/java')
+def modernNeoGuide = projectDir.name == 'neoforge-26.1.2'
+def platformCatalog = file(modernNeoGuide
+        ? "../neoforge-1.21.1/src/main/fieldGuide/${catalogPath}"
+        : "src/main/fieldGuide/${catalogPath}")
+def legacyUi = !modernNeoGuide && projectDir.name != 'fabric-1.21.11'
+if (!modernNeoGuide) sourceSets.main.java.srcDir('../../common/src/fieldGuide/java')
 if (legacyUi) {
     sourceSets.main.java.srcDir('../../common/src/fieldGuide/legacyUi')
 }
 def entries = 'assets/yagens_mobs/patchouli_books/field_guide/en_us/entries'
 def generated = layout.buildDirectory.dir('generated/specimenBook')
 def book = tasks.register('generateSpecimenBook') {
-    inputs.files(catalog, fileTree('src/main/fieldGuide') { include catalogPath })
+    inputs.files(catalog, files(platformCatalog).filter { it.isFile() })
     outputs.dir(generated)
     doLast {
         def output = generated.get().dir(entries).asFile

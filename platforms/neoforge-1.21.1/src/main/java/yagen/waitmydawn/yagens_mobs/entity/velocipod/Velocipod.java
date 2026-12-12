@@ -41,6 +41,7 @@ import net.minecraft.world.entity.animal.FlyingAnimal;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
@@ -76,7 +77,7 @@ import yagen.waitmydawn.yagens_mobs.mixin.LivingEntityJumpInput;
 import yagen.waitmydawn.yagens_mobs.registries.CreatureCue;
 import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 
-public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingAnimal, HasCustomInventoryScreen {
+public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingAnimal, HasCustomInventoryScreen, OwnableEntity {
     @Override
     public void move(MoverType kind, Vec3 motion) {
         if (kind == MoverType.SELF && level() instanceof ServerLevel
@@ -371,6 +372,11 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
 
     public boolean isTamed() {
         return entityData.get(OWNER).isPresent();
+    }
+
+    @Override
+    public @Nullable UUID getOwnerUUID() {
+        return entityData.get(OWNER).orElse(null);
     }
 
     Player companionOwner() {

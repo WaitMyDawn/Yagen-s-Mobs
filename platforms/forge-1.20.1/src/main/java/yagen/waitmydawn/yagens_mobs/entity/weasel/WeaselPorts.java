@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.IItemHandlerModifiable;
 import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
 import org.jetbrains.annotations.Nullable;
 
@@ -77,6 +78,16 @@ final class WeaselPorts {
 
     record Slots(IItemHandler handler, boolean read, boolean write, Predicate<ItemStack> allowed) implements WeaselInventory {
         @Override public int size() { return handler.getSlots(); }
+
+        @Override
+        public boolean replace(int slot, ItemStack expected, ItemStack replacement, boolean simulate) {
+            if (!write || !(handler instanceof IItemHandlerModifiable writable) || !allowed.test(replacement)
+                    || !ItemStack.matches(peek(slot), expected) || !handler.isItemValid(slot, replacement)
+                    || !ItemStack.matches(take(slot, expected.getCount(), true), expected)) return false;
+            if (simulate) return true;
+            writable.setStackInSlot(slot, replacement);
+            return ItemStack.matches(handler.getStackInSlot(slot), replacement);
+        }
 
         @Override
         public ItemStack peek(int slot) {

@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "LegacySpawnConfig",
+    "SurfaceSpawnFallback",
     "PetCombatOrder","PlayerBubbleSalamanderMining", "LivingEntityJumpInput", "SlimeFlightAvoidance", "CompanionTeleportSequence",
     "PeacockBreedingTrigger"
   ],

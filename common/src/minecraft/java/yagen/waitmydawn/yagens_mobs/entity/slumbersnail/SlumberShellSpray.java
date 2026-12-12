@@ -109,10 +109,11 @@ final class SlumberShellSpray {
         }
 
         private Vec3 contact(AABB box) {
-            double along = Mth.clamp(box.getCenter().subtract(start).dot(direction), 0, length);
+            double along = Math.max(0, Math.min(length, box.getCenter().subtract(start).dot(direction)));
             Vec3 axis = start.add(direction.scale(along));
-            return new Vec3(Mth.clamp(axis.x, box.minX, box.maxX), Mth.clamp(axis.y, box.minY, box.maxY),
-                    Mth.clamp(axis.z, box.minZ, box.maxZ));
+            return new Vec3(Math.max(box.minX, Math.min(box.maxX, axis.x)),
+                    Math.max(box.minY, Math.min(box.maxY, axis.y)),
+                    Math.max(box.minZ, Math.min(box.maxZ, axis.z)));
         }
 
         private boolean contains(Vec3 point) {

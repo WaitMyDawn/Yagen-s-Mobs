@@ -17,6 +17,7 @@
     "BubbleSalamanderFatigue",
     "WorldSpawnConfig",
     "PositionalSpawnCandidates",
+    "SurfaceSpawnFallback",
     "ActiveTransportServerTick"
   ],
   "client": [

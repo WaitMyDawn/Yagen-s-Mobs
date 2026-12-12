@@ -1,0 +1,7 @@
+plugins {
+    id 'idea'
+    id 'net.fabricmc.fabric-loom' version '1.19.7'
+}
+
+apply from: '../../gradle/fabric-26.gradle'
+apply from: '../../gradle/fabric-26.4.gradle'

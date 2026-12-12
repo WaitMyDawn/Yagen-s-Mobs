@@ -32,7 +32,6 @@ import yagen.waitmydawn.yagens_mobs.config.ServerConfigs;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 import yagen.waitmydawn.yagens_mobs.core.SpawnDefaults;
 import yagen.waitmydawn.yagens_mobs.entity.rockhanger.RockHanger;
-import yagen.waitmydawn.yagens_mobs.entity.vulture.Vulture;
 import yagen.waitmydawn.yagens_mobs.registries.ModEntities;
 
 public record ConfiguredMobSpawns(HolderSet<Biome> biomes, EntityType<?> entityType, double weightFactor,
@@ -41,8 +40,6 @@ public record ConfiguredMobSpawns(HolderSet<Biome> biomes, EntityType<?> entityT
             ResourceLocation.fromNamespaceAndPath(ModIdentity.ID, "rock_hanger_ordinary_cave_exclusions"));
     private static final PositionalSpawn ORDINARY_CAVE =
             new PositionalSpawn(ModEntities.ROCK_HANGER, ServerConfigs.ROCK_HANGER, 1);
-    private static final PositionalSpawn RAVINE =
-            new PositionalSpawn(ModEntities.VULTURE, ServerConfigs.VULTURE, .13);
     private static final Map<ServerLevel, CaveSites> CAVE_SITES = new WeakHashMap<>();
 
     private static final MapCodec<ConfiguredMobSpawns> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -61,8 +58,6 @@ public record ConfiguredMobSpawns(HolderSet<Biome> biomes, EntityType<?> entityT
 
     private static void addPositionalCandidates(LevelEvent.PotentialSpawns event) {
         ORDINARY_CAVE.addIfEligible(event, ConfiguredMobSpawns::isOrdinaryCaveSite);
-        RAVINE.addIfEligible(event, (level, pos) -> level.getBiome(pos).is(BiomeTags.IS_OVERWORLD)
-                && Vulture.canSpawnInRavine(level, pos));
     }
 
     private static boolean isOrdinaryCaveSite(ServerLevel level, BlockPos pos) {

@@ -110,6 +110,7 @@ public final class SnowcacheWeasel extends TamableAnimal implements GeoEntity {
     private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
     private final WeaselWork work = new WeaselWork(this);
     private final WeaselPostRun postRun = new WeaselPostRun(this);
+    private ItemStack lootPackage = ItemStack.EMPTY;
     private final Map<ChestKey, WeaselChests.Mode> modes = new HashMap<>();
     private final Map<ChestKey, Integer> storagePriorities = new HashMap<>();
     private final Map<java.util.UUID, WeaselChests.Mode> backpackModes = new HashMap<>();
@@ -191,6 +192,7 @@ public final class SnowcacheWeasel extends TamableAnimal implements GeoEntity {
 
     List<ItemStack> cargo() { return cargo; }
     WeaselPostRun postRun() { return postRun; }
+    ItemStack lootPackage() { return lootPackage; }
     WeaselStock completedMail() { return delivery; }
     WeaselStock pendingUnload() { return unload; }
     @Nullable WeaselRecipeJob recipeJob() { return recipeJob; }
@@ -258,7 +260,8 @@ public final class SnowcacheWeasel extends TamableAnimal implements GeoEntity {
     void refreshCarried() {
         ItemStack display = !cargo.isEmpty() ? cargo.getFirst() : !unload.isEmpty() ? unload.display()
                 : !postRun.carriedMail().isEmpty() ? postRun.carriedMail()
-                : recipeJob != null ? recipeJob.display() : ItemStack.EMPTY;
+                : recipeJob != null ? recipeJob.display()
+                : !lootPackage.isEmpty() ? lootPackage.getItem().getDefaultInstance() : ItemStack.EMPTY;
         entityData.set(HELD, display.isEmpty() ? ItemStack.EMPTY : display.copyWithCount(1));
     }
 
@@ -370,6 +373,10 @@ public final class SnowcacheWeasel extends TamableAnimal implements GeoEntity {
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
+        if (!isBaby() && WeaselPackUp.isPackage(item)) {
+            if (player instanceof ServerPlayer owner) acceptLootPackage(owner, item);
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (!item.isEmpty()) {
             return super.mobInteract(player, hand);
         }
@@ -390,6 +397,23 @@ public final class SnowcacheWeasel extends TamableAnimal implements GeoEntity {
             tell("shoulder");
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    private void acceptLootPackage(ServerPlayer owner, ItemStack item) {
+        if (!lootPackage.isEmpty()) {
+            tell("package_busy");
+            return;
+        }
+        ItemStack incoming = item.copyWithCount(1);
+        if (!WeaselPackUp.tidy(incoming)) {
+            tell("package_unreadable");
+            return;
+        }
+        item.shrink(1);
+        lootPackage = incoming;
+        work.cancel(owner.serverLevel());
+        refreshCarried();
+        tell("package_received");
     }
 
     private void acceptBlueprint(ServerPlayer owner, ItemStack item) {
@@ -434,6 +458,8 @@ public final class SnowcacheWeasel extends TamableAnimal implements GeoEntity {
         work.cancel(player.serverLevel());
         setLastPickup(null, false);
         int transferred = postRun.giveMail(player);
+        transferred += WeaselStock.giveStack(player, lootPackage);
+        if (lootPackage.isEmpty()) lootPackage = ItemStack.EMPTY;
         transferred += delivery.give(player);
         transferred += unload.give(player);
         transferred += giveList(player, cargo);
@@ -442,7 +468,7 @@ public final class SnowcacheWeasel extends TamableAnimal implements GeoEntity {
         if (transferred != 0) {
             player.displayClientMessage(Component.translatable("message.yagens_mobs.snowcache_weasel.retrieved", transferred), true);
         } else {
-            tell(delivery.isEmpty() && unload.isEmpty() && cargo.isEmpty() ? "nothing" : "inventory_full");
+            tell(delivery.isEmpty() && unload.isEmpty() && cargo.isEmpty() && lootPackage.isEmpty() ? "nothing" : "inventory_full");
         }
     }
 
@@ -484,6 +510,8 @@ public final class SnowcacheWeasel extends TamableAnimal implements GeoEntity {
         work.cancel(level);
         super.dropCustomDeathLoot(level, source, recentlyHit);
         postRun.dropMail(level);
+        delivery.add(lootPackage);
+        lootPackage = ItemStack.EMPTY;
         if (recipeJob != null) {
             recipeJob.stock().moveTo(delivery);
         }
@@ -527,6 +555,7 @@ public final class SnowcacheWeasel extends TamableAnimal implements GeoEntity {
         });
         tag.put("BackpackModes", bags);
         writeStacks(tag, "WeaselCargo", cargo);
+        if (!lootPackage.isEmpty()) writeStacks(tag, "WeaselLootPackage", List.of(lootPackage));
         postRun.save(tag, registryAccess());
         tag.put("WeaselUnloadStock", unload.save(registryAccess()));
         tag.put("WeaselDelivery", delivery.save(registryAccess()));
@@ -569,6 +598,12 @@ public final class SnowcacheWeasel extends TamableAnimal implements GeoEntity {
             }
         }
         readStacks(tag, "WeaselCargo", cargo);
+        lootPackage = ItemStack.EMPTY;
+        if (tag.contains("WeaselLootPackage")) {
+            var packages = new ArrayList<ItemStack>(1);
+            readStacks(tag, "WeaselLootPackage", packages);
+            if (!packages.isEmpty()) lootPackage = packages.get(0);
+        }
         postRun.load(tag, registryAccess());
         unload.read(registryAccess(), tag.getList("WeaselUnloadStock", Tag.TAG_COMPOUND));
         delivery.read(registryAccess(), tag.getList("WeaselDelivery", Tag.TAG_COMPOUND));

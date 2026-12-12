@@ -15,6 +15,7 @@
     "BubbleSalamanderFatigue",
     "WorldSpawnConfig",
     "PositionalSpawnCandidates",
+    "SurfaceSpawnFallback",
     "ActiveTransportServerTick",
     "CollectorGiftPickup",
     "CreatureAdvancementBlockPlacement"

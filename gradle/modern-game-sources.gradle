@@ -1,0 +1,226 @@
+def modernJava = file('../fabric-1.21.11/src/main/java')
+def sourceStages = []
+def stagedPositionalSpawns = tasks.register('stageModernPositionalSpawns', Sync) {
+    inputs.file(layout.projectDirectory.file('../../gradle/modern-game-sources.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    from(modernJava) {
+        include '**/spawn/PositionalMobSpawns.java', '**/mixin/PositionalSpawnCandidates.java'
+        filter { line -> line.replace('candidate.minCount()', 'candidate.count().minInclusive()')
+                .replace('candidate.maxCount()', 'candidate.count().maxInclusive()')
+                .replace('new MobSpawnSettings.SpawnerData(entity, minimum, maximum)',
+                         'new MobSpawnSettings.SpawnerData(entity, net.minecraft.util.valueproviders.UniformInt.of(minimum, maximum))')
+                .replace('MobCategory category, BlockPos pos, Holder<Biome> biome)', 'MobCategory category, BlockPos pos)') }
+    }
+    into layout.buildDirectory.dir('generated/sources/modern-positional-spawns')
+}
+sourceStages.add(stagedPositionalSpawns)
+
+def stagedCollectorCatalog = tasks.register('stageModernCollectorCatalog', Sync) {
+    from(modernJava) { include '**/entity/collector/client/CollectorCatalog.java' }
+    into layout.buildDirectory.dir('generated/sources/modern-collector-catalog')
+}
+sourceStages.add(stagedCollectorCatalog)
+
+def stagedAdvancements = tasks.register('stageModernCreatureAdvancementSources', Sync) {
+    inputs.file(layout.projectDirectory.file('../../gradle/modern-game-sources.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    from(modernJava) {
+        include 'yagen/waitmydawn/yagens_mobs/advancement/CreatureAdvancements.java'
+        include '**/BladderDive.java', '**/VoidEscape.java', '**/CollectorGiftPickup.java'
+        filter { line -> line.replace('"yagens_mobs_creature_progress", () ->',
+                                      'Identifier.withDefaultNamespace("yagens_mobs_creature_progress"), () ->') }
+    }
+    into layout.buildDirectory.dir('generated/sources/modern-creature-advancements')
+}
+sourceStages.add(stagedAdvancements)
+
+def stagedWeasel = tasks.register('stageModernWeaselSources', Sync) {
+    from(modernJava) {
+        include 'yagen/waitmydawn/yagens_mobs/entity/weasel/**/*.java'
+        exclude '**/SnowcacheWeasel.java', '**/WeaselPlatform.java', '**/WeaselPorts.java', '**/FabricPhysicalStorage.java', '**/weasel/client/**'
+    }
+    into layout.buildDirectory.dir('generated/sources/modern-weasel')
+}
+sourceStages.add(stagedWeasel)
+
+def stagedSnail = tasks.register('stageModernSlumberSnailSources', Sync) {
+    from('../fabric-1.21.11/src/main/java') {
+        include 'yagen/waitmydawn/yagens_mobs/entity/slumbersnail/**/*.java'
+        exclude '**/SlumberSnail.java', '**/SlumberSnails.java', '**/SlumberSnailRenderer.java'
+    }
+    into layout.buildDirectory.dir('generated/sources/modern-slumber-snail')
+}
+sourceStages.add(stagedSnail)
+
+def stagedCoralFish = tasks.register('stageModernCoralFishSources', Sync) {
+    inputs.file(layout.projectDirectory.file('../../gradle/modern-game-sources.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    from('../fabric-1.21.11/src/main/java') {
+        include 'yagen/waitmydawn/yagens_mobs/entity/coralfish/**/*.java'
+        exclude '**/CoralFishes.java', '**/CoralOilCoatings.java'
+        // These names changed in the 26.3 toolchain without changing the underlying APIs.
+        filter { line -> line.replace('software.bernie.geckolib.', 'com.geckolib.')
+                .replace('BlockPos.withinManhattan(', 'BlockPos.withinBoxByManhattanDistance(')
+                .replace('net.minecraft.world.entity.animal.Bucketable', 'net.minecraft.world.entity.Bucketable')
+                .replace('player.displayClientMessage(message, true);', 'player.sendOverlayMessage(message);')
+                .replace('import com.mojang.serialization.MapCodec;', '')
+                .replace('    private static final MapCodec<CoralNurseryBlock> CODEC = simpleCodec(CoralNurseryBlock::new);', '')
+                .replace('    @Override protected MapCodec<CoralNurseryBlock> codec() { return CODEC; }', '') }
+    }
+    into layout.buildDirectory.dir('generated/sources/modern-coral-fish')
+}
+sourceStages.add(stagedCoralFish)
+
+def stagedVelocipodItems = tasks.register('stageModernVelocipodItems', Sync) {
+    inputs.file(layout.projectDirectory.file('../../gradle/modern-game-sources.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    from(modernJava) {
+        include '**/entity/velocipod/VelocipodWingCase.java', '**/entity/velocipod/VelocipodRecallGoal.java'
+        filter { line -> line.replace('player.displayClientMessage(message, true);', 'player.sendOverlayMessage(message);') }
+    }
+    into layout.buildDirectory.dir('generated/sources/modern-velocipod-items')
+}
+sourceStages.add(stagedVelocipodItems)
+
+def stagedPeacock = tasks.register('stageModernPeacockSources', Sync) {
+    inputs.file(layout.projectDirectory.file('../../gradle/modern-game-sources.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    from(modernJava) {
+        include 'yagen/waitmydawn/yagens_mobs/entity/peacock/**/*.java'
+        filter { line -> line.replace('software.bernie.geckolib.', 'com.geckolib.')
+                .replace('import net.fabricmc.fabric.api.registry.FabricBrewingRecipeRegistryBuilder;', '')
+                .replace('import net.minecraft.world.item.alchemy.Potions;', '')
+                .replace('        FabricBrewingRecipeRegistryBuilder.BUILD.register(builder -> builder.addMix(Potions.AWKWARD, FEATHER, SPRING_POTION));', '')
+                .replace('animal.getType().is(SPECIAL_BREEDING)', 'animal.typeHolder().is(SPECIAL_BREEDING)')
+                .replace('net.minecraft.advancements.criterion.BredAnimalsTrigger', 'net.minecraft.advancements.triggers.BredAnimalsTrigger')
+                .replace('return type == EntityType.TRADER_LLAMA ? EntityType.LLAMA : type;',
+                         'return type == net.minecraft.world.entity.EntityTypes.TRADER_LLAMA ? net.minecraft.world.entity.EntityTypes.LLAMA : type;')
+                .replace('ParticleFactoryRegistry', 'ParticleProviderRegistry')
+                .replace('net.minecraft.client.renderer.state.QuadParticleRenderState', 'net.minecraft.client.renderer.state.level.QuadParticleRenderState')
+                .replace('public int getLightColor(float partialTick)', 'protected int getLightCoords(float partialTick)')
+                .replace('.hurtMarked = true;', '.syncVelocity = true;')
+                .replace('Frustum frustum, double cameraX, double cameraY, double cameraZ)', 'Frustum frustum, double cameraX, double cameraY, double cameraZ, float partialTick)')
+                .replace('super.shouldRender(bird, frustum, cameraX, cameraY, cameraZ)', 'super.shouldRender(bird, frustum, cameraX, cameraY, cameraZ, partialTick)') }
+    }
+    into layout.buildDirectory.dir('generated/sources/modern-peacock')
+}
+sourceStages.add(stagedPeacock)
+
+def stagedWeaver = tasks.register('stageModernWeaverSources', Sync) {
+    inputs.file(layout.projectDirectory.file('../../gradle/modern-game-sources.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    from(modernJava) {
+        include 'yagen/waitmydawn/yagens_mobs/entity/weaverspider/**/*.java'
+        exclude '**/WeaverPatchSerializer.java', '**/WeaverGuide.java', '**/WeaverBrewing.java'
+        filter { line -> line.replace('software.bernie.geckolib.', 'com.geckolib.')
+                .replace('spider.swing(InteractionHand.MAIN_HAND);',
+                        'spider.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT);')
+                .replace('        WeaverGuide.register();', '')
+                .replace('        WeaverBrewing.register();', '')
+                .replace('ServerTickEvents.END_WORLD_TICK', 'ServerTickEvents.END_LEVEL_TICK')
+                .replace('server.random.nextFloat()', 'server.getRandom().nextFloat()')
+                .replace('level.random.nextInt(', 'level.getRandom().nextInt(')
+                .replace('pos, level.random)', 'pos, level.getRandom())')
+                .replace('PushReaction.DESTROY', 'PushReaction.POPPED')
+                .replace('    private static final MapCodec<WeaverEggBlock> CODEC = simpleCodec(WeaverEggBlock::new);', '')
+                .replace('    @Override protected MapCodec<WeaverEggBlock> codec() { return CODEC; }', '')
+                .replace('candidate.minCount()', 'candidate.count().minInclusive()')
+                .replace('candidate.maxCount()', 'candidate.count().maxInclusive()')
+                .replace('new MobSpawnSettings.SpawnerData(WeaverSpiders.TYPE, minimum, maximum)',
+                         'new MobSpawnSettings.SpawnerData(WeaverSpiders.TYPE, net.minecraft.util.valueproviders.UniformInt.of(minimum, maximum))')
+                .replace('    public boolean isSpecial() {',
+                         '    public String group() { return ""; }\n    @Override public boolean showNotification() { return false; }\n    @Override public boolean isSpecial() {')
+                .replace('net.minecraft.world.level.storage.loot.providers.number.UniformGenerator', 'net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders')
+                .replace('.when(LootItemRandomChanceCondition.randomChance(.20F))', '.when(net.minecraft.core.Holder.direct(LootItemRandomChanceCondition.randomChance(.20F).build()))')
+                .replace('.apply(SetItemCountFunction.setCount(UniformGenerator.between(1, 2)))', '.apply(net.minecraft.core.Holder.direct(SetItemCountFunction.setCount(ContextIntProviders.between(1, 2)).build()))')
+                .replace('public ItemStack assemble(SmithingRecipeInput input, HolderLookup.Provider registries)', 'public ItemStack assemble(SmithingRecipeInput input)')
+                .replace('new SavedDataType<>(DATA_KEY,', 'new SavedDataType<>(net.minecraft.resources.Identifier.withDefaultNamespace(DATA_KEY),')
+                .replace('BlockPos.withinManhattan(', 'BlockPos.withinBoxByManhattanDistance(')
+                .replace('.getDayTime()', '.getOverworldClockTime()')
+                .replace('player.displayClientMessage(', 'player.sendOverlayMessage(')
+                .replace('Component.translatable("weaver_spider.cocoon.no_transfer"), true)', 'Component.translatable("weaver_spider.cocoon.no_transfer"))')
+                .replace('Component.translatable("weaver_spider.bait.unavailable"), true)', 'Component.translatable("weaver_spider.bait.unavailable"))')
+                .replace('Component.translatable("weaver_spider.bait.accepted", name), true)', 'Component.translatable("weaver_spider.bait.accepted", name))')
+                .replace('PayloadTypeRegistry.playS2C()', 'PayloadTypeRegistry.clientboundPlay()')
+                .replace('Minecraft.getInstance().setScreen(', 'Minecraft.getInstance().gui.setScreen(')
+        }
+    }
+    into layout.buildDirectory.dir('generated/sources/modern-weaver')
+}
+sourceStages.add(stagedWeaver)
+
+def stagedHearthclaw = tasks.register('stageModernHearthclawSources', Sync) {
+    inputs.file(layout.projectDirectory.file('../../gradle/modern-game-sources.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    from('../fabric-1.21.11/src/main/java') {
+        include 'yagen/waitmydawn/yagens_mobs/entity/hearthclaw/**/*.java'
+        exclude '**/FoodCabinetRenderer.java', '**/HearthclawRenderer.java'
+        // The same state and behavior run on both modern versions. Adapt only renamed APIs and changed value types.
+        filter { line -> line.replace('software.bernie.geckolib.', 'com.geckolib.')
+                .replace('net.fabricmc.fabric.api.screenhandler.v1.', 'net.fabricmc.fabric.api.menu.v1.')
+                .replace('ExtendedScreenHandlerType', 'ExtendedMenuType')
+                .replace('ExtendedScreenHandlerFactory', 'ExtendedMenuProvider')
+                .replace('import net.fabricmc.fabric.api.object.builder.v1.world.poi.PointOfInterestHelper;', 'import net.minecraft.world.entity.ai.village.poi.PoiTypes;')
+                .replace('PointOfInterestHelper.register(key.identifier(), 0, 1, block);',
+                         'PoiTypes.register(BuiltInRegistries.POINT_OF_INTEREST_TYPE, key, java.util.Set.copyOf(block.getStateDefinition().getPossibleStates()), 0, 1);')
+                .replace('InventoryStorage', 'ContainerStorage')
+                .replace('PathType.DAMAGE_FIRE', 'PathType.FIRE')
+                .replace('PathType.DAMAGE_OTHER', 'PathType.DAMAGING')
+                .replace('player.getInventory().placeItemBackInInventory(carried)', 'player.getInventory().placeItemBackInInventory(carried, net.minecraft.util.Prediction.SERVER_ONLY)')
+                .replace('        player.getInventory().placeItemBackInInventory(stack);',
+                         '        player.getInventory().placeItemBackInInventory(stack, net.minecraft.util.Prediction.SERVER_ONLY);')
+                .replace('        player.displayClientMessage(Component.translatable(key), true);',
+                         '        player.sendOverlayMessage(Component.translatable(key));')
+                .replace('    private static final MapCodec<KitchenBlock> CODEC = simpleCodec(KitchenBlock::new);', '')
+                .replace('    private static final MapCodec<FoodCabinetBlock> CODEC = simpleCodec(FoodCabinetBlock::new);', '')
+                .replace('    private static final MapCodec<ServingPlateBlock> CODEC = simpleCodec(ServingPlateBlock::new);', '')
+                .replace('    @Override protected MapCodec<KitchenBlock> codec() { return CODEC; }', '')
+                .replace('    @Override protected MapCodec<FoodCabinetBlock> codec() { return CODEC; }', '')
+                .replace('    @Override protected MapCodec<ServingPlateBlock> codec() { return CODEC; }', '')
+                .replace('net.minecraft.client.renderer.state.CameraRenderState', 'net.minecraft.client.renderer.state.level.CameraRenderState')
+                .replace('poses.mulPose(Axis.', 'yagen.waitmydawn.yagens_mobs.client.RenderPose.rotate(poses, Axis.')
+                .replace('pose.mulPose(Axis.XP.rotationDegrees(-67))',
+                         'yagen.waitmydawn.yagens_mobs.client.RenderPose.rotate(pose, Axis.XP.rotationDegrees(-67))')
+                .replace('ItemStack item = latest;', 'ItemStack item = latest.create();')
+                .replace('submit(@Nullable FoodDisplay food, ItemDisplayContext context, PoseStack pose,',
+                         'submit(@Nullable FoodDisplay food, PoseStack pose,')
+                .replace('implements SpecialModelRenderer.Unbaked {', 'implements SpecialModelRenderer.Unbaked<FoodDisplay> {')
+                .replace('public SpecialModelRenderer<?> bake(SpecialModelRenderer.BakingContext context)',
+                         'public SpecialModelRenderer<FoodDisplay> bake(SpecialModelRenderer.BakingContext context)')
+                .replace('for (ItemStack food : contents.nonEmptyItems()) {',
+                         'for (var item : contents.nonEmptyItems()) {\n            ItemStack food = item.create();')
+                .replace('import net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap;', '')
+                .replace('import net.minecraft.client.renderer.chunk.ChunkSectionLayer;', '')
+                .replace('        BlockRenderLayerMap.putBlock(HearthclawCrabs.KITCHEN, ChunkSectionLayer.CUTOUT);', '')
+                .replace('BlockPos.withinManhattan(', 'BlockPos.withinBoxByManhattanDistance(')
+                .replace('.getDayTime()', '.getOverworldClockTime()')
+                .replace('PayloadTypeRegistry.playC2S()', 'PayloadTypeRegistry.serverboundPlay()')
+                .replace('PayloadTypeRegistry.playS2C()', 'PayloadTypeRegistry.clientboundPlay()')
+                .replace('container == null ? ItemStack.EMPTY : container.copy()', 'container == null ? ItemStack.EMPTY : container.create()')
+                .replace('recipe.assemble(input, level.registryAccess())', 'recipe.assemble(input)')
+                .replace('cutting.getResults().stream().filter',
+                         'cutting.getResults().stream().filter(java.util.Objects::nonNull).map(net.minecraft.world.item.ItemStackTemplate::create).filter')
+                .replace('GuiGraphics', 'GuiGraphicsExtractor')
+                .replace('client.setScreen(', 'client.gui.setScreen(')
+                .replace('minecraft.setScreen(', 'minecraft.gui.setScreen(')
+                .replace('.screen instanceof KitchenRecipePicker', '.gui.screen() instanceof KitchenRecipePicker')
+                .replace('Screens.getButtons(', 'Screens.getWidgets(')
+                .replace('public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tick)', 'public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tick)')
+                .replace('super.render(graphics, mouseX, mouseY, tick)', 'super.extractRenderState(graphics, mouseX, mouseY, tick)')
+                .replace('renderBackground(', 'extractBackground(')
+                .replace('protected void renderBg(GuiGraphicsExtractor graphics, float tick, int x, int y) {',
+                         'public void extractBackground(GuiGraphicsExtractor graphics, int x, int y, float tick) { super.extractBackground(graphics, x, y, tick);')
+                .replace('            super(menu, inventory, title);', '            super(menu, inventory, title, 176, KitchenMenus.CABINET_BODY + 96);')
+                .replace('            imageHeight = KitchenMenus.CABINET_BODY + 96;', '')
+                .replace('renderTooltip(graphics, mouseX, mouseY)', 'extractTooltip(graphics, mouseX, mouseY)')
+                .replace('ScreenEvents.beforeRender(', 'ScreenEvents.beforeExtract(')
+                .replace('renderContents(GuiGraphicsExtractor', 'extractContents(GuiGraphicsExtractor')
+                .replace('renderDefaultSprite(', 'extractDefaultSprite(')
+                .replace('.renderOutline(', '.outline(')
+                .replace('player.displayClientMessage(Component.translatable("screen.yagens_mobs.hearthclaw.drop_unavailable",',
+                         'player.sendOverlayMessage(Component.translatable("screen.yagens_mobs.hearthclaw.drop_unavailable",')
+                .replace('request.dish().getHoverName()), true);', 'request.dish().getHoverName()));')
+                .replace('.drawCenteredString(', '.centeredText(')
+                .replace('.drawString(', '.text(')
+                .replace('.renderItem(', '.item(')
+                .replace('.renderItemDecorations(font, stack, x + 1, y + 1)', '.itemDecorations(font, stack, x + 1, y + 1, null)')
+                .replace('.renderItemDecorations(Minecraft.getInstance().font, stack, x, y)', '.itemDecorations(Minecraft.getInstance().font, stack, x, y, null)') }
+    }
+    into layout.buildDirectory.dir('generated/sources/modern-hearthclaw')
+}
+sourceStages.add(stagedHearthclaw)
+
+ext.modernGameSourceStages = sourceStages

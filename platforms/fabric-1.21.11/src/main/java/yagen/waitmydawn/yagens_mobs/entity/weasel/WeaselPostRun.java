@@ -2,6 +2,8 @@ package yagen.waitmydawn.yagens_mobs.entity.weasel;
 
 import yagen.waitmydawn.yagens_mobs.advancement.CreatureAdvancements;
 
+import java.util.ArrayList;
+import java.util.function.ToIntFunction;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Objects;
@@ -171,16 +173,30 @@ final class WeaselPostRun {
         return true;
     }
 
-    void openBatch() {
+    void openBatch(ServerLevel level, ToIntFunction<ItemStack> room) {
         if (returning || mail.isEmpty() || !mob.cargo().isEmpty() || mob.recipeJob() != null) return;
         var contents = NonNullList.withSize(MailBagMenu.SIZE, ItemStack.EMPTY);
         mail.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(contents);
-        for (int i = 0; i < contents.size() && mob.cargo().size() < CARRY_LIMIT; i++) {
-            if (!contents.get(i).isEmpty()) mob.cargo().add(contents.set(i, ItemStack.EMPTY));
+        var batch = new ArrayList<ItemStack>(CARRY_LIMIT);
+        boolean changed = false;
+        for (int i = 0; i < contents.size() && batch.isEmpty(); i++) {
+            var edit = WeaselPackUp.unpack(contents.get(i), level.registryAccess(), room);
+            if (edit == null) continue;
+            contents.set(i, edit.packageStack());
+            batch.addAll(edit.cargo());
+            changed = true;
         }
-        mailCargo = !mob.cargo().isEmpty();
-        mail.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(contents));
-        if (contents.stream().allMatch(ItemStack::isEmpty)) {
+        if (batch.isEmpty()) {
+            for (int i = 0; i < contents.size() && batch.size() < CARRY_LIMIT; i++) {
+                var stack = contents.get(i);
+                if (!stack.isEmpty() && !WeaselPackUp.isPackage(stack)) batch.add(contents.set(i, ItemStack.EMPTY));
+            }
+        }
+        mailCargo = !batch.isEmpty();
+        if (changed || mailCargo) mail.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(contents));
+        mob.cargo().addAll(batch);
+        if (contents.stream().allMatch(stack -> stack.isEmpty()
+                || WeaselPackUp.isPackage(stack) && !WeaselPackUp.hasContents(stack))) {
             mob.completedMail().add(mail);
             mail = ItemStack.EMPTY;
         }

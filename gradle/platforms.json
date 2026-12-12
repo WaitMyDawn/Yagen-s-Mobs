@@ -23,5 +23,15 @@
     "directory": "fabric-26.3",
     "javaVersion": 25,
     "loom": true
+  },
+  "Fabric264": {
+    "directory": "fabric-26.4",
+    "javaVersion": 25,
+    "loom": true
+  },
+  "NeoForge2612": {
+    "directory": "neoforge-26.1.2",
+    "javaVersion": 25,
+    "loom": false
   }
 }

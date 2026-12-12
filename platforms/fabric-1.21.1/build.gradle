@@ -59,7 +59,8 @@ def stageReferenceSources = tasks.register('stageReferenceSources', Sync) {
     }
     from(new File(reference, 'java')) {
         exclude '**/yagens_mobs/guide/**'
-        exclude '**/mixin/BladderWaterContact.java', '**/mixin/LegacySpawnConfig.java', '**/bubblesalamander/client/BladderClient.java',
+        exclude '**/mixin/BladderWaterContact.java', '**/mixin/LegacySpawnConfig.java', '**/mixin/SurfaceSpawnFallback.java',
+                '**/bubblesalamander/client/BladderClient.java',
                 '**/bubblesalamander/client/ConnectedBladderModel.java'
     }
     exclude replacedSources

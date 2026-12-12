@@ -43,9 +43,10 @@ final class ShelfWeavingGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!spider.onGround() || !(spider.level() instanceof ServerLevel level) || level.getGameTime() < nextSearch) return false;
+        if (!spider.onGround() || !(spider.level() instanceof ServerLevel level)
+                || level.getGameTime() < nextSearch || !spider.readyToWeave()) return false;
         nextSearch = level.getGameTime() + 40 + spider.getRandom().nextInt(21);
-        if (!spider.readyToWeave() || !spider.hasBookEnchantments()) return false;
+        if (!spider.hasBookEnchantments()) return false;
         blockedUntil.values().removeIf(expiry -> expiry <= level.getGameTime());
         var candidates = shelves(level);
         for (int i = 0; i < Math.min(candidates.size(), 8); i++) {
@@ -145,6 +146,7 @@ final class ShelfWeavingGoal extends Goal {
                 shelf.setItem(slot, woven.result());
                 shelf.setChanged();
                 spider.finishBook(woven);
+                nextSearch = 0;
             }
         }
         stop();

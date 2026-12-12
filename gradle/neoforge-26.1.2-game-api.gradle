@@ -1,0 +1,554 @@
+ext.adaptNeoGameApi = { String name, String source ->
+    def text = source.replace('.gui.setScreen(', '.setScreen(').replace('.gui.screen()', '.screen')
+            .replace('.getMinBuildHeight()', '.getMinY()').replace('.getMaxBuildHeight()', '.getMaxY()')
+            .replace('MobEffects.DIG_SLOWDOWN', 'MobEffects.MINING_FATIGUE')
+            .replace('VanillaGuiLayers.EXPERIENCE_BAR', 'VanillaGuiLayers.EXPERIENCE_LEVEL')
+            .replace('.canInteractWithBlock(', '.isWithinBlockInteractionRange(')
+            .replace('LivingEntity.getSlotForHand(hand)', 'hand.asEquipmentSlot()')
+            .replace('getSlotForHand(hand)', 'hand.asEquipmentSlot()')
+            .replace('.syncVelocity = true', '.hurtMarked = true')
+    def saveTag = 'yagen.waitmydawn.yagens_mobs.compat.SaveTag'
+    if (name in ['SnowcacheFur.java', 'WeaselPackets.java', 'WeaselPortPackets.java', 'KavatMemories.java',
+                 'FieldGuide.java', 'FieldPhotos.java', 'MonocleSnapshot.java', 'WeaverLibraries.java',
+                 'IncubatorMenu.java', 'WeaselClient.java', 'WeaselPortScreen.java', 'RockSilkPath.java',
+                 'SkateBreeding.java', 'MoltVoidProtection.java', 'SalvageLinkOverlay.java']) {
+        text = text.replaceAll(/(\w+)\.putUUID\(/, "${saveTag}.putId(\$1, ")
+                .replaceAll(/(\w+)\.hasUUID\(("[^"]+")\)/, "${saveTag}.id(\$1, \$2).isPresent()")
+                .replaceAll(/(\w+)\.getUUID\(("[^"]+")\)/, "${saveTag}.id(\$1, \$2).orElseThrow()")
+                .replaceAll(/\.getCompound\(([^\r\n()]+)\)/, '.getCompoundOrEmpty($1)')
+                .replaceAll(/\.getList\(([^,]+), (?:Tag|net\.minecraft\.nbt\.Tag)\.TAG_COMPOUND\)/, '.getListOrEmpty($1)')
+                .replaceAll(/\.getBoolean\(([^\r\n()]+)\)/, '.getBooleanOr($1, false)')
+                .replaceAll(/\.getInt\(([^\r\n()]+)\)/, '.getIntOr($1, 0)')
+                .replaceAll(/\.getLong\(([^\r\n()]+)\)/, '.getLongOr($1, 0L)')
+                .replaceAll(/\.getString\(([^\r\n()]+)\)/, '.getStringOr($1, "")')
+                .replaceAll(/\.contains\(([^,()]+), (?:Tag|net\.minecraft\.nbt\.Tag)\.TAG_\w+\)/, '.contains($1)')
+                .replace('.getAllKeys()', '.keySet()')
+                .replace('.dimension().location()', '.dimension().identifier()')
+    }
+    if (name == 'FieldGuide.java') {
+        text = text.replace('import net.minecraft.world.InteractionResultHolder;', 'import net.minecraft.world.InteractionResult;')
+                .replace('InteractionResultHolder<ItemStack> use', 'InteractionResult use')
+                .replace('InteractionResultHolder.pass(player.getItemInHand(hand))', 'InteractionResult.PASS')
+                .replace('InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide())',
+                        'level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER')
+                .replace('public FieldGuide() { super(new Properties().stacksTo(1)); }',
+                        'public FieldGuide(Properties properties) { super(properties.stacksTo(1)); }')
+    }
+    if (name == 'SnowcacheFur.java') {
+        text = text.replace('mob.spawnAtLocation(ModItems.SNOWCACHE_FUR.get())',
+                        'mob.spawnAtLocation((ServerLevel) mob.level(), ModItems.SNOWCACHE_FUR.get())')
+                .replace('label.item().getDescription()', 'label.item().getDefaultInstance().getHoverName()')
+                .replace('BuiltInRegistries.CREATIVE_MODE_TAB.get(', 'BuiltInRegistries.CREATIVE_MODE_TAB.getValue(')
+    }
+    if (name in ['GuidePlates.java', 'GuideTemplate.java', 'GuideUi.java', 'SpecimenPages.java']) {
+        text = text.replace('.renderOutline(', '.outline(').replace('.drawString(', '.text(')
+                .replace('.renderItem(', '.item(').replace('.submitEntityRenderState(', '.entity(')
+                .replace('protected void renderWidget(', 'public void extractContents(')
+                .replace('protected void renderContents(', 'public void extractContents(')
+                .replace('void render(GuiGraphicsExtractor graphics, IComponentRenderContext', 'void extractRenderState(GuiGraphicsExtractor graphics, IComponentRenderContext')
+                .replace('LightTexture.FULL_BRIGHT', 'net.minecraft.util.LightCoordsUtil.FULL_BRIGHT')
+                .replace('net.minecraft.client.renderer.net.minecraft.', 'net.minecraft.')
+    }
+    if (name == 'LumenColor.java') {
+        text = text.replaceAll(/(?m)^    (\w+) plant\(\)/, '    public $1 plant()')
+    }
+    if (name in ['CoralFishRenderer.java', 'PeacockRenderer.java', 'SlumberSnailRenderer.java', 'WeaverSpiderRenderer.java']) {
+        text = text.replace('import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;', '')
+                .replace('import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;', '')
+                .replace('public final class ', '''@net.neoforged.fml.common.EventBusSubscriber(modid = "yagens_mobs", value = net.neoforged.api.distmarker.Dist.CLIENT)
+public final class ''')
+                .replace('public static void register() {', '''@net.neoforged.bus.api.SubscribeEvent
+    public static void register(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {''')
+                .replace('EntityRendererRegistry.register(', 'event.registerEntityRenderer(')
+                .replaceAll(/((?:CoralFishes|Peacocks|SlumberSnails|WeaverSpiders)\.(?:TYPE|CLOUD|GUST))(?=,)/, '$1.get()')
+                .replace('        ParticleProviderRegistry.getInstance().register(', '''    }
+
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(''')
+    }
+    if (name == 'ServingPlateRenderer.java') {
+        text = text.replace('public final class ServingPlateRenderer', '''@net.neoforged.fml.common.EventBusSubscriber(modid = "yagens_mobs", value = net.neoforged.api.distmarker.Dist.CLIENT)
+public final class ServingPlateRenderer''')
+                .replace('    public ServingPlateRenderer(BlockEntityRendererProvider.Context context)', '''    @net.neoforged.bus.api.SubscribeEvent
+    public static void register(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(ServingPlates.ENTITY.get(), ServingPlateRenderer::new);
+    }
+
+    public ServingPlateRenderer(BlockEntityRendererProvider.Context context)''')
+    }
+    if (name in ['ServingPlate.java', 'ServingPlateBlock.java', 'ServingPlateItem.java']) {
+        text = text.replace('ServingPlates.ENTITY,', 'ServingPlates.ENTITY.get(),')
+                .replaceAll(/ServingPlates\.ITEM(?=[).,])/, 'ServingPlates.ITEM.get()')
+    }
+    if (name in ['KitchenBlock.java', 'FoodCabinetBlock.java', 'ServingPlateBlock.java', 'CoralNurseryBlock.java', 'WeaverEggBlock.java',
+                 'MailParcelBlock.java', 'VultureNestBlock.java', 'VulturePostBlock.java', 'SalvageNestBox.java']) {
+        if (!text.contains(' codec()')) {
+            def block = name - '.java'
+            text = text.replaceFirst(/(class \w+ extends (?:BaseEntityBlock|AbstractFurnaceBlock)[^\n]*\{)/, '$1' + """
+    private static final com.mojang.serialization.MapCodec<${block}> CODEC = simpleCodec(${block}::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<${block}> codec() {
+        return CODEC;
+    }
+""")
+        }
+    }
+    if (name == 'WeaverSpider.java') {
+        text = text.replaceAll(/WeaverSpiders\.(TYPE|STEP|AMBIENT|MONOCLE|COCOON|FEED|MOLT|LIMB)\b/, 'WeaverSpiders.$1.get()')
+    }
+    if (name == 'WeaverPatchRecipe.java') {
+        text = text.replace('Ingredient.of(WeaverSpiders.ANVIL_PATCH)', 'Ingredient.of(WeaverSpiders.ANVIL_PATCH.get())')
+                .replace('return WeaverSpiders.PATCH_RECIPE;', 'return WeaverSpiders.PATCH_RECIPE.get();')
+    }
+    if (name == 'WeaverSpiders.java') {
+        text = text.replace('WeaverPatchRecipe.Serializer::new', '() -> WeaverPatchSerializer.INSTANCE')
+                .replace('ITEMS.register(kind.path, () -> new WeaverBait(kind))', 'ITEMS.registerItem(kind.path, props -> new WeaverBait(kind, props))')
+    }
+    if (name == 'HearthclawCrab.java') {
+        text = text.replace('HearthclawCrabs.TYPE.create(', 'HearthclawCrabs.TYPE.get().create(')
+                .replace('new ItemStack(HearthclawCrabs.SHELL_FRAGMENT', 'new ItemStack(HearthclawCrabs.SHELL_FRAGMENT.get()')
+                .replace('return position().subtract(point).horizontalDistanceSqr() < .40 * .40 && Math.abs(getY() - point.y) < .32;',
+                        '''// Navigation can finish anywhere in the destination cell.
+            BlockPos goal = BlockPos.containing(point);
+            BlockPos feet = blockPosition();
+            return feet.getX() == goal.getX() && feet.getZ() == goal.getZ()
+                    && Math.abs(getY() - point.y) < .32;''')
+    }
+    if (name == 'ModItems.java') {
+        text = text.replace('ITEMS.register("field_guide", FieldGuide::new)', 'ITEMS.registerItem("field_guide", FieldGuide::new)')
+    }
+    if (name == 'WeaselPorts.java') {
+        text = text.replace('    static final boolean CREATE = installed("create", "6.0.10");\n', '')
+                .replace('REFINED || CREATE', 'REFINED')
+                .replace('\n                || CREATE && NeoCreateStorage.supports(entity)', '')
+                .replaceAll(/(?m)^        if \(CREATE && NeoCreateStorage\.supports\(entity\)\).*\n/, '')
+                .replace('return CREATE && NeoCreateStorage.supports(entity);', 'return false;')
+                .replace('return isCreate(entity) && NeoCreateStorage.attachedToVault(level, entity);', 'return false;')
+    }
+    if (name == 'WeaselPortPackets.java') {
+        text = text.replace('menu == null ? NeoCreateStorage.PRIORITY : NeoRefinedStorage.PRIORITY', 'NeoRefinedStorage.PRIORITY')
+                .replace('session.nativeMenu() == null ? NeoCreateStorage.PRIORITY : NeoRefinedStorage.PRIORITY', 'NeoRefinedStorage.PRIORITY')
+    }
+    if (name == 'BladderFluid.java') {
+        text = text.replace('    public static void register(IEventBus bus)',
+                '    public static Fluid medium() { return MEDIUM.get(); }\n\n    public static void register(IEventBus bus)')
+    }
+    if (name == 'SlumberShellItem.java') {
+        text = text.replace('import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;', '')
+                .replace('PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, player, pos, level.getBlockState(pos), level.getBlockEntity(pos))',
+                        '!net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.block.BreakBlockEvent(level, pos, level.getBlockState(pos), player)).isCanceled()')
+    }
+    if (name in ['KitchenPreparation.java', 'KitchenRecipePicker.java', 'KitchenScreens.java', 'HearthclawJei.java']) {
+        text = text.replace('net.fabricmc.loader.api.FabricLoader', 'net.neoforged.fml.ModList')
+                .replace('FabricLoader.getInstance().isModLoaded(', 'ModList.get().isLoaded(')
+                .replace('FabricLoader.getInstance().getModContainer(id)', 'ModList.get().getModContainerById(id)')
+                .replace('getMetadata().getName()', 'getModInfo().getDisplayName()')
+    }
+    if (name == 'HearthclawJei.java') {
+        text = text.replace('public final class HearthclawJei', '@mezz.jei.api.JeiPlugin\npublic final class HearthclawJei')
+    }
+    if (name in ['KitchenEntity.java', 'KitchenPackets.java']) {
+        text = text.replace('net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking', 'net.neoforged.neoforge.network.PacketDistributor')
+                .replace('ServerPlayNetworking.send(', 'PacketDistributor.sendToPlayer(')
+    }
+    if (name == 'KitchenEntity.java') {
+        text = text.replace('import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;', 'import net.minecraft.world.MenuProvider;')
+                .replace('new ExtendedMenuProvider<KitchenMenus.Opening>()', 'new MenuProvider()')
+                .replace('''            @Override public KitchenMenus.Opening getScreenOpeningData(ServerPlayer viewer) {
+                return new KitchenMenus.Opening(worldPosition, context.view());
+            }
+''', '')
+                .replace('        });\n        if (opened.isPresent()', '''        }, buffer -> KitchenMenus.Opening.CODEC.encode(buffer, new KitchenMenus.Opening(worldPosition, context.view())));
+        if (opened.isPresent()''')
+    }
+    if (name == 'FoodCabinet.java') {
+        text = text.replace('        implements net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider<KitchenMenus.CabinetOpening>,',
+                        '        implements')
+                .replace('    @Override\n    public KitchenMenus.CabinetOpening getScreenOpeningData', '    KitchenMenus.CabinetOpening getScreenOpeningData')
+    }
+    if (name == 'FoodCabinetBlock.java') {
+        text = text.replace('if (!level.isClientSide() && level.getBlockEntity(pos) instanceof FoodCabinet cabinet) player.openMenu(cabinet);',
+                '''if (player instanceof net.minecraft.server.level.ServerPlayer server && level.getBlockEntity(pos) instanceof FoodCabinet cabinet) {
+            server.openMenu(cabinet, buffer -> KitchenMenus.CabinetOpening.CODEC.encode(buffer, cabinet.getScreenOpeningData(server)));
+        }''')
+    }
+    if (name == 'KitchenPackets.java') {
+        text = text.replace('import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;', '')
+                .replaceAll(/(?s)    public static void register\(\) \{.*?(?=        ServerPlayNetworking\.registerGlobalReceiver)/, '''    public static void register(net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent event) {
+        var registrar = event.registrar("1");
+        registrar.playToClient(Status.TYPE, Status.CODEC, (packet, context) -> acceptStatus(context.player(), packet));
+        registrar.playToClient(Choices.TYPE, Choices.CODEC, (packet, context) ->
+                yagen.waitmydawn.yagens_mobs.entity.hearthclaw.client.KitchenRecipePicker.acceptPacket(packet));
+        registrar.playToClient(Detail.TYPE, Detail.CODEC, (packet, context) ->
+                yagen.waitmydawn.yagens_mobs.entity.hearthclaw.client.KitchenRecipePicker.acceptPacket(packet));
+''')
+                .replace('ServerPlayNetworking.registerGlobalReceiver(Request.TYPE,', 'registrar.playToServer(Request.TYPE, Request.CODEC,')
+                .replace('ServerPlayNetworking.registerGlobalReceiver(OrderItem.TYPE,', 'registrar.playToServer(OrderItem.TYPE, OrderItem.CODEC,')
+                .replace('var player = context.player();', 'if (!(context.player() instanceof ServerPlayer player)) return;')
+    }
+    if (name == 'KitchenRecipePicker.java') {
+        text = text.replace('net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking',
+                        'net.neoforged.neoforge.client.network.ClientPacketDistributor')
+                .replace('ClientPlayNetworking.send(', 'ClientPacketDistributor.sendToServer(')
+                .replace('final class KitchenRecipePicker', 'public final class KitchenRecipePicker')
+                .replace('    private static final Identifier ARROW', '''    public static void acceptPacket(KitchenPackets.Choices packet) {
+        if (net.minecraft.client.Minecraft.getInstance().screen instanceof KitchenRecipePicker picker) picker.accept(packet);
+    }
+
+    public static void acceptPacket(KitchenPackets.Detail packet) {
+        if (net.minecraft.client.Minecraft.getInstance().screen instanceof KitchenRecipePicker picker) picker.accept(packet);
+    }
+
+    private static final Identifier ARROW''')
+    }
+    if (name in ['KitchenScreens.java', 'NativePotScreen.java']) {
+        text = text.replace('import net.minecraft.client.gui.screens.MenuScreens;', '')
+                .replace('static void register()', 'static void register(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event)')
+                .replace('MenuScreens.register(', 'event.register(').replace('NativePotScreen.register()', 'NativePotScreen.register(event)')
+        if (name == 'KitchenScreens.java') {
+            text = text.replace('public final class KitchenScreens', '''@net.neoforged.fml.common.EventBusSubscriber(modid = "yagens_mobs", value = net.neoforged.api.distmarker.Dist.CLIENT)
+public final class KitchenScreens''')
+                    .replace('    public static void register(', '    @net.neoforged.bus.api.SubscribeEvent\n    public static void register(')
+        }
+    }
+    if (name == 'KitchenRecipes.java') {
+        text = text.replace('import vectorwing.farmersdelight.refabricated.inventory.ItemStackHandler;', '')
+                .replace('import vectorwing.farmersdelight.refabricated.inventory.RecipeWrapper;', '')
+                .replace('var container = pot.container();', 'var container = pot.getOutputContainer();')
+                .replace('container == null ? ItemStack.EMPTY : container.create()', 'container.copy()')
+                .replaceAll(/(?s)            var input = new ItemStackHandler\(POT_INPUTS\) \{.*?            var wrapper = new RecipeWrapper\(input\);/, '''            RecipeInput wrapper = new RecipeInput() {
+                @Override public int size() { return POT_INPUTS; }
+                @Override public ItemStack getItem(int slot) {
+                    return slot < ingredients.size() ? ingredients.get(slot) : ItemStack.EMPTY;
+                }
+            };''')
+    }
+    if (name == 'KitchenPreparation.java') {
+        text = text.replace('((CuttingBoardRecipe) recipe).getInput()', '((CuttingBoardRecipe) recipe).getIngredients().getFirst()')
+                .replace('.map(net.minecraft.world.item.ItemStackTemplate::create).filter(', '.filter(')
+                .replace('else board.getInventory().setStackInSlot(0, stack);',
+                        'else board.getInventory().set(0, net.neoforged.neoforge.transfer.item.ItemResource.of(stack), stack.getCount());')
+    }
+    if (name == 'NativeKitchenPot.java') {
+        text = text.replace('getInventory().setStackInSlot(slot, ItemStack.EMPTY)', 'getInventory().set(slot, net.neoforged.neoforge.transfer.item.ItemResource.EMPTY, 0)')
+                .replace('getInventory().setStackInSlot(slot, legacy.get(i))', 'getInventory().set(slot, net.neoforged.neoforge.transfer.item.ItemResource.of(legacy.get(i)), legacy.get(i).getCount())')
+    }
+    if (name == 'HearthclawCrabs.java') {
+        text = text.replace('new MenuType<>(KitchenMenus.Cabinet::new, FeatureFlags.DEFAULT_FLAGS)',
+                        'IMenuTypeExtension.create((id, inv, buffer) -> new KitchenMenus.Cabinet(id, inv, KitchenMenus.CabinetOpening.CODEC.decode(buffer)))')
+                .replaceAll(/KitchenMenus\.(CraftPage|FurnacePage|SuppliesPage)::fromBuffer/,
+                        '(id, inv, buffer) -> KitchenMenus.$1.fromOpening(id, inv, KitchenMenus.Opening.CODEC.decode(buffer))')
+                .replace('KitchenMenus.Context.fromBuffer(KitchenMenus.POT, buffer)', 'KitchenMenus.Opening.CODEC.decode(buffer).context(KitchenMenus.POT)')
+                .replaceAll(/(?s)        KitchenStock.setDishOutput\(.*?\n        \}\);\n/, '')
+                .replace('Capabilities.ItemHandler.BLOCK', 'Capabilities.Item.BLOCK')
+                .replace('new InvWrapper(cabinet)', 'net.neoforged.neoforge.transfer.item.VanillaContainerWrapper.of(cabinet)')
+                .replace('side == null ? new InvWrapper(kitchen) : new SidedInvWrapper(kitchen, side)',
+                        'net.neoforged.neoforge.transfer.item.VanillaContainerWrapper.of(kitchen, side)')
+                .replace('import net.neoforged.neoforge.items.wrapper.InvWrapper;', '')
+                .replace('import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;', '')
+    }
+    if (name == 'FoodCabinetRenderer.java') {
+        text = text.replaceAll(/(?m)^import net\.fabricmc\.fabric\.api\.client\.model\.loading\.v1\..*;\n/, '')
+                .replace('ExtraModelKey', 'net.neoforged.neoforge.client.model.standalone.StandaloneModelKey')
+                .replace('net.neoforged.neoforge.client.model.standalone.StandaloneModelKey.create(', 'new net.neoforged.neoforge.client.model.standalone.StandaloneModelKey<>(')
+                .replace('public final class FoodCabinetRenderer', '''@net.neoforged.fml.common.EventBusSubscriber(modid = "yagens_mobs", value = net.neoforged.api.distmarker.Dist.CLIENT)
+public final class FoodCabinetRenderer''')
+                .replaceAll(/(?s)    static void registerModels\(\) \{.*?\n    \}/, '''    @net.neoforged.bus.api.SubscribeEvent
+    public static void register(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(HearthclawCrabs.CABINET_ENTITY.get(), FoodCabinetRenderer::new);
+    }
+
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void registerModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterStandalone event) {
+        event.register(LEFT, door("left"));
+        event.register(RIGHT, door("right"));
+    }
+
+    private static net.neoforged.neoforge.client.model.standalone.UnbakedStandaloneModel<BlockStateModel> door(String side) {
+        var variant = new net.minecraft.client.renderer.block.dispatch.SingleVariant.Unbaked(
+                new net.minecraft.client.renderer.block.dispatch.Variant(HearthclawCrabs.id("block/hearthclaw_food_cabinet_door_" + side)));
+        return new net.neoforged.neoforge.client.model.standalone.UnbakedStandaloneModel<>() {
+            @Override
+            public void resolveDependencies(net.minecraft.client.resources.model.ResolvableModel.Resolver resolver) {
+                variant.resolveDependencies(resolver);
+            }
+
+            @Override
+            public BlockStateModel bake(net.minecraft.client.resources.model.ModelBaker baker,
+                                        net.minecraft.client.resources.model.ModelDebugName name) {
+                return variant.bake(baker);
+            }
+        };
+    }''')
+                .replace('.getModelManager().getModel(key)', '.getModelManager().getStandaloneModel(key)')
+    }
+    if (name == 'ServingPlateContents.java') {
+        text = text.replace('import net.minecraft.client.renderer.special.SpecialModelRenderers;', '')
+                .replace('public final class ServingPlateContents', '''@net.neoforged.fml.common.EventBusSubscriber(modid = "yagens_mobs", value = net.neoforged.api.distmarker.Dist.CLIENT)
+public final class ServingPlateContents''')
+                .replace('    public static void register() {', '''    @net.neoforged.bus.api.SubscribeEvent
+    public static void register(net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent event) {''')
+                .replace('SpecialModelRenderers.ID_MAPPER.put(', 'event.register(')
+    }
+    if (name == 'KitchenControls.java') {
+        text = text.replace('import net.neoforged.neoforge.client.event.RecipesUpdatedEvent;', '')
+                .replaceAll(/(?s)    @SubscribeEvent\n    public static void recipes\(RecipesUpdatedEvent event\) \{.*?\n    \}\n/, '')
+                .replace('Screen.hasShiftDown()', 'Minecraft.getInstance().hasShiftDown()')
+                .replace('game.screen instanceof KitchenRecipePicker', 'game.gui.screen() instanceof KitchenRecipePicker')
+                .replace('game.setScreen(null)', 'game.gui.setScreen(null)')
+                .replaceAll(/(?s)        order.dish = ItemStack.EMPTY;\n        var recipeId = (.*?);\n        var level = .*?(?=        Component tooltip;)/,
+                        '        order.dish = view.icon();\n        var recipeId = $1;\n')
+                .replace('void renderString(GuiGraphicsExtractor graphics, Font font, int color) {',
+                        '''void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tick) {
+            Font font = Minecraft.getInstance().font;
+            int color = active ? -1 : 0xffa0a0a0;''')
+                .replace('.drawCenteredString(', '.centeredText(').replace('.renderItem(', '.item(').replace('.renderOutline(', '.outline(')
+                .replace('graphics.blit(UNLIT,', 'graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, UNLIT,')
+                .replaceAll(/(?s)    boolean acceptsDish\(ItemStack stack\) \{.*?(?=\n    @SubscribeEvent\n    public static void key)/, '''    boolean acceptsDish(ItemStack stack) {
+        return KitchenRecipes.isDish(stack);
+    }
+
+    void selectDish(ItemStack stack) {
+        var game = Minecraft.getInstance();
+        if (stack.isEmpty() || game.player == null || game.player.containerMenu != screen.getMenu()) return;
+        commit();
+        net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(
+                new yagen.waitmydawn.yagens_mobs.entity.hearthclaw.KitchenPackets.OrderItem(screen.getMenu().containerId, stack.copyWithCount(1)));
+    }
+''')
+    }
+    if (name == 'ClientConfigs.java') {
+        text = text.replace('    private ClientConfigs() {', '''    public static List<String> hearthclawFavorites() {
+        return List.copyOf(HEARTHCLAW_FAVORITES.get());
+    }
+
+    public static void setHearthclawFavorites(List<String> dishes) {
+        HEARTHCLAW_FAVORITES.set(List.copyOf(dishes));
+        SPEC.save();
+    }
+
+    public static PlateDisplay togglePlateDisplay() {
+        var next = HEARTHCLAW_PLATE_DISPLAY.get() == PlateDisplay.FLAT ? PlateDisplay.UPRIGHT : PlateDisplay.FLAT;
+        HEARTHCLAW_PLATE_DISPLAY.set(next);
+        SPEC.save();
+        return next;
+    }
+
+    private ClientConfigs() {''')
+    }
+    if (name == 'KavatMemories.java') {
+        text = text.replace('''level.getServer().overworld().getDataStorage().computeIfAbsent(
+                new Factory<>(KavatMemories::new, (tag, lookup) -> new KavatMemories(tag)), "yagens_mobs_kavat_inbox")''',
+                        'level.getServer().overworld().getDataStorage().computeIfAbsent(STORAGE)')
+                .replace('    private final CompoundTag inbox;', '''    private static final net.minecraft.world.level.saveddata.SavedDataType<KavatMemories> STORAGE =
+            yagen.waitmydawn.yagens_mobs.compat.NativeSavedData.type("yagens_mobs_kavat_inbox", KavatMemories::new,
+                    CompoundTag.CODEC.xmap(KavatMemories::new, data -> data.inbox.copy()));
+    private final CompoundTag inbox;''')
+                .replace('    @Override\n    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {\n        return inbox.copy();\n    }\n', '')
+                .replace('''        if (!parent.contains(name, 10))
+            parent.put(name, new CompoundTag());
+        return parent.getCompoundOrEmpty(name);''', '''        return parent.getCompound(name).orElseGet(() -> {
+            var child = new CompoundTag();
+            parent.put(name, child);
+            return child;
+        });''')
+                .replace('    static void store(', '''    static void remove(Player player, String id) {
+        memories(player).remove(id);
+    }
+
+    static void store(''')
+    }
+    if (name == 'JoinedChestRenderer.java') {
+        def variants = [UNAFFECTED:'COPPER_CHEST', EXPOSED:'EXPOSED_COPPER_CHEST', WEATHERED:'WEATHERED_COPPER_CHEST', OXIDIZED:'OXIDIZED_COPPER_CHEST']
+        text = text.replaceAll(/Blocks\.COPPER_CHEST\.(weathering|waxed)\(\)\.pick\(net\.minecraft\.world\.level\.block\.WeatheringCopper\.WeatherState\.(\w+)\)/) {
+            full, kind, age -> "Blocks.${kind == 'waxed' ? 'WAXED_' : ''}${variants[age]}"
+        }
+    }
+    if (name in ['WeaselWorkOverlay.java', 'LauncherPreview.java', 'SalvageLinkOverlay.java']) {
+        text = text.replace('render(RenderLevelStageEvent event)', 'render(RenderLevelStageEvent.AfterTranslucentParticles event)')
+                .replace('renderWorld(RenderLevelStageEvent event)', 'renderWorld(RenderLevelStageEvent.AfterTranslucentParticles event)')
+                .replace('event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ', '')
+                .replace(' || event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES', '')
+                .replace('        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;\n', '')
+                .replace('event.getCamera().getPosition()', 'event.getLevelRenderState().cameraRenderState.pos')
+                .replace('var camera = event.getCamera();', 'var camera = event.getLevelRenderState().cameraRenderState;')
+                .replace('camera.getPosition()', 'camera.pos')
+                .replace('RenderType.lines()', 'net.minecraft.client.renderer.rendertype.RenderTypes.lines()')
+                .replace('pin.face().getNormal()', 'pin.face().getUnitVec3i()')
+                .replace('.drawCenteredString(', '.centeredText(')
+    }
+    if (name == 'NeoRefinedStorage.java') {
+        text = text.replace('''            var filterConfig = new CompoundTag();
+            port.writeConfiguration(filterConfig, level.registryAccess());
+            boolean fuzzy = filterConfig.getBoolean("fm");''', '''            var values = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess());
+            port.writeConfiguration(values);
+            boolean fuzzy = values.buildResult().getBooleanOr("fm", false);''')
+    }
+    if (name == 'WeaselJei.java') {
+        text = text.replace('    record View(', '''    private static BlueprintRecipes clientRecipes;
+
+    static @Nullable mezz.jei.api.runtime.IIngredientFilter ingredientFilter() {
+        return jei == null ? null : jei.getIngredientFilter();
+    }
+
+    static BlueprintRecipes catalog(net.minecraft.client.multiplayer.ClientLevel level) {
+        if (clientRecipes == null) {
+            var holders = new LinkedHashMap<Identifier, RecipeHolder<?>>();
+            if (jei != null) {
+                var manager = jei.getRecipeManager();
+                manager.createRecipeCategoryLookup().get().forEach(category ->
+                        manager.createRecipeLookup(category.getRecipeType()).get().forEach(recipe -> {
+                            if (recipe instanceof RecipeHolder<?> holder) {
+                                holders.putIfAbsent(holder.id().identifier(), holder);
+                            }
+                        }));
+            }
+            clientRecipes = new BlueprintRecipes(holders.values(), level);
+        }
+        return clientRecipes;
+    }
+
+    record View(''')
+                .replace('jei = runtime;', 'jei = runtime;\n        clientRecipes = null;')
+                .replace('jei = null;\n        resetDrag()', 'jei = null;\n        clientRecipes = null;\n        resetDrag()')
+                .replace('BuiltInRegistries.ITEM.get(output)', 'BuiltInRegistries.ITEM.getValue(output)')
+                .replace('known.byId(holder.id())', 'known.byId(holder.id().identifier())')
+                .replaceAll(/(?s)level\.getRecipeManager\(\)\.getRecipes\(\)\.stream\(\)\.noneMatch\(.*?(?=\) return;)/,
+                        'catalog(level).forOutput(BuiltInRegistries.ITEM.getKey(stack.getItem())).isEmpty()')
+                .replace('.renderOutline(', '.outline(').replace('.renderFakeItem(', '.item(')
+    }
+    if (name == 'BubbleSalamanderClient.java') {
+        text = text.replace('GLFW.GLFW_KEY_B, "itemGroup.yagens_mobs"',
+                        'GLFW.GLFW_KEY_B, net.minecraft.client.KeyMapping.Category.register(net.minecraft.resources.Identifier.fromNamespaceAndPath(ModIdentity.ID, "controls"))')
+                .replace('getCamera().getEntity()', 'getCamera().entity()')
+                .replace('''            event.scaleFarPlaneDistance(1.7F);
+            event.setCanceled(true);''', '''            var fog = event.getFogData();
+            fog.environmentalEnd *= 1.7F;''')
+    }
+    if (name == 'BubbleSalamanderForaging.java') {
+        text = text.replace('fish.getType().is(', 'fish.typeHolder().is(')
+                .replace('mob.doHurtTarget(target)', 'mob.level() instanceof ServerLevel server && mob.doHurtTarget(server, target)')
+                .replace('EventHooks.canEntityGrief(mob.level(), mob)', 'mob.level() instanceof ServerLevel server && EventHooks.canEntityGrief(server, mob)')
+                .replace('SoundEvents.GENERIC_EAT,', 'SoundEvents.GENERIC_EAT.value(),')
+                .replace('new ItemParticleOption(ParticleTypes.ITEM, bite)', 'new ItemParticleOption(ParticleTypes.ITEM, net.minecraft.world.item.ItemStackTemplate.fromNonEmptyStack(bite))')
+    }
+    if (name in ['SpringMood.java', 'SlumberStatus.java']) {
+        text = text.replace('.getType().is(', '.typeHolder().is(')
+                .replace('event.getNewDamage()', 'event.getInflictedDamage()')
+    }
+    if (name == 'SpringMood.java') {
+        text = text.replace('applyEffectTick(LivingEntity target, int amplifier)', 'applyEffectTick(net.minecraft.server.level.ServerLevel level, LivingEntity target, int amplifier)')
+    }
+    if (name == 'KitchenControls.java') text = text.replace('game.gui.screen()', 'game.screen')
+    if (name == 'FeatherFan.java') {
+        text = text.replace('import net.fabricmc.fabric.api.item.v1.EnchantingContext;', '')
+                .replaceAll(/(?s)    @Override\n    public boolean canBeEnchantedWith\(.*?\n    \}/, '''    @Override
+    public boolean supportsEnchantment(ItemStack stack, Holder<Enchantment> enchantment) {
+        return enchantment.is(Enchantments.MENDING) || isPrimaryItemFor(stack, enchantment);
+    }
+
+    @Override
+    public boolean isPrimaryItemFor(ItemStack stack, Holder<Enchantment> enchantment) {
+        return enchantment.is(Enchantments.UNBREAKING) || Peacocks.isWindEnchantment(enchantment);
+    }''')
+                .replace('Peacocks.GUST);', 'Peacocks.GUST.get());')
+    }
+    if (name == 'Peacocks.java') {
+        text = text.replace('() -> new FeatherFan(new Item.Properties().durability(369))',
+                'properties -> new FeatherFan(properties.durability(369).enchantable(14).repairable(FEATHER.get()))')
+                .replace('ITEMS.register("feather_fan",', 'ITEMS.registerItem("feather_fan",')
+    }
+    if (name == 'KavatCombat.java') {
+        text = text.replace('net.minecraft.world.entity.animal.feline.CatSoundVariants.CAT.ambientSound().value()',
+                'player.level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.CAT_SOUND_VARIANT).getOrThrow(net.minecraft.world.entity.animal.feline.CatSoundVariants.CLASSIC).value().adultSounds().ambientSound().value()')
+    }
+    if (name == 'SlumberSnails.java') {
+        text = text.replace('.serialize(Codec.LONG_STREAM.xmap(LongStream::toArray, Arrays::stream))',
+                '.serialize(Codec.LONG_STREAM.xmap(LongStream::toArray, Arrays::stream).fieldOf("expiries"))')
+    }
+    if (name == 'SnowcacheFur.java') {
+        text = text.replace('TooltipContext context, List<Component> lines, TooltipFlag flag',
+                'TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> lines, TooltipFlag flag')
+                .replace('lines.add(', 'lines.accept(')
+    }
+    if (name == 'VelocipodGoals.java') text = text.replace('child.moveTo(feet.x, feet.y, feet.z, pod.getYRot(), 0)', 'child.snapTo(feet.x, feet.y, feet.z, pod.getYRot(), 0)')
+    if (name == 'WeaverSpiders.java') {
+        text = text.replace('BLOCKS.registerBlock(EGG_ID, WeaverEggBlock::new,\n            BlockBehaviour.Properties.',
+                'BLOCKS.registerBlock(EGG_ID, WeaverEggBlock::new,\n            () -> BlockBehaviour.Properties.')
+                .replace('''new FoodProperties.Builder().nutrition(2).saturationModifier(.8F).alwaysEdible()
+                    .effect(() -> new MobEffectInstance(WeavingKnowledge.EFFECT, 15 * 20), 1F)
+                    .effect(() -> new MobEffectInstance(MobEffects.POISON, 15 * 20, 1), 1F).build()''',
+                        '''new FoodProperties.Builder().nutrition(2).saturationModifier(.8F).alwaysEdible().build(),
+            net.minecraft.world.item.component.Consumables.defaultFood()
+                    .onConsume(new net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect(
+                            java.util.List.of(new MobEffectInstance(WeavingKnowledge.EFFECT, 15 * 20),
+                                    new MobEffectInstance(MobEffects.POISON, 15 * 20, 1)), 1F)).build()''')
+    }
+    if (name == 'CoralCuisine.java') {
+        text = text.replace('food(food(DishNutrition.KELP_FISH_ROLL).fast().build())',
+                        'food(food(DishNutrition.KELP_FISH_ROLL).build(), net.minecraft.world.item.component.Consumables.defaultFood().consumeSeconds(.8F).build())')
+                .replace('''food(food(DishNutrition.TIDAL_FISH_SOUP).usingConvertsTo(Items.BOWL)
+                    .effect(() -> new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 20 * 20), 1F).build())''',
+                        '''food(food(DishNutrition.TIDAL_FISH_SOUP).build(), net.minecraft.world.item.component.Consumables.defaultFood()
+                    .onConsume(new net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 20 * 20), 1F)).build())
+                    .usingConvertsTo(Items.BOWL)''')
+                .replace('.food(tomatoRice().build())', '.food(food(DishNutrition.DESERT_SKATE_TOMATO_RICE).build()).usingConvertsTo(Items.BOWL)')
+                .replaceAll(/(?s)    private static FoodProperties.Builder tomatoRice\(\) \{.*?\n    \}\n/, '')
+                .replace('''BuiltInRegistries.MOB_EFFECT.getHolder(NOURISHMENT).ifPresent(effect ->
+                event.modify(TOMATO_RICE, patch -> patch.set(DataComponents.FOOD, tomatoRice()
+                        .effect(() -> new MobEffectInstance(effect, 3 * 60 * 20), 1F).build())));''',
+                        '''BuiltInRegistries.MOB_EFFECT.get(NOURISHMENT).ifPresent(effect ->
+                event.modify(TOMATO_RICE, patch -> patch.set(DataComponents.CONSUMABLE,
+                        net.minecraft.world.item.component.Consumables.defaultFood().onConsume(
+                                new net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect(
+                                        new MobEffectInstance(effect, 3 * 60 * 20), 1F)).build())));''')
+    }
+    if (name == 'BladderWaterContact.java') {
+        text = text.replace('updateFluidHeightAndDoFluidPushing(Lnet/minecraft/tags/TagKey;D)Z', 'isInWater')
+                .replace('yagensMobs$touchesWater(boolean original, TagKey<Fluid> tag, double motionScale)',
+                        'yagensMobs$touchesWater(boolean original)')
+                .replace('return original || tag == FluidTags.WATER && ((Entity) (Object) this).isInFluidType(BladderFluid.TYPE.get());',
+                        'return original || ((Entity) (Object) this).isInFluidType(BladderFluid.TYPE.get());')
+                .replace('method = "isEyeInFluid"', 'method = "isEyeInFluid(Lnet/minecraft/tags/TagKey;)Z"')
+                .replace('method = "getFluidHeight"', 'method = "getFluidHeight(Lnet/minecraft/tags/TagKey;)D"')
+    }
+    if (name == 'LumenLivingEntity.java') {
+        text = text.replace('Operation<Void> award, Entity attacker)', 'Operation<Void> award, ServerLevel hurtLevel, Entity attacker)')
+                .replace('Operation<Float> original, DamageSource source)', 'Operation<Float> original, ServerLevel level, DamageSource source)')
+    }
+    if (name == 'LumenFurnace.java') {
+        text = text.replace('import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;',
+                        'import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;\nimport net.minecraft.world.level.block.entity.FuelValues;')
+                .replace('getBurnDuration(ServerLevel level, ItemStack fuel)', 'getBurnDuration(FuelValues fuelValues, ItemStack fuel)')
+                .replace('getBurnDuration(level, items.get(1))', 'getBurnDuration(level.fuelValues(), items.get(1))')
+    }
+    if (name == 'LumenBrewing.java') {
+        text = text.replace('import net.minecraft.world.level.block.entity.BrewingStandBlockEntity;',
+                        'import net.minecraft.world.level.Level;\nimport net.minecraft.world.level.block.entity.BrewingStandBlockEntity;')
+                .replace('lumen$advance(ServerLevel level,', 'lumen$advance(Level world,')
+                .replace('        LumenWork.advance(level,', '        if (!(world instanceof ServerLevel level)) return;\n        LumenWork.advance(level,')
+    }
+    if (name == 'WeaverAnvilLevels.java') {
+        text = text.replace('method = "createResult"', 'method = "createResultInternal"')
+    }
+    if (name == 'PetCommandControls.java') {
+        text = text.replace('.gameRenderer.mainCamera()', '.gameRenderer.getMainCamera()')
+    }
+    if (name == 'PlayerBubbleSalamanderMining.java') {
+        text = text.replace('method = "getDestroySpeed"',
+                        'method = "getDestroySpeed(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)F"')
+                .replace('Lnet/minecraft/world/entity/player/Player;isEyeInFluid(Lnet/minecraft/tags/TagKey;)Z',
+                'Lnet/minecraft/world/entity/EntityFluidInteraction;isEyeInFluidMatching(Lnet/minecraft/world/entity/Entity;Lnet/neoforged/neoforge/fluids/InFluidPredicate;)Z')
+    }
+    // Properties derive their description and default loot keys from the registration ID.
+    text = text.replaceAll(/(?s)(\bITEMS\.register\([^,\r\n]+,\s*)\(\) -> (new [\w.]+\([^;{}]*?new (?:net\.minecraft\.world\.item\.)?Item\.Properties\(\))/,
+            '$1id -> $2.setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, id))')
+    // Direct block-item factories bypass the block description prefix set by registerSimpleBlockItem.
+    text = text.replaceAll(/(new (?:BlockItem|AirBladderItem|ServingPlateItem)\([^;\r\n]+?new Item\.Properties\(\))(?=\.setId\()/,
+            '$1.useBlockDescriptionPrefix()')
+    text = text.replaceAll(/(?s)(\bBLOCKS\.register\([^,\r\n]+,\s*)\(\) ->\s+(new [\w.]+\(\s*BlockBehaviour\.Properties\.(?:of\(\)|ofFullCopy\((?:[^()]|\([^()]*\))+\)))/,
+            '$1id -> $2.setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, id))')
+    return text
+}

@@ -34,7 +34,10 @@ def java_home(version):
 
 
 def gradle_home(target):
-    return TOOLCHAINS / "gradle" / ("neoforge" if target.startswith("neoforge-") else "forge-fabric")
+    if target == "neoforge-26.1.2":
+        return Path(os.environ.get("YAGENS_MOBS_NEOFORGE_2612_GRADLE_HOME")
+                    or os.environ.get("GRADLE_USER_HOME") or Path.home() / ".gradle").resolve()
+    return TOOLCHAINS / "gradle" / ("neoforge" if target == "neoforge-1.21.1" else "forge-fabric")
 
 
 def maven_dir(repository):
@@ -55,6 +58,13 @@ def gradle_environment(target, *, runtime_jei=False):
             "farmers-delight-modern" if target in ("fabric-1.21.11", "fabric-26.3") else "storage-compat"
         ),
     }
+    if target == "fabric-26.4":
+        # This target's dependencies are cached under their published repository coordinates.
+        repositories = {}
+    if target == "neoforge-26.1.2":
+        repositories = dict.fromkeys(
+            ("geckolibRepository", "storageCompatRepository", "farmersDelightRepository"), target
+        )
     java = java_home(version)
     environment = {
         **os.environ,

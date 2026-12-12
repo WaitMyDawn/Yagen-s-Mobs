@@ -6,11 +6,12 @@ import javax.imageio.ImageIO
 def source = file('../../common/src/bladder/resources')
 def neo = projectDir.name.startsWith('neoforge-')
 def legacy = minecraft_version == '1.20.1'
-def modern = minecraft_version in ['1.21.11', '26.3']
-def materials = minecraft_version == '26.3'
+def modern = minecraft_version in ['1.21.11', '26.1.2', '26.3', '26.4']
+def materials = minecraft_version in ['26.1.2', '26.3', '26.4']
+def tintedMultipart = neo && minecraft_version != '26.1.2'
 def staged = tasks.register('stageBladderTemplates', Sync) {
     from(source) {
-        if (!neo) exclude 'assets/yagens_mobs/models/**', 'assets/yagens_mobs/blockstates/**', '**/textures/block/bladder/film*.png'
+        if (!tintedMultipart) exclude 'assets/yagens_mobs/models/**', 'assets/yagens_mobs/blockstates/**', '**/textures/block/bladder/film*.png'
         eachFile { f ->
             if (legacy) f.path = f.path.replace('/loot_table/', '/loot_tables/').replace('/tags/fluid/', '/tags/fluids/')
             if (modern) f.path = f.path.replace('/geo/entity/', '/geckolib/models/entity/')
@@ -22,7 +23,7 @@ def generated = layout.buildDirectory.dir('generated/bladder-models-and-loot')
 def bake = tasks.register('generateBladderAssets') {
     inputs.dir(source)
     inputs.property('gameVersion', minecraft_version)
-    inputs.property('usesTintedMultipart', neo)
+    inputs.property('usesTintedMultipart', tintedMultipart)
     outputs.dir(generated)
     doLast {
         def out = generated.get().asFile
@@ -50,7 +51,7 @@ def bake = tasks.register('generateBladderAssets') {
                     [condition:'minecraft:block_state_property',block:'yagens_mobs:air_bladder',properties:[color:tone]]]]
         }])
 
-        if (neo) {
+        if (tintedMultipart) {
             def parts = read("${assets}/blockstates/air_bladder.json").multipart
             colors.keySet().each { tone ->
                 def name = blockName(tone)
@@ -140,7 +141,16 @@ def bake = tasks.register('generateBladderAssets') {
 }
 sourceSets.main.resources.srcDir(staged)
 sourceSets.main.resources.srcDir(bake)
-sourceSets.main.java.srcDir('../../common/src/bladder/vision/java')
+if (minecraft_version != '26.4') sourceSets.main.java.srcDir('../../common/src/bladder/vision/java')
 if (projectDir.name.startsWith('fabric-')) sourceSets.main.java.srcDir('../../common/src/bladder/fabric/java')
-if (modern) sourceSets.main.java.srcDir('../../common/src/bladder/modern/java')
+if (modern && !neo && minecraft_version != '26.4') sourceSets.main.java.srcDir('../../common/src/bladder/modern/java')
+if (minecraft_version == '26.4') {
+    // The platform supplies its fluid declaration; shearing still uses the shared modern hooks.
+    def stagedModernBladder = tasks.register('stageModernBladderSources', Sync) {
+        from('../../common/src/bladder/modern/java') { exclude '**/BladderFluid.java' }
+        from('../../common/src/bladder/vision/java') { include '**/BladderView.java' }
+        into layout.buildDirectory.dir('generated/sources/modern-bladder')
+    }
+    sourceSets.main.java.srcDir(stagedModernBladder)
+}
 

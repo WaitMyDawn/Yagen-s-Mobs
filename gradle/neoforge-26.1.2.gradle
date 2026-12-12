@@ -1,0 +1,421 @@
+apply from: '../../gradle/modern-game-sources.gradle'
+apply from: '../../gradle/neoforge-26.1.2-game-api.gradle'
+apply from: '../../gradle/neoforge-26.1.2-game-names.gradle'
+
+def reference = file('../neoforge-1.21.1/src')
+def sourceRoots = ['main', 'nursery', 'plate', 'coralCuisine', 'weaverSpider', 'creatureAdvancements']
+def sharedManifest = file('../../gradle/neoforge-26.1.2-shared-sources.txt')
+def sharedGameSources = sharedManifest.readLines('UTF-8')
+        .collect { it.strip() }.findAll { it && !it.startsWith('#') }
+        .collect { "yagen/waitmydawn/yagens_mobs/${it}" }
+def overrides = fileTree('src/main/java') { include '**/*.java' }.files.collect {
+    file('src/main/java').toPath().relativize(it.toPath()).toString().replace('\\', '/')
+}
+
+// Keep the native loader hooks as the reference for platform-specific overrides.
+def stagedNative = tasks.register('stageNeoForge1211Sources', Sync) {
+    def guideClient = ['**/guide/client/GuidePlates.java', '**/guide/client/GuideTemplate.java', '**/guide/client/GuideUi.java']
+    from(sourceRoots.collect { new File(reference, "${it}/java") }) { exclude sharedGameSources + guideClient }
+    from('../fabric-1.21.11/src/main/java') { include guideClient }
+    from('../../common/src/fieldGuide/java')
+    from('../fabric-26.3/src/main/java') {
+        include sharedGameSources
+    }
+    from(modernGameSourceStages) { include sharedGameSources }
+    into layout.buildDirectory.dir('generated/sources/neoforge-26.1.2')
+    inputs.files rootProject.file('../../gradle/neoforge-26.1.2.gradle'),
+            rootProject.file('../../gradle/neoforge-26.1.2-game-api.gradle'),
+            rootProject.file('../../gradle/neoforge-26.1.2-game-names.gradle'), sharedManifest
+    inputs.files fileTree(new File(reference, 'main/java')) {
+        include '**/StationPackets.java', '**/SalvageRoutes.java'
+    }
+    // The upstream Create adapter targets an older NeoForge ABI.
+    exclude overrides + ['**/NeoCreateStorage.java', '**/WeaselCreateFunnelOutput.java', '**/mixin/SurfaceSpawnFallback.java',
+                         '**/ConnectedBladderModel.java', '**/ServingPlateItemRender.java', '**/PetViewport.java']
+    filesMatching('**/client/*Renderer.java') {
+        filter { String line -> line.replaceAll(/(shouldRender\([^\r\n]+, double \w+), float \w+\)/, '$1)')
+                .replaceAll(/(super\.shouldRender\([^\r\n]*), (?:tick|partialTick)\)/, '$1)') }
+    }
+    filesMatching('**/*.java') {
+        filter { String line ->
+            line.replaceAll(/\bResourceLocation\b/, 'Identifier')
+                .replaceAll(/\bMobSpawnType\b/, 'EntitySpawnReason')
+                .replaceAll(/\bGuiGraphics\b/, 'GuiGraphicsExtractor')
+                .replaceAll(/\bClickType\b/, 'ContainerInput')
+                .replaceAll(/\.isClientSide\b(?!\s*\()/, '.isClientSide()')
+                .replace('import net.minecraft.Util;', 'import net.minecraft.util.Util;')
+                .replace('net.minecraft.advancements.triggers.CriteriaTriggers', 'net.minecraft.advancements.CriteriaTriggers')
+                .replace('net.minecraft.advancements.triggers.BredAnimalsTrigger', 'net.minecraft.advancements.criterion.BredAnimalsTrigger')
+                .replace('net.minecraft.advancements.critereon.', 'net.minecraft.advancements.criterion.')
+                .replace('import net.minecraft.world.entity.monster.Zombie;', 'import net.minecraft.world.entity.monster.zombie.Zombie;')
+                .replace('import net.minecraft.world.entity.animal.horse.AbstractHorse;', 'import net.minecraft.world.entity.animal.equine.AbstractHorse;')
+                .replace('import net.minecraft.world.entity.projectile.AbstractArrow;', 'import net.minecraft.world.entity.projectile.arrow.AbstractArrow;')
+                .replace('net.minecraft.world.entity.Bucketable', 'net.minecraft.world.entity.animal.Bucketable')
+                .replace('net.minecraft.world.entity.monster.cubemob.Slime', 'net.minecraft.world.entity.monster.Slime')
+                .replace('net.minecraft.world.level.portal.DimensionTransition', 'net.minecraft.world.level.portal.TeleportTransition')
+                .replace('import net.minecraft.world.level.BlockAndTintGetter;', 'import net.minecraft.client.renderer.block.BlockAndTintGetter;')
+                .replace('import net.minecraft.world.level.GameRules;', 'import net.minecraft.world.level.gamerules.GameRules;')
+                .replace('software.bernie.geckolib.', 'com.geckolib.')
+                .replace('com.geckolib.animation.AnimatableManager', 'com.geckolib.animatable.manager.AnimatableManager')
+                .replace('com.geckolib.animation.PlayState', 'com.geckolib.animation.object.PlayState')
+                .replace('com.geckolib.animation.keyframe.', 'com.geckolib.cache.animation.')
+                .replace('com.geckolib.animation.Animation;', 'com.geckolib.cache.animation.Animation;')
+                .replace('com.geckolib.loading.object.BakedAnimations', 'com.geckolib.cache.animation.BakedAnimations')
+                .replace('com.geckolib.cache.object.', 'com.geckolib.cache.model.')
+                .replace('com.geckolib.renderer.layer.BlockAndItemGeoLayer', 'com.geckolib.renderer.layer.builtin.BlockAndItemGeoLayer')
+                .replace('new AnimationController<>(this, ', 'new AnimationController<>(')
+                .replace('net.minecraft.client.renderer.RenderType;', 'net.minecraft.client.renderer.rendertype.RenderType;\nimport net.minecraft.client.renderer.rendertype.RenderTypes;')
+                .replace('RenderType.entity', 'RenderTypes.entity')
+        }
+    }
+    doLast {
+        fileTree(destinationDir) { include '**/*.java' }.each { source ->
+            def original = source.getText('UTF-8')
+            def adapted = original.replace('\r\n', '\n')
+                    .replace('.serverLevel()', '.level()')
+                    .replace('net.minecraft.world.entity.EntityTypes', 'net.minecraft.world.entity.EntityType')
+                    .replace('EntityTypes.', 'EntityType.')
+                    .replace('BlockPos.withinBoxByManhattanDistance(', 'BlockPos.withinManhattan(')
+                    .replace(', net.minecraft.util.Prediction.SERVER_ONLY)', ')')
+                    .replace('.noCollission()', '.noCollision()')
+                    .replace('new BlockEvent.BreakEvent(', 'new net.neoforged.neoforge.event.level.block.BreakBlockEvent(')
+                    .replace('net.neoforged.neoforge.network.PacketDistributor.sendToServer(',
+                            'net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(')
+                    .replaceAll(/(?<![.\w])PacketDistributor\.sendToServer\(/,
+                            'net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(')
+                    .replaceAll(/\.displayClientMessage\(([^\r\n]+), true\)/, '.sendOverlayMessage($1)')
+                    .replaceAll(/\.displayClientMessage\(([^\r\n]+), false\)/, '.sendSystemMessage($1)')
+                    .replaceAll(/InteractionResult\.sidedSuccess\(([^;]+?\.isClientSide\(\))\)/,
+                            '($1 ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER)')
+            // NeoForge supplies the Identifier to the deferred factory. Entity builders require the typed key.
+            if (source.name in ['ModEntities.java', 'LumenButterflies.java', 'CoralFishes.java', 'HearthclawCrabs.java',
+                                'Peacocks.java', 'SalvageRays.java', 'SlumberSnails.java', 'SnowcacheWeasels.java', 'WeaverSpiders.java']) {
+                adapted = adapted.replaceAll(/\.build\(((?:id|key|name|id\("salvage_ray"\)))\.toString\(\)\)/,
+                        '.build(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, $1))')
+            }
+            adapted = adapted.replaceAll(/BlockEntityType\.Builder\.of\(([^;]+?)\)\.build\(null\)/,
+                    'new BlockEntityType<>($1)')
+                    .replaceAll(/(\.registerSimpleItem\([^,\r\n]+,\s*)(?=(?:new Item\.Properties\(\)|food\())/, '$1() -> ')
+            adapted = adapted.replaceAll(/(\w+\.register)(\([^\r\n]+),\s*\(\) -> new DeferredSpawnEggItem\(([^,]+),\s*0x[\da-fA-F]+,\s*0x[\da-fA-F]+,\s*new (?:net\.minecraft\.world\.item\.)?Item\.Properties\(\)\)\)/) {
+                matched, registration, id, entity ->
+                    "${registration}Item${id}, properties -> new SpawnEggItem(properties.spawnEgg(${entity}.get())))"
+            }
+            if (!adapted.contains('new DeferredSpawnEggItem(')) {
+                adapted = adapted.replace('net.neoforged.neoforge.common.DeferredSpawnEggItem', 'net.minecraft.world.item.SpawnEggItem')
+                        .replace('DeferredItem<DeferredSpawnEggItem>', 'DeferredItem<SpawnEggItem>')
+            }
+            def storageKey = adapted =~ /computeIfAbsent\(FACTORY, ([^\r\n)]+)\)/
+            if (storageKey.find()) {
+                def key = storageKey.group(1)
+                adapted = adapted.replaceAll(/Factory<(\w+)> FACTORY\s*=\s*new Factory<>\(\s*([^;]*?)\);/) {
+                    full, type, codecFunctions ->
+                        def delegates = codecFunctions.replaceFirst(/,\s*null\s*$/, '')
+                        "net.minecraft.world.level.saveddata.SavedDataType<${type}> FACTORY =\n" +
+                            "            yagen.waitmydawn.yagens_mobs.compat.NativeSavedData.type(${key}, ${delegates}, ${type}::save);"
+                }.replace("computeIfAbsent(FACTORY, ${key})", 'computeIfAbsent(FACTORY)')
+                        .replaceAll(/@Override\s+public CompoundTag save\(/, 'public CompoundTag save(')
+            }
+            if (source.name == 'CompanionTravel.java') {
+                def saveTag = 'yagen.waitmydawn.yagens_mobs.compat.SaveTag'
+                adapted = adapted.replace('DimensionTransition', 'TeleportTransition')
+                        .replace('.changeDimension(', '.teleport(')
+                        .replace('pet.chunkPosition().toLong()', 'pet.chunkPosition().pack()')
+                        .replace('pet.getOwnerUUID()', 'ownerOf(pet)')
+                        .replace('    private void remember(', '''    public static void moved(TamableAnimal pet) {
+        if (pet.isTame() && pet.level() instanceof ServerLevel level) {
+            get(level).remember(pet);
+        }
+    }
+
+    private static UUID ownerOf(TamableAnimal pet) {
+        var reference = pet.getOwnerReference();
+        return reference == null ? null : reference.getUUID();
+    }
+
+    private void remember(''')
+                        .replace('tag.getList("Followers", Tag.TAG_COMPOUND)', 'tag.getListOrEmpty("Followers")')
+                        .replace('row.getString("Dimension")', 'row.getStringOr("Dimension", "")')
+                        .replace('row.getBoolean("Aquatic")', 'row.getBooleanOr("Aquatic", false)')
+                        .replace('row.getLong("Chunk")', 'row.getLongOr("Chunk", 0)')
+                        .replace('entry.dimension.location()', 'entry.dimension.identifier()')
+                        .replaceAll(/row\.hasUUID\(("[^"]+")\)/, "${saveTag}.id(row, \$1).isPresent()")
+                        .replaceAll(/row\.getUUID\(("[^"]+")\)/, "${saveTag}.id(row, \$1).orElseThrow()")
+                        .replaceAll(/row\.putUUID\(/, "${saveTag}.putId(row, ")
+            }
+            if (source.name == 'ClientSetup.java') {
+                adapted = adapted.replace('RegisterClientReloadListenersEvent', 'AddClientReloadListenersEvent')
+                        .replace('event.registerReloadListener(BubbleSalamanderTextures.INSTANCE)',
+                                'event.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath(ModIdentity.ID, "bubble_salamander_textures"), BubbleSalamanderTextures.INSTANCE)')
+                        .replace('event.registerReloadListener(KavatAnimations.INSTANCE)',
+                                'event.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath(ModIdentity.ID, "kavat_animations"), KavatAnimations.INSTANCE)')
+                        .replace('import net.minecraft.client.renderer.entity.player.PlayerRenderer;', '')
+                        .replace('if (event.getSkin(skin) instanceof PlayerRenderer renderer) {',
+                                'var renderer = event.getPlayerRenderer(skin);\n            if (renderer != null) {')
+                        .replace('Screen.hasShiftDown()', 'net.minecraft.client.Minecraft.getInstance().hasShiftDown()')
+                        .replace('VanillaGuiLayers.EXPERIENCE_BAR', 'VanillaGuiLayers.EXPERIENCE_LEVEL')
+                        .replace('        event.registerEntityRenderer(ModEntities.DESERT_SKATE.get(),',
+                                '        event.registerEntityRenderer(yagen.waitmydawn.yagens_mobs.entity.hearthclaw.HearthclawCrabs.TYPE.get(), yagen.waitmydawn.yagens_mobs.entity.hearthclaw.client.HearthclawRenderer::new);\n' +
+                                '        event.registerEntityRenderer(yagen.waitmydawn.yagens_mobs.entity.weasel.SnowcacheWeasels.TYPE.get(), yagen.waitmydawn.yagens_mobs.entity.weasel.client.WeaselRenderer::new);\n' +
+                                '        event.registerEntityRenderer(ModEntities.DESERT_SKATE.get(),')
+            }
+            if (source.name in ['VultureStationScreen.java', 'SalvageRouteScreen.java', 'SalvageNestScreen.java', 'PetCommandControls.java']) {
+                adapted = adapted.replace('net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking',
+                                'net.neoforged.neoforge.client.network.ClientPacketDistributor')
+                        .replace('ClientPlayNetworking.send(', 'ClientPacketDistributor.sendToServer(')
+            }
+            if (source.name == 'SalvageNestScreen.java') {
+                adapted = adapted.replace('public static void register()',
+                        'public static void register(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event)')
+                        .replace('net.minecraft.client.gui.screens.MenuScreens.register(', 'event.register(')
+            }
+            if (source.name in ['StationPackets.java', 'SalvageRoutes.java']) {
+                def packagePath = source.parentFile.toPath().subpath(
+                        destinationDir.toPath().getNameCount(), source.parentFile.toPath().getNameCount())
+                def nativeSource = new File(reference, "main/java/${packagePath}/${source.name}").getText('UTF-8')
+                def registration = nativeSource =~ /(?s)    (?:public )?static void register\(RegisterPayloadHandlersEvent event\) \{.*?\r?\n    \}/
+                if (!registration.find()) {
+                    throw new GradleException("Missing NeoForge payload registration in ${source.name}")
+                }
+                adapted = adapted.replace('import yagen.waitmydawn.yagens_mobs.network.FabricPayloads;', '')
+                        .replace('import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;', '')
+                        .replace('import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;',
+                                'import net.neoforged.neoforge.network.PacketDistributor;\nimport net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;')
+                        .replace('ServerPlayNetworking.send(', 'PacketDistributor.sendToPlayer(')
+                        .replaceAll(/(?s)    (?:public )?static void register\(\) \{.*?\n    \}/) {
+                            registration.group().replace('snapshot.data().getString("Mode")', 'snapshot.data().getStringOr("Mode", "")')
+                                    .replace('StationPackets::handleRequest', '''(request, context) -> {
+            if (context.player() instanceof ServerPlayer player) handleRequest(request, player);
+        }''')
+                        }
+            }
+            if (source.name == 'StationPackets.java') {
+                adapted = adapted.replace('public final class StationPackets',
+                        'import yagen.waitmydawn.yagens_mobs.entity.vulture.client.VultureStationScreen;\n\npublic final class StationPackets')
+            }
+            if (source.name == 'SalvageRoutes.java') {
+                adapted = adapted.replace('    static InteractionResult onCompass(', '''    static void onCompass(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+        var result = onCompass(event.getEntity(), event.getLevel(), event.getHand(), event.getHitVec());
+        if (result != InteractionResult.PASS) {
+            event.setCancellationResult(result);
+            event.setCanceled(true);
+        }
+    }
+
+    static InteractionResult onCompass(''')
+            }
+            if (source.name in ['LumenRenderer.java', 'SalvageRayRenderer.java']) {
+                adapted = adapted.replace('import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;', '')
+                        .replace('public static void register() {',
+                                '''@net.neoforged.bus.api.SubscribeEvent
+    public static void register(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {''')
+                        .replace('EntityRendererRegistry.register(', 'event.registerEntityRenderer(')
+                        .replace('public final class ', '''@net.neoforged.fml.common.EventBusSubscriber(modid = "yagens_mobs", value = net.neoforged.api.distmarker.Dist.CLIENT)
+public final class ''')
+            }
+            if (source.name == 'LumenRenderer.java') {
+                adapted = adapted.replace('import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;', '')
+                        .replace('        ParticleProviderRegistry.getInstance().register(', '''    }
+
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(''')
+            }
+            if (source.name == 'RockSilkLineRenderer.java') {
+                adapted = adapted.replace('import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;', '')
+                        .replace('public final class ', '''@net.neoforged.fml.common.EventBusSubscriber(modid = "yagens_mobs", value = net.neoforged.api.distmarker.Dist.CLIENT)
+public final class ''')
+                        .replaceAll(/(?s)    public static void renderOffSectionSpans\(.*?\n    \}/, '''    @net.neoforged.bus.api.SubscribeEvent
+    public static void renderOffSectionSpans(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent event) {
+        var renderState = event.getRenderState();
+        var visibleSilk = new java.util.HashSet<Integer>();
+        for (EntityRenderState entity : renderState.entityRenderStates) {
+            if (entity instanceof State silk) visibleSilk.add(silk.lineId);
+        }
+        var dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
+        float tick = event.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        for (var entity : event.getLevel().entitiesForRendering()) {
+            if (entity instanceof RockSilkLine line && line.active() && !visibleSilk.contains(line.getId())
+                    && spanNearby(line, renderState.cameraRenderState.pos)) {
+                renderState.entityRenderStates.add(dispatcher.extractEntity(line, tick));
+            }
+        }
+    }''')
+                        .replace('    static final class State extends EntityRenderState {',
+                                '    static final class State extends EntityRenderState {\n        private int lineId;')
+                        .replace('super.extractRenderState(line, state, tick);',
+                                'super.extractRenderState(line, state, tick);\n        state.lineId = line.getId();')
+            }
+            if (source.name == 'Cargo.java') {
+                adapted = adapted.replace('import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;', '')
+                        .replace('!PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, player, pos, current, level.getBlockEntity(pos))',
+                                'net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.block.BreakBlockEvent(level, pos, current, player)).isCanceled()')
+            }
+            if (source.name == 'VultureFlight.java') {
+                adapted = adapted.replaceAll(/(?s)    static final TicketType TICKET = Registry\.register\(.*?    private static final int TICKING_TICKET_RADIUS = 2;/, '''    static final net.neoforged.neoforge.common.world.chunk.TicketController TICKET =
+            new net.neoforged.neoforge.common.world.chunk.TicketController(
+                    Identifier.fromNamespaceAndPath("yagens_mobs", "vulture_flight"),
+                    (level, helper) -> helper.getEntityTickets().keySet().forEach(helper::removeAllTickets));''')
+                        .replace('StationData.get(level).retainFlightChunk(level, chunk, TICKING_TICKET_RADIUS)',
+                                'TICKET.forceChunk(level, id, chunk.x(), chunk.z(), true, true)')
+                        .replace('StationData.get(level).releaseFlightChunk(level, chunk, TICKING_TICKET_RADIUS)',
+                                'TICKET.forceChunk(level, id, chunk.x(), chunk.z(), false, true)')
+            }
+            if (source.name == 'StationData.java') {
+                adapted = adapted.replace('    private final Map<ChunkPos, Integer> activeTickets = new HashMap<>();\n', '')
+                        .replace('public static void register() {\n        VultureFlight.registerTransportTicket();',
+                                'public static void registerTickets(net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent event) {\n        event.register(VultureFlight.TICKET);')
+                        .replaceAll(/(?s)    void retainFlightChunk\(.*?(?=    boolean canJoin\()/, '')
+            }
+            if (source.name == 'ModItems.java') {
+                adapted = adapted.replace('import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;', '')
+                        .replace('SimpleCraftingRecipeSerializer<VelocipodWingCase.WhistleRecipe>',
+                                'RecipeSerializer<net.minecraft.world.item.crafting.ShapelessRecipe>')
+                        .replace('new SimpleCraftingRecipeSerializer<>(VelocipodWingCase.WhistleRecipe::new)',
+                                'yagen.waitmydawn.yagens_mobs.entity.velocipod.VelocipodWhistleRecipe.SERIALIZER')
+                        .replace('ITEMS.register("rock_hanger_spawn_egg",\n            () -> new RockHangerSpawnEgg(new Item.Properties()))',
+                                'ITEMS.registerItem("rock_hanger_spawn_egg", props -> new RockHangerSpawnEgg(props.spawnEgg(ModEntities.ROCK_HANGER.get())))')
+                        .replace('new CoralFishBucket(CoralFishes.TYPE.get(), new Item.Properties().stacksTo(1))',
+                                'new CoralFishBucket(new Item.Properties().stacksTo(1))')
+            }
+            if (source.name == 'LumenSwarm.java') {
+                adapted = adapted.replace('    private static void recall(ServerPlayer owner) {', '''    public static void rememberLocation(ServerLevel level, LumenButterfly pet) {
+        var owner = pet.getOwnerReference();
+        if (owner != null && !pet.isOrderedToSit()) {
+            LumenLedger.get(level).remember(owner.getUUID(), pet);
+        }
+    }
+
+    private static void recall(ServerPlayer owner) {''')
+            }
+            if (source.name == 'HearthclawRenderer.java') {
+                adapted = adapted.replace('ClientConfigs.ProgressPosition', 'ClientConfigs.CookingProgressPosition')
+            }
+            if (source.name == 'AirBladderBlock.java') {
+                adapted = adapted.replace('BladderFluid.MEDIUM.defaultFluidState()', 'BladderFluid.MEDIUM.get().defaultFluidState()')
+            }
+            if (source.name == 'WeaselRecipeJob.java') {
+                adapted = adapted.replace('WeaselPlatform.assemble(recipe, input, level)', 'recipe.assemble(input)')
+            }
+            if (source.name == 'WeaselPostLinks.java') {
+                adapted = adapted.replace('WeaselPlatform.savedDataType(', 'yagen.waitmydawn.yagens_mobs.compat.NativeSavedData.type(')
+            }
+            if (source.name == 'ModBlocks.java') {
+                adapted = adapted.replace('.dropsLike(INCUBATOR.get())', '.overrideLootTable(INCUBATOR.get().getLootTable())')
+            }
+            if (source.name == 'RockHanger.java') {
+                adapted = adapted.replace('void knockback(double strength, double x, double z, DamageSource source, float resistance)',
+                                'void knockback(double strength, double x, double z)')
+                        .replace('super.knockback(strength, x, z, source, resistance)', 'super.knockback(strength, x, z)')
+            }
+            if (source.name == 'Peacock.java') {
+                adapted = adapted.replace('Peacocks.TYPE.create(', 'Peacocks.TYPE.get().create(')
+                        .replaceAll(/Peacocks\.SOUND_[A-Z]+\b/, '$0.get()')
+            }
+            def tickets = 'yagen.waitmydawn.yagens_mobs.registries.ModTickets'
+            if (source.name == 'YagensMobs.java') {
+                adapted = adapted.replace('        ModSounds.register(modBus);', "        ModSounds.register(modBus);\n        ${tickets}.register(modBus);")
+            }
+            if (source.name in ['WeaselPostRun.java', 'LumenSwarm.java', 'CompanionTravel.java']) {
+                adapted = adapted.replaceAll(/(?m)^.*private static final TicketType<UUID> .*TicketType\.create\(.*\);\r?\n/, '')
+                adapted = adapted.replace('import net.minecraft.server.level.TicketType;', '')
+                        .replace('addRegionTicket(RECALL, new ChunkPos(entry.chunk), 2, id)',
+                                "addTicketWithRadius(${tickets}.COMPANION_RECALL.get(), ChunkPos.unpack(entry.chunk), 2)")
+                        .replace('addTicketWithRadius(LumenButterflies.RECALL_TICKET,',
+                                "addTicketWithRadius(${tickets}.COMPANION_RECALL.get(),")
+                if (source.name == 'WeaselPostRun.java') {
+                    adapted = adapted.replaceAll(/(?m)^    private static final TicketType (?:TRAVEL|PROBE) = ticket\([^\n]+\n/, '')
+                            .replaceAll(/(?s)    private static TicketType ticket\(.*?\n    \}\n/, '')
+                            .replace('addTicketWithRadius(PROBE,', "addTicketWithRadius(${tickets}.WEASEL_PROBE.get(),")
+                            .replace('level.getChunkSource().addTicketWithRadius(TRAVEL, current, 2)',
+                                    'WeaselPostPlatform.addTravelTicket(level, current)')
+                            .replace('level.getChunkSource().addTicketWithRadius(TRAVEL, next, 2)',
+                                    'WeaselPostPlatform.addTravelTicket(level, next)')
+                            .replace('if (!level.getGameRules().get(GameRules.MOB_GRIEFING)) return null;',
+                                    'if (!WeaselPostPlatform.canPickFeathers(level, mob)) return null;')
+                }
+            }
+            if (adapted != original) source.setText(adapted, 'UTF-8')
+            def nativeApi = adaptNeoGameNames(source.name, adaptNeoGameApi(source.name, adapted))
+            if (nativeApi != adapted) source.setText(nativeApi, 'UTF-8')
+        }
+    }
+}
+sourceSets.main.java.srcDir(stagedNative)
+
+def stagedNativeAssets = tasks.register('stageNeoForge1211Assets', Sync) {
+    from(sourceRoots.collect { new File(reference, "${it}/resources") }) {
+        exclude 'assets/yagens_mobs/models/item/*_spawn_egg.json'
+        exclude 'data/yagens_mobs/tags/item/collector/requests.json', 'data/yagens_mobs/tags/item/collector/rewards.json'
+    }
+    from('../fabric-1.21.11/src/main/resources') {
+        include 'assets/yagens_mobs/items/*.json', 'assets/yagens_mobs/models/item/*_spawn_egg.json',
+                'assets/yagens_mobs/textures/item/*_spawn_egg.png'
+    }
+    into layout.buildDirectory.dir('generated/resources/neoforge-26.1.2')
+    inputs.file rootProject.file('../../gradle/neoforge-26.1.2.gradle')
+    includeEmptyDirs = false
+    eachFile { resource ->
+        resource.path = resource.path.replaceFirst('^assets/yagens_mobs/geo/', 'assets/yagens_mobs/geckolib/models/')
+                .replaceFirst('^assets/yagens_mobs/animations/', 'assets/yagens_mobs/geckolib/animations/')
+    }
+    filesMatching('META-INF/neoforge.mods.toml') {
+        filter { String line -> line.replace('[${geckolib_version},5)', '[${geckolib_version},6)') }
+    }
+    filesMatching('yagens_mobs.weasel.mixins.json') {
+        filter { String line -> line.contains('"WeaselCreateFunnelOutput",') ? null : line }
+    }
+    filesMatching('yagens_mobs.mixins.json') {
+        filter { String line -> line.contains('"client.PetViewport",') ? null : line }
+    }
+    filesMatching('yagens_mobs.hearthclaw.mixins.json') {
+        filter { String line -> line.contains('"ServingPlateItemRender"')
+                ? line.replaceAll(/,?\s*"ServingPlateItemRender"\s*,?/, '') : line }
+    }
+    filesMatching('yagens_mobs.weaver_spider.mixins.json') {
+        filter { String line -> line.replace('"mixins": [', '"mixins": ["WeaverMealAccess", ') }
+    }
+    doLast {
+        def ingredient
+        ingredient = { value ->
+            if (value instanceof List) return value.collect(ingredient)
+            if (value instanceof Map && value.keySet() == ['item'].toSet()) return value.item
+            if (value instanceof Map && value.keySet() == ['tag'].toSet()) return '#' + value.tag
+            return value
+        }
+        fileTree(destinationDir) { include 'data/**/recipe/**/*.json' }.each { recipe ->
+            def json = new groovy.json.JsonSlurper().parse(recipe)
+            ['ingredient', 'ingredients', 'template', 'base', 'addition'].each { key ->
+                if (json.containsKey(key)) json[key] = ingredient(json[key])
+            }
+            if (json.key instanceof Map) json.key.replaceAll { key, value -> ingredient(value) }
+            recipe.setText(groovy.json.JsonOutput.toJson(json), 'UTF-8')
+        }
+        def plateItem = new File(destinationDir, 'assets/yagens_mobs/items/hearthclaw_plate.json')
+        plateItem.parentFile.mkdirs()
+        def base = [type:'minecraft:model', model:'yagens_mobs:item/hearthclaw_plate']
+        def food = [type:'minecraft:special', base:'yagens_mobs:item/hearthclaw_plate', model:[type:'yagens_mobs:serving_plate_food']]
+        plateItem.setText(groovy.json.JsonOutput.toJson([model:[type:'minecraft:condition', property:'minecraft:has_component',
+                component:'minecraft:container', ignore_default:true, on_false:base, on_true:[type:'minecraft:composite', models:[base, food]]]]), 'UTF-8')
+    }
+}
+sourceSets.main.resources.srcDir(stagedNativeAssets)
+apply from: '../../gradle/collector-pools.gradle'
+
+tasks.named('processResources') {
+    doLast {
+        def assets = new File(destinationDir, 'assets/yagens_mobs')
+        def models = new File(assets, 'models/item')
+        def itemDefinitions = new File(assets, 'items')
+        // Shared and platform assets can both provide legacy models. Keep declared modern behavior.
+        fileTree(models) { include '**/*.json' }.each { model ->
+            def path = models.toPath().relativize(model.toPath()).toString().replace('\\', '/')
+            def definition = new File(itemDefinitions, path)
+            if (!definition.exists()) {
+                def id = path.substring(0, path.length() - '.json'.length())
+                definition.parentFile.mkdirs()
+                def modelDefinition = [model:[type:'minecraft:model', model:"yagens_mobs:item/${id}"]]
+                definition.setText(groovy.json.JsonOutput.toJson(modelDefinition), 'UTF-8')
+            }
+        }
+    }
+}

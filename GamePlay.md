@@ -38,7 +38,7 @@ The mod tab follows the same creature introduction order on all five platforms. 
 <a id="field-guide"></a>
 ## 生物图鉴 / Field Guide
 
-**帕秋莉手册（Patchouli）联动**：Forge 1.20.1、NeoForge 1.21.1 和 Fabric 1.21.1 使用对应平台的 Patchouli。Fabric 1.21.11 使用社区移植版 [Patchouli: Fabric Edition](https://www.curseforge.com/minecraft/mc-mods/patchouli-fabric-edition)。Fabric 26.3 暂无此图鉴联动。
+**帕秋莉手册（Patchouli）联动**：Forge 1.20.1、NeoForge 1.21.1 和 Fabric 1.21.1 使用对应平台的 Patchouli。Fabric 1.21.11 使用社区移植版 [Patchouli: Fabric Edition](https://www.curseforge.com/minecraft/mc-mods/patchouli-fabric-edition)。Fabric 26.3 和 26.4 暂无此图鉴联动。
 
 安装对应手册后，每位玩家首次进入世界时会获得一本生物图鉴。已有存档的玩家也会在安装手册后首次登录时获得图鉴。图鉴遗失后，可用一本书和一根羽毛无序合成。右键翻开双页目录，每页最多展示六张生物模型卡片，按三列两行排列。点击卡片可阅读属性、生成、相关物品、驯服、繁殖及玩法。「相关物品」包含掉落物和其他获取途径。蓄辉蝶的驯服页按体色展示原版植物图标，悬停可查看植物名称。玩法页之后收录变种照片。
 
@@ -46,7 +46,7 @@ The mod tab follows the same creature introduction order on all five platforms. 
 
 在支持图鉴的四个版本上，各节连续排版。变种页显示「已记录 x/y」和自己见过的变种。服务端使用模组模型和纹理生成静态图，图片由同一存档内的观察者共用。悬停可见自己第一次观察的游戏日，精确到 0.1 日。点击变种首页左上角的图标切换顺序。日间时钟表示从早到晚，夜间时钟表示从晚到早，书本表示字典序。库娃每组完整外观单独收录，共 960 种。客户端配置 `kavatGuideSortOrder` 控制字典序的优先部位，默认为 `breed,coat,ear,tail`。旧图鉴的库娃记录只含单项特征，需要重新观察才能登记组合。旧存档里可明确识别的其他变种仍会显示，首次观察日期标作未知。
 
-**Patchouli integration** — Install Patchouli for Forge 1.20.1, NeoForge 1.21.1 or Fabric 1.21.1. Fabric 1.21.11 uses the community port [Patchouli: Fabric Edition](https://www.curseforge.com/minecraft/mc-mods/patchouli-fabric-edition). The Field Guide is currently unavailable on Fabric 26.3.
+**Patchouli integration** — Install Patchouli for Forge 1.20.1, NeoForge 1.21.1 or Fabric 1.21.1. Fabric 1.21.11 uses the community port [Patchouli: Fabric Edition](https://www.curseforge.com/minecraft/mc-mods/patchouli-fabric-edition). The Field Guide is currently unavailable on Fabric 26.3 and 26.4.
 
 Each player receives a Field Guide on their first login with the reader installed, including in existing worlds. Craft a book and a feather together for a replacement. Open the guide to browse up to six live model cards per page. Select a card to read about attributes, habitat, related items, taming, breeding and behavior, then turn to the variant photographs. Related Items covers drops and other ways to obtain items from the creature. The butterfly taming section pairs each color with its vanilla plant icon. Hover over an icon to see the plant name.
 
@@ -110,7 +110,7 @@ The server config file is `yagens_mobs-server.toml`. NeoForge and Fabric use `co
 | `[spawns.<id>]` | 生成池与地形 / Pool and habitat | 默认权重 / Default weight | 默认组大小 / Default group size |
 | --- | --- | --- | --- |
 | `desert_skate` | 怪物池。沙漠、恶地类群系的沙地，白天也可生成。 / Monster pool. Sand in deserts and badlands biomes, including in daylight. | 3 | 3–4 |
-| `condroc` | 动物池。热带草原、热带高原、风袭热带草原、沙漠、恶地及符合地形条件的露天峡谷。黑森林和蘑菇岛排除在峡谷条目之外。 / Creature pool. Savannas, savanna plateaus, windswept savannas, deserts, badlands, and qualifying open ravines, excluding dark forests and mushroom fields from the ravine entry. | 16 / 3 / 1 | 1–3 |
+| `condroc` | 动物池。热带草原、热带高原、风袭热带草原、沙漠及三种恶地。 / Creature pool. Savannas, savanna plateaus, windswept savannas, deserts, and all three badlands variants. | 16 / 3 | 1–3 |
 | `rock_hanger` | 怪物池。普通地下洞穴、溶洞和繁茂洞穴，跳过深暗之域和和平难度。 / Monster pool. Ordinary underground caves, dripstone caves, and lush caves, excluding the Deep Dark and Peaceful difficulty. | 普通、溶洞 30，繁茂 9 / 30 ordinary and dripstone, 9 lush | 1 |
 | `bubble_salamander` | 水生动物池。河流、温水海洋和暖水海洋。 / Water creature pool. Rivers, lukewarm oceans, and warm oceans. | 河流 5，海洋 3 / 5 river, 3 ocean | 1–2 |
 | `coral_fish` | 水生环境池。暖水海洋中活珊瑚附近的水域。 / Water ambient pool. Water near live coral in warm oceans. | 8 | 2–6 |
@@ -124,13 +124,15 @@ The server config file is `yagens_mobs-server.toml`. NeoForge and Fabric use `co
 | `slumber_snail` | 动物池。黑森林和蘑菇岛的草方块、灰化土、菌丝体和苔藓块。 / Creature pool. Grass blocks, podzol, mycelium, and moss blocks in dark forests and mushroom fields. | 黑森林 2，蘑菇岛 4 / 2 in dark forests, 4 in mushroom fields | 1–2 |
 | `kavat` | 动物池。主世界、下界及末地的有效地面，任意亮度。 / Creature pool. Valid ground across the Overworld, Nether and End at any light level. | 基础 10，下界 20，主世界常规群系 5，沙漠和末地 3，樱花树林 2，蘑菇岛 1。 / Base 10, Nether 20, regular Overworld biomes 5, deserts and the End 3, cherry groves 2, mushroom fields 1. | 1–4 |
 
-常规生物使用 `weight`、`minGroupSize`、`maxGroupSize`。将 `weight` 设为 0 可关闭自然生成。权重决定同一群系、同一池内抽中该条目的相对份额，生成尝试还要经过生物上限和地点检查。组大小是尝试数量，最大值小于最小值时使用最小值。秃鹫的旱地和峡谷条目分别乘 0.4 和 0.13，泡囊鲵海洋条目乘 0.5，繁茂洞穴的吊岩兽乘 0.3。缩放四舍五入，非零权重最低为 1。拾遗鳐的 `nestChance` 用于结构候选点判定，设为 0 可关闭巢穴生成。旧配置的 `enabled = false` 会迁移为对应的零值。
+常规生物使用 `weight`、`minGroupSize`、`maxGroupSize`。将 `weight` 设为 0 可关闭自然生成。权重决定同一群系、同一池内抽中该条目的相对份额，生成尝试还要经过生物上限和地点检查。组大小是尝试数量，最大值小于最小值时使用最小值。秃鹫的热带草原和旱地条目分别乘 2 和 0.4，泡囊鲵海洋条目乘 0.5，繁茂洞穴的吊岩兽乘 0.3。缩放四舍五入，非零权重最低为 1。拾遗鳐的 `nestChance` 用于结构候选点判定，设为 0 可关闭巢穴生成。旧配置的 `enabled = false` 会迁移为对应的零值。
 
-Regular creature entries use `weight`, `minGroupSize`, and `maxGroupSize`. Set `weight` to zero to disable natural spawning. Weight determines the relative share of selection within the same biome and pool. Spawn attempts also pass mob cap and placement checks. Group sizes count attempts. A maximum below the minimum is raised to the minimum. Condroc weights are scaled by 0.4 in arid biomes and 0.13 in other biomes with qualifying ravines. Ocean salamanders use 0.5 and lush-cave Rock Hangers use 0.3. Scaling rounds to the nearest integer and keeps nonzero entries at a minimum of 1. Salvage Rays use `nestChance` for structure candidates and a chance of zero disables new nests. Legacy `enabled = false` settings migrate to the corresponding zero value.
+Regular creature entries use `weight`, `minGroupSize`, and `maxGroupSize`. Set `weight` to zero to disable natural spawning. Weight determines the relative share of selection within the same biome and pool. Spawn attempts also pass mob cap and placement checks. Group sizes count attempts. A maximum below the minimum is raised to the minimum. Condroc weights are scaled by 2 in savannas and 0.4 in arid biomes. Ocean salamanders use 0.5 and lush-cave Rock Hangers use 0.3. Scaling rounds to the nearest integer and keeps nonzero entries at a minimum of 1. Salvage Rays use `nestChance` for structure candidates and a chance of zero disables new nests. Legacy `enabled = false` settings migrate to the corresponding zero value.
 
 NeoForge 1.21.1 中，模组生物都可以随区块保存，远离玩家也会保留。秃鹫可在露天陆地或树冠上方 0–3 格入场；吊岩兽也会从距洞顶 1–4 格的空气中寻找天然锚点，仍须满足黑暗与 16 格净空。 / On NeoForge 1.21.1, the mod's creatures survive distance-based despawning and save with their chunks. Condrocs can spawn up to three blocks above exposed ground or foliage. Rock Hangers can also find an anchor from air within four blocks of a cave ceiling. Darkness and 16 blocks of clearance still apply.
 
-五个版本的普通洞穴吊岩兽和峡谷秃鹫在自然补刷时，只有符合对应地形的落点才会把它们加入候选池。溶洞和繁茂洞穴的吊岩兽，以及热带草原、沙漠和恶地的秃鹫，继续使用各自的群系条目。 / On all five platforms, ordinary-cave Rock Hangers and ravine Condrocs enter the natural spawn pool only at positions with suitable terrain. Dripstone and lush cave Rock Hangers, and savanna, desert, and badlands Condrocs, retain their biome entries.
+普通洞穴的吊岩兽在自然补刷时按落点条件加入候选池，溶洞和繁茂洞穴使用群系条目。 / During natural spawning, ordinary-cave Rock Hangers enter the candidate pool at eligible positions. Dripstone and lush caves use biome entries.
+
+自然补刷时，沙漠鳐鱼、迅敏节虫、蓄辉蝶和雪藏鼬的落点被拒绝后，可以在同一列按物种高度图重试一次。雪藏鼬要求新落点水平 16 格内有存活的兔子。蓄辉蝶要求落脚处是长着花的草方块。迅敏节虫每个失败的候选落点有 25% 概率触发重试。原版群系、地面、距离和容量检查继续生效，区块初生成沿用原版流程。 / During natural spawning, a rejected Desert Skate, Velocipod, Lumen Butterfly or Snowcache Weasel position can retry once in the same column using the species' heightmap. A weasel retry requires a living rabbit within 16 blocks horizontally. A butterfly retry requires a flower growing on grass. A Velocipod has a 25% chance to retry each failed candidate. Vanilla biome, ground, distance and mob cap checks still apply. Initial chunk population follows the vanilla path.
 
 ### 宠物停火与避险 / Pet commands and hazards
 
@@ -139,6 +141,8 @@ NeoForge 1.21.1 中，模组生物都可以随区块保存，远离玩家也会�
 驯服的库娃、迅敏节虫、泡囊鲵、蓄辉蝶和雪藏鼬在自主移动时避开岩浆、岩浆块、火、燃烧的营火及有刺植物。蓄辉蝶仍可接触仙人掌和凋零玫瑰。 / Tamed Kavats, Velocipods, Bubble Salamanders, Lumen Butterflies and Snowcache Weasels steer away from lava, magma blocks, fire, lit campfires and harmful plants during autonomous movement. Lumen Butterflies can still approach cacti and wither roses.
 
 <a id="desert-skate"></a>
+**Jade 主人显示。** 打开 Jade 的「动物主人」提示后，已驯服的迅敏节虫、雪藏鼬、泡囊鲵、蓄辉蝶和库娃可显示主人。玩家名由 Jade 的原版主人查询解析。 / **Jade owner display.** With Jade's animal owner tooltip enabled, a tamed Velocipod, Snowcache Weasel, Bubble Salamander, Lumen Butterfly or Kavat exposes its owner. Jade resolves the player's name through its normal owner lookup.
+
 ## 沙漠鳐鱼 / Desert Skate
 
 **中文**
@@ -170,10 +174,8 @@ NeoForge 1.21.1 中，模组生物都可以随区块保存，远离玩家也会�
 
 ### 野外、食物与繁殖 / Wildlife, food and breeding
 
-- **中文。** 秃鹫最常见于稀树草原，也会出现在沙漠、恶地和露天峡谷。峡谷按地形判定，在某一水平轴的两个方向各相隔 9 格的位置，都要比生成点高至少 8 格。自然生成个体有 20% 概率为幼鸟，可用 `juvenileChance` 调整。幼鸟 20 分钟长大。秃鹫生命值 16。成年秃鹫主动俯冲抓挠僵尸类，基础伤害 8，攻击后重新拉升，对玩家保持中立。
-- **English.** Condrocs are most common in savannas and also appear in deserts, badlands, and exposed ravines. In a ravine, terrain must rise at least eight blocks nine blocks out on both sides of one horizontal axis. Each natural spawn has a 20% chance to be a chick, controlled by `juvenileChance`. Chicks mature after 20 minutes. Condrocs have 16 health. Adults dive at zombie-family mobs for 8 base damage, then pull up again. They do not hunt players.
-
-露天峡谷生成排除繁茂洞穴、溶洞、深暗之域、雪原和樱花树林。 / Ravine spawning excludes lush caves, dripstone caves, the Deep Dark, snowy plains, and cherry groves.
+- **中文。** 秃鹫最常见于稀树草原及其变种，也会在沙漠和各类恶地露天生成。自然生成个体有 20% 概率为幼鸟，可用 `juvenileChance` 调整。幼鸟 20 分钟长大。秃鹫生命值 16。成年秃鹫主动俯冲抓挠僵尸类，基础伤害 8，攻击后重新拉升，对玩家保持中立。
+- **English.** Condrocs are most common in savannas and their variants. They also spawn in exposed areas of deserts and all badlands variants. Each natural spawn has a 20% chance to be a chick, controlled by `juvenileChance`. Chicks mature after 20 minutes. Condrocs have 16 health. Adults dive at zombie-family mobs for 8 base damage, then pull up again. They do not hunt players.
 
 - **中文。** 两个年龄阶段都搜寻约 24 格内掉落的腐肉和生肉、生鱼，吃一份获得生命恢复 I 15 秒。用腐肉手喂或让成年体自己捡食腐肉可进入 60 秒繁殖状态。两只就绪成年体在 16 格内配对，找有支撑的空位筑巢。巢内有 1–3 颗蛋，约 5 分钟后孵化，巢破碎并掉 2–4 根木棍。亲本冷却 5 分钟。
 - **English.** Both ages seek dropped rotten flesh and raw meat or fish within about 24 blocks. A meal gives 15 seconds of Regeneration I. Adult Condrocs become ready to breed for 60 seconds after eating rotten flesh from hand-feeding or the ground. Two ready adults within 16 blocks can build a supported nest containing 1–3 eggs. After about five minutes it hatches the chicks, breaks, and drops 2–4 sticks. The parents have a five-minute cooldown.
@@ -308,7 +310,7 @@ NeoForge 1.21.1 中，模组生物都可以随区块保存，远离玩家也会�
 | 粉 / Pink | 粉红色郁金香 / Pink Tulip | 主人未满血时维持生命恢复，每只参与者每秒消耗 1 经验并增加一级。已有其他生命恢复来源时让其先发挥。 / While the owner is injured, each contributing pink butterfly spends 1 XP per second and adds one level of Regeneration. Existing Regeneration from another source takes precedence. |
 | 绿 / Green | 仙人掌 / Cactus | 击杀经验总量按 `1 + 跟随绿蝶数` 放大再均分。野生绿蝶吸收经验球时翻倍。 / Multiplies kill XP by `1 + number of green followers` before splitting. Wild green butterflies double the value of absorbed orbs. |
 | 蓝 / Blue | 矢车菊 / Cornflower | 主人没有水下呼吸时可购买 30 秒水下呼吸。同色能付款的蝶均摊 1 经验。有蓝色成蝶跟随时，蝶群可以被气泡包裹着下水跟随。 / Buys 30 seconds of Water Breathing when the owner lacks it. Eligible blue butterflies split the total cost of 1 XP. An adult blue follower lets the swarm follow underwater inside bubbles. |
-| 褐 / Brown | 棕色蘑菇 / Brown Mushroom | 帮助 3 格内正在工作的熔炉、高炉、烟熏炉和酿造台。每只成蝶为每台正在加速的方块每 4 秒花 1 经验，速度为 `1 + 参与褐蝶数` 倍。可在工作区放置等待的褐蝶。 / Helps active furnaces, blast furnaces, smokers, and brewing stands within three blocks. Each adult helper pays 1 XP per four seconds of extra work per active block. Speed is `1 + number of brown helpers` times normal. A waiting brown pet can be stationed near the machines. |
+| 褐 / Brown | 棕色蘑菇 / Brown Mushroom | 加速 3 格内工作的熔炉、高炉、烟熏炉、酿造台和灶钳蟹厨房，也能缩短附近织纹蛛出书后的休息。每只成蝶每额外推进 80 游戏刻消耗 1 点经验，各目标单独扣费。速度为 `1 + 参与褐蝶数` 倍。可让驯服的褐蝶在工作区待命。 / Speeds up active furnaces, blast furnaces, smokers, brewing stands, and Hearthclaw kitchens within three blocks. It also shortens a nearby Weaver Spider's rest after weaving a book. Each adult helper spends 1 XP per 80 extra ticks added to each target. Speed is `1 + number of brown helpers` times normal. You can station a tamed brown butterfly at the work area. |
 | 浅蓝 / Light Blue | 兰花 / Blue Orchid | 原版掉落流程使用时运或抢夺时，每只有余量的浅蓝蝶消费 1 经验，共同提高对应附魔的有效等级。时运 III 加两只可达时运 V，工具自身附魔保持原样。 / When mining or killing resolves applicable Fortune or Looting loot, each funded light-blue follower spends 1 XP to add one effective level. Fortune III plus two followers acts as Fortune V while leaving the tool's enchantments intact. |
 
 ### 繁殖与彩色 / Breeding and rainbow lineage
@@ -397,6 +399,10 @@ NeoForge 1.21.1 中，模组生物都可以随区块保存，远离玩家也会�
 
 ### 存储模组兼容 / Storage mod compatibility
 
+**Pack Up 战利品容器。** 安装 Pack Up 2.0.0 后，成年雪藏鼬会自动整理工作区内可取货并能写回原槽的容器里的战利品，也会拆开从秃鹫驿站取回的邮袋里装着的战利品容器。每批最多搬运九堆，空页会清理，暂时放不下的战利品留在里面。战利品容器保留在原槽或原邮袋。单向出口继续按原有规则转运完整的战利品容器，送进可整理的箱子后即可拆包。也可以手持战利品容器右键自己的成年雪藏鼬直接交付，空手潜行右键可领回容器和已取出的货物。
+
+**Pack Up Loot Packages.** With Pack Up 2.0.0 installed, an adult Snowcache Weasel automatically unpacks Loot Packages in its work area's readable, editable storage and in Mailbags collected from Vulture Posts. It sorts up to nine stacks at a time and removes empty pages. Loot stays in the package until there is room, and the package stays in its original slot or Mailbag. One-way outlets continue routing whole packages, which can be unpacked once they reach a compatible chest. You can also hand a package directly to your adult weasel and sneak-use it with an empty hand to reclaim the package and any goods it is carrying.
+
 下表列出 0.3.1 已验证的模组版本。存储模组均为可选依赖。 / The table lists the versions verified for 0.3.1. All storage mods are optional.
 
 | 平台 / Platform | 更多箱子 / Iron Chests | 精妙背包 / Sophisticated Backpacks | Refined Storage | 机械动力 / Create |
@@ -479,6 +485,8 @@ Xaero 小地图按品种显示笑面型、镜像型或噬血型的头像。噬�
 库娃使用陆生动物池，每组尝试 1–4 只。基础权重为 10，下界取基础值的两倍。白天、全黑和和平难度都允许生成。末地主岛自然补刷时，与其他野生库娃至少相距 64 格。`spawns.kavat.mainIslandSpacing` 可调整间距，0 表示关闭。 / Kavats use the creature pool in groups of 1–4, with base weight 10 and double that weight in the Nether. Daylight, darkness and Peaceful difficulty all allow spawning. On the central End island, new natural spawns require 64 blocks of separation from other wild Kavats. Set `spawns.kavat.mainIslandSpacing` to 0 to disable spacing.
 
 主世界常规群系的权重取基础值的 0.5 倍，沙漠和末地为 0.3 倍，樱花树林为 0.2 倍，蘑菇岛为 0.1 倍。 / Regular Overworld biomes use 0.5 times the base weight. Deserts and the End use 0.3, cherry groves use 0.2, and mushroom fields use 0.1.
+
+主世界中，低于同一列地表至少 8 格且看不到天空的位置算地下。主世界地下生成要求脚下是深板岩，并且水平 64 格内没有另一只已加载的野生地下库娃。不同高度的地下库娃也会计入这段水平距离。 / An Overworld position counts as underground if it is at least eight blocks below the surface of its column and has no view of the sky. Underground spawning requires deepslate beneath the candidate and a 64-block horizontal radius clear of other loaded wild underground Kavats. The spacing applies across different elevations.
 
 **采样和孵化 / Sampling and incubation**
 
@@ -691,7 +699,7 @@ The enchanting table offers the five wind enchantments and Unbreaking. Apply Men
 
 - 织纹蛛能附着在结实的墙面和洞顶，爬过内侧夹角，也能绕过外沿登上平台。它会用这些路径追击高处的攻击者，贴近并能直接咬到才攻击。基础伤害与原版蜘蛛一致，为 2 点。空闲时，它也会偶尔爬上附近的表面。
 - 用附魔装备或附魔书右键成年织纹蛛，或把物品丢在它附近。成年蛛会寻找 12 格内、上下相差至多 4 格且能抵达的附魔掉落物，接近后摄取附魔并把原物品留在地上。附魔Ⅰ、Ⅱ、Ⅲ、Ⅳ、Ⅴ分别存入 1、2、4、8、16 点，以此类推。原物品保留耐久、名称和剩余附魔。被吃空的附魔书变为普通书。
-- 在雕纹书架里放普通书。成年蛛会寻找 12 格内、上下相差至多 4 格并可抵达的书架，织书约需 2 秒，完成后休息 5 秒。随机抽中的附魔权重等于该项的当前点数。写入等级由可支付点数和附魔本身的最高等级共同限制，书留在原槽位，成功才扣点。
+- 在雕纹书架里放普通书。成年蛛会寻找 12 格内、上下相差至多 4 格并可抵达的书架，织书约需 2 秒，成功后休息 5 秒。3 格内有经验的褐色成蝶可以加快休息倒计时。一只持续协助时约为 2.5 秒，两只约为 1.7 秒。随机抽中的附魔权重等于该项的当前点数。写入等级由可支付点数和附魔本身的最高等级共同限制，书留在原槽位，成功才扣点。
 - 使用单片眼镜右键织纹蛛可查看库存、各项可织出的最高等级和专一附魔。用金粒、玻璃板和线合成单片眼镜。
 - 主世界日出时，成年蛛随机选择现存附魔条目的三分之二（向上取整，各条最多选一次），每项增加 1 点。某项至少 32 点并严格超过第二名的两倍时形成专一性。专一后，同样数量的日出增量全加给该项，手喂和地面取食也只摄取该项，织书仍从完整库存抽取。库存变化后立即重算专一性，失去专一性后可以摄取其他附魔。日出回拨和未加载期间不会补发增量。
 - 矿井的运输矿车有 20% 概率额外提供 1–2 个织纹蛛的卵。它是可以空手瞬间挖取的方块。放置后孵化 5 分钟，挖起和重放会保留剩余时间。
@@ -706,7 +714,7 @@ Each stronghold library spawns one initial group when a player first enters it, 
 
 - Weaver Spiders can grip sturdy walls and ceilings, climb through inside corners and round outside edges onto ledges. They use these routes to reach attackers above them and need a clear bite at close range. Their base attack deals 2 damage, the same as a vanilla spider. They also occasionally climb nearby surfaces while idle.
 - Right-click an adult with enchanted equipment or a book, or drop it nearby. Adults approach eligible dropped items within 12 blocks and four blocks of height difference, absorb enchantments and leave the item on the ground. Levels I through V are worth 1, 2, 4, 8 and 16 points. The source item keeps its name, damage and any remaining enchantments. An emptied enchanted book becomes an ordinary book.
-- Put plain books in a reachable chiseled bookshelf within 12 blocks and four blocks of height difference. An adult takes about two seconds to weave a book and rests for five seconds afterward. The current stock weights the random enchantment draw. The spider makes the highest level permitted by its stock and the enchantment, then charges the points once the book is in the original slot.
+- Put plain books in a reachable chiseled bookshelf within 12 blocks and four blocks of height difference. An adult takes about two seconds to weave a book and rests for five seconds after finishing. Brown adult butterflies with stored XP within three blocks speed up the rest timer. Continuous help from one butterfly brings it to about 2.5 seconds, and two bring it to about 1.7 seconds. The current stock weights the random enchantment draw. The spider makes the highest level permitted by its stock and the enchantment, then charges the points once the book is in the original slot.
 - Craft a Monocle from gold nuggets, a glass pane and string. Use it on a spider to read the stock, the highest available levels and the specialty.
 - At Overworld dawn, an adult adds one point to each of two thirds of its existing enchantments, rounded up. A leading entry of at least 32 points and strictly more than twice the runner-up creates a specialty. All daily growth and feeding go to that entry, including feeding from dropped items. The spider continues weaving from its full stock. Any change to the stock immediately reevaluates the specialty. Dawn does not replay after rewinding time or leaving the spider unloaded.
 - Mineshaft chest minecarts have a 20% chance to contain 1–2 additional Weaver Spider Eggs. Place an egg block to incubate it for five minutes. You can break it instantly by hand and place it again to resume incubation.

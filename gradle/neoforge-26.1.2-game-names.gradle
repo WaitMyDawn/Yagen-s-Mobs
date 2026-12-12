@@ -1,0 +1,160 @@
+// The shared modern sources target a later game API. Apply the equivalent 26.1.2 calls at their use sites.
+def callSites = [
+    'BladderFluid.java': [
+        ['event.getEntity().getEyeInFluidType() == TYPE.get()', 'event.getEntity().isEyeInFluidType(TYPE.get())']
+    ],
+    'SlumberShellItem.java': [
+        ['getAttachedOrCreate(SlumberSnails.SHELL_USE, SlumberShellSpray::new)', 'getData(SlumberSnails.SHELL_USE)'],
+        ['removeAttached(SlumberSnails.SHELL_USE)', 'removeData(SlumberSnails.SHELL_USE)']
+    ],
+    'HearthclawCrabs.java': [
+        ['VanillaContainerWrapper.of(kitchen, side)', 'VanillaContainerWrapper.of(kitchen)']
+    ],
+    'FoodCabinetRenderer.java': [
+        ['LightCoordsUtil.getLightCoords(level, sample)', 'net.minecraft.util.LightCoordsUtil.pack(level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, sample), level.getBrightness(net.minecraft.world.level.LightLayer.SKY, sample))'],
+        ['quad.materialInfo().shadeDirectionOverride()', 'quad.direction()']
+    ],
+    'KitchenControls.java': [
+        ['game.gui.setScreen(null)', 'game.setScreen(null)']
+    ],
+    'IncubatorMenu.java': [
+        ['new IncubatorSamples()', 'new IncubatorSamples(() -> {})']
+    ],
+    'RockSilkPath.java': [
+        ['face.getNormal()', 'face.getUnitVec3i()'],
+        ['tag.getByte("Face")', 'tag.getByteOr("Face", (byte) 0)']
+    ],
+    'RockHangerSurfaces.java': [
+        ['BlockPos.withinManhattan(attempt, SPAWN_NEIGHBOR_RADIUS + 0 + SPAWN_NEIGHBOR_RADIUS)', 'BlockPos.withinManhattan(attempt, SPAWN_NEIGHBOR_RADIUS, 0, SPAWN_NEIGHBOR_RADIUS)']
+    ],
+    'ShearableBubbleSalamander.java': [
+        ['if (!level().isClientSide()) {', 'if (level() instanceof net.minecraft.server.level.ServerLevel server) {'],
+        ['spawnAtLocation(AirBladderBlock.stack(color()))', 'spawnAtLocation(server, AirBladderBlock.stack(color()))'],
+        ['tag.getInt(REGROWTH_KEY)', 'tag.getIntOr(REGROWTH_KEY, 0)'],
+        ['addAdditionalSaveData(CompoundTag tag)', 'addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput tag)'],
+        ['readAdditionalSaveData(CompoundTag tag)', 'readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput tag)'],
+        ['        readRegrowth(tag);\n    }\n\n    @Override\n    public void saveToBucketTag', '        regrowthTicks = Math.clamp(tag.getIntOr(REGROWTH_KEY, 0), 0, REGROWTH_TICKS);\n        entityData.set(SHEARED, regrowthTicks > 0);\n    }\n\n    @Override\n    public void saveToBucketTag']
+    ],
+    'MoltVoidProtection.java': [
+        ['import net.minecraft.world.item.Equipable;', ''],
+        ['!(equipment.getItem() instanceof Equipable wearable) || !wearable.getEquipmentSlot().isArmor()', 'equipment.get(DataComponents.EQUIPPABLE) == null || !equipment.get(DataComponents.EQUIPPABLE).slot().isArmor()'],
+        ['event.setCost(1)', 'event.setXpCost(1)']
+    ],
+    'LumenLootContext.java': [
+        ['context.getOptional(', 'context.getOptionalParameter(']
+    ],
+    'LumenButterflies.java': [
+        ['import net.neoforged.neoforge.common.EffectCures;', ''],
+        ['entity.removeEffectsCuredBy(EffectCures.PROTECTED_BY_TOTEM)', 'entity.removeAllEffects()']
+    ],
+    'LumenRenderer.java': [
+        ['state.getGeckolibData(EFFECTS).rainbow() ? RenderTypes.entitySolidGlint(texture) : RenderTypes.entityCutout(texture)', 'RenderTypes.entityCutout(texture)'],
+        ['RenderTypes.entityTranslucentCull(BUBBLE)', 'RenderTypes.entityTranslucent(BUBBLE)']
+    ],
+    'KavatCombat.java': [
+        ['e.getNewDamage()', 'e.getInflictedDamage()'],
+        ['attacker.hurt(cat.damageSources().thorns(cat),', 'attacker.hurtServer((net.minecraft.server.level.ServerLevel) cat.level(), cat.damageSources().thorns(cat),'],
+        ['SoundEvents.CAT_AMBIENT', 'player.level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.CAT_SOUND_VARIANT).getOrThrow(net.minecraft.world.entity.animal.feline.CatSoundVariants.CLASSIC).value().adultSounds().ambientSound().value()']
+    ],
+    'KavatFood.java': [
+        ['stack.getFoodProperties(consumer)', 'stack.get(net.minecraft.core.component.DataComponents.FOOD)']
+    ],
+    'KavatSpawns.java': [
+        ['getMobsAt(level, structures,', 'getMobsAt(level.getBiome(pos), structures,']
+    ],
+    'LauncherMenu.java': [
+        ['inventory.selected', 'inventory.getSelectedSlot()']
+    ],
+    'MailBagMenu.java': [
+        ['inventory.selected', 'inventory.getSelectedSlot()']
+    ],
+    'MailBag.java': [
+        ['bundle.itemCopies().forEach(pending::push)', 'bundle.items().forEach(template -> pending.push(template.create()))']
+    ],
+    'CoralFishBucket.java': [
+        ['CoralFishes.TYPE,', 'CoralFishes.TYPE.get(),']
+    ],
+    'CoralNursery.java': [
+        ['CoralFishes.NURSERY_ENTITY,', 'CoralFishes.NURSERY_ENTITY.get(),']
+    ],
+    'SporeCloud.java': [
+        ['SlumberSnails.CLOUD.create(', 'SlumberSnails.CLOUD.get().create(']
+    ],
+    'FieldNotes.java': [
+        ['.getDayTime()', '.getOverworldClockTime()']
+    ],
+    'HumanoidVelocipodPose.java': [
+        ['player.isSwinging()', 'player.swinging']
+    ],
+    'BubbleSalamanderRenderer.java': [
+        ['.gameRenderer.gameRenderState()', '.gameRenderer.getGameRenderState()']
+    ],
+    'SalvageNestScreen.java': [
+        ['nest.canRename()', 'nest.canRename']
+    ],
+    'SalvageRays.java': [
+        ['addListener(SalvageRoutes::onCompass)', 'addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) -> SalvageRoutes.onCompass(event))']
+    ],
+    'YagensMobs.java': [
+        ['addListener(CompanionTravel::moved)', 'addListener((net.neoforged.neoforge.event.tick.EntityTickEvent.Post event) -> CompanionTravel.moved(event))']
+    ],
+    'CollectorCatalog.java': [
+        ['client.player.hasPermissions(2)', 'net.minecraft.commands.Commands.LEVEL_GAMEMASTERS.check(client.player.permissions())']
+    ],
+    'VelocipodGoals.java': [
+        ['.get().create(level);', '.get().create(level, net.minecraft.world.entity.EntitySpawnReason.BREEDING);'],
+        ['EventHooks.canEntityGrief(pod.level(), pod)', 'EventHooks.canEntityGrief((ServerLevel) pod.level(), pod)']
+    ],
+    'SkateBreeding.java': [
+        ['.get().create(level);', '.get().create(level, net.minecraft.world.entity.EntitySpawnReason.BREEDING);'],
+        ['child.moveTo(position.x, position.y, position.z, skate.getYRot(), 0.0F)', 'child.snapTo(position.x, position.y, position.z, skate.getYRot(), 0.0F)']
+    ],
+    'VelocipodCamera.java': [
+        ['getCamera().getEntity()', 'getCamera().entity()'],
+        ['game.getTimer()', 'game.getDeltaTracker()']
+    ],
+    'WeaverSurfaceGoal.java': [
+        ['net.minecraft.world.item.component.SwingAnimation.DEFAULT', 'true']
+    ],
+    'WeaverCocoon.java': [
+        ['new ItemStack(WeaverSpiders.COCOON)', 'new ItemStack(WeaverSpiders.COCOON.get())']
+    ],
+    'WeaverEgg.java': [
+        ['WeaverSpiders.EGG_ENTITY,', 'WeaverSpiders.EGG_ENTITY.get(),'],
+        ['WeaverSpiders.TYPE.create(', 'WeaverSpiders.TYPE.get().create(']
+    ],
+    'WeaverEggBlock.java': [
+        ['WeaverSpiders.EGG_ENTITY,', 'WeaverSpiders.EGG_ENTITY.get(),'],
+        ['WeaverSpiders.EGG_ITEM)', 'WeaverSpiders.EGG_ITEM.get())'],
+        ['WeaverSpiders.EGG_BLOCK.defaultBlockState()', 'WeaverSpiders.EGG_BLOCK.get().defaultBlockState()']
+    ],
+    'SnowcacheWeasels.java': [
+        ['ITEMS.register("recipe_blueprint", RecipeBlueprint::new)', 'ITEMS.registerItem("recipe_blueprint", RecipeBlueprint::new)']
+    ],
+    'WeaselPortScreen.java': [
+        ['void render(GuiGraphicsExtractor', 'void extractRenderState(GuiGraphicsExtractor'],
+        ['super.render(', 'super.extractRenderState('],
+        ['.drawCenteredString(', '.centeredText(']
+    ],
+    'ConfiguredMobSpawns.java': [
+        ['MobSpawnSettings.SpawnerData cached;', 'net.minecraft.util.random.Weighted<MobSpawnSettings.SpawnerData> cached;'],
+        ['entry.type == entity', 'entry.value().type() == entity'],
+        ['cached.getWeight().asInt()', 'cached.weight()'],
+        ['cached.minCount', 'cached.value().minCount()'],
+        ['cached.maxCount', 'cached.value().maxCount()'],
+        ['new MobSpawnSettings.SpawnerData(entity, weight, min, max)', 'new net.minecraft.util.random.Weighted<>(new MobSpawnSettings.SpawnerData(entity, min, max), weight)'],
+        ['addSpawn(entityType.getCategory(), new MobSpawnSettings.SpawnerData(\n                    entityType, SpawnDefaults.scaledWeight(spawns.weight().get(), weightFactor),', 'addSpawn(entityType.getCategory(), SpawnDefaults.scaledWeight(spawns.weight().get(), weightFactor), new MobSpawnSettings.SpawnerData(\n                    entityType,']
+    ],
+    'WeaverLibraries.java': [
+        ['getBooleanOr(GameRules.RULE_DOMOBSPAWNING, false)', 'get(GameRules.SPAWN_MOBS)'],
+        ['registryOrThrow(Registries.STRUCTURE).get(BuiltinStructures.STRONGHOLD)', 'lookupOrThrow(Registries.STRUCTURE).getValue(BuiltinStructures.STRONGHOLD)'],
+        ['level.random', 'level.getRandom()'],
+        ['tag.getLongArray("PopulatedLibraries")', 'tag.getLongArray("PopulatedLibraries").orElseGet(() -> new long[0])']
+    ]
+]
+
+ext.adaptNeoGameNames = { String name, String source ->
+    (callSites[name] ?: []).inject(source) { text, replacement ->
+        text.replace(replacement[0], replacement[1])
+    }
+}

@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlockEntity;
+import net.p3pp3rf1y.sophisticatedcore.inventory.CachedFailedInsertInventoryHandler;
 import org.jetbrains.annotations.Nullable;
 
 final class FabricPhysicalStorage {
@@ -48,7 +49,16 @@ final class FabricPhysicalStorage {
             bag = backpack.getBackpackWrapper().getContentsUuid().orElse(null);
             if (bag != null) group = bag;
         }
-        return new WeaselChests.Site(pos, new FabricSlotInventory(inventory, true, true, stack -> true, false),
+        FabricSlotInventory.SlotEditor editor = null;
+        if (backpack(entity) && inventory instanceof CachedFailedInsertInventoryHandler handler) {
+            // The automation handler defers transfers to transaction commit and can reallocate their slots.
+            editor = (slot, stack, simulate) -> {
+                if (!handler.isItemValid(slot, stack)) return false;
+                if (!simulate) handler.setStackInSlot(slot, stack);
+                return true;
+            };
+        }
+        return new WeaselChests.Site(pos, new FabricSlotInventory(inventory, true, true, stack -> true, false, editor),
                 new WeaselChests.Endpoint(WeaselChests.Kind.BOX, 100, group, entity, null, null, bag));
     }
 

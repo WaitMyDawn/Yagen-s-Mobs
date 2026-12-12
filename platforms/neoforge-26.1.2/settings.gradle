@@ -1,0 +1,10 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven { url = 'https://maven.neoforged.net/releases' }
+    }
+}
+
+rootProject.name = 'yagens-mobs-neoforge-26.1.2'
+include ':common'
+project(':common').projectDir = file('../../common')

@@ -1,0 +1,32 @@
+def version = minecraft_version
+
+def stageSurfaceSpawnFallback = tasks.register('stageSurfaceSpawnFallback', Sync) {
+    inputs.file(rootProject.file('../../gradle/surface-spawn.gradle')).withPathSensitivity(PathSensitivity.RELATIVE)
+    from('../neoforge-1.21.1/src/main/java') {
+        include '**/mixin/SurfaceSpawnFallback.java'
+        filter { String line ->
+            if (version == '1.20.1') {
+                return line.replace('return SpawnPlacements.getPlacementType(type).adjustSpawnPosition(level, surface);',
+                        '''var below = surface.below();
+        return SpawnPlacements.getPlacementType(type) == SpawnPlacements.Type.ON_GROUND
+                && level.getBlockState(below).isPathfindable(level, below, net.minecraft.world.level.pathfinder.PathComputationType.LAND)
+                ? below : surface;''')
+            }
+            if (version == '1.21.1') return line
+
+            line = line.replace('= entry.type;', '= entry.type();')
+                    .replace('Mob;moveTo(', 'Mob;snapTo(')
+                    .replace('animal.Rabbit;', 'animal.rabbit.Rabbit;')
+                    .replace('level.getMinBuildHeight()', 'level.getMinY()')
+                    .replace('level.getMaxBuildHeight()', 'level.getMaxY() + 1')
+            if (version in ['26.3', '26.4']) {
+                line = line.replace('level.getEntities(EntityType.RABBIT,',
+                        'level.getEntities(net.minecraft.world.entity.EntityTypes.RABBIT,')
+            }
+            return line
+        }
+    }
+    into layout.buildDirectory.dir('generated/sources/surface-spawn-fallback')
+}
+
+sourceSets.main.java.srcDir(stageSurfaceSpawnFallback)

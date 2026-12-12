@@ -43,9 +43,11 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.HasCustomInventoryScreen;
 import net.minecraft.world.entity.animal.FlyingAnimal;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
@@ -79,7 +81,7 @@ import yagen.waitmydawn.yagens_mobs.config.ServerConfigs;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 import yagen.waitmydawn.yagens_mobs.registries.CreatureCue;
 
-public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingAnimal, HasCustomInventoryScreen {
+public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingAnimal, HasCustomInventoryScreen, OwnableEntity {
     @Override
     public void move(MoverType kind, Vec3 motion) {
         if (kind == MoverType.SELF && level() instanceof ServerLevel
@@ -123,7 +125,7 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
             EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> BROODING = SynchedEntityData.defineId(Velocipod.class,
             EntityDataSerializers.BOOLEAN);
-    private static final EntityDataAccessor<Optional<net.minecraft.world.entity.EntityReference<LivingEntity>>> OWNER = SynchedEntityData.defineId(Velocipod.class,
+    private static final EntityDataAccessor<Optional<EntityReference<LivingEntity>>> OWNER = SynchedEntityData.defineId(Velocipod.class,
             EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
     private static final EntityDataAccessor<Integer> STAMINA = SynchedEntityData.defineId(Velocipod.class,
             EntityDataSerializers.INT);
@@ -350,7 +352,7 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
     public boolean killedEntity(ServerLevel level, LivingEntity entity, DamageSource source) {
         if (!isBaby() && !isBrooding() && level.getGameTime() >= broodReadyAt && entity instanceof Slime slime
                 && slime.getType() == EntityType.SLIME && slime.getSize() == 4) {
-            broodSponsor = entityData.get(OWNER).map(net.minecraft.world.entity.EntityReference::getUUID).orElse(null);
+            broodSponsor = entityData.get(OWNER).map(EntityReference::getUUID).orElse(null);
             setBroodTicks(BROOD_TICKS);
         }
         return super.killedEntity(level, entity, source);
@@ -378,14 +380,19 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
         return entityData.get(OWNER).isPresent();
     }
 
+    @Override
+    public @Nullable EntityReference<LivingEntity> getOwnerReference() {
+        return entityData.get(OWNER).orElse(null);
+    }
+
     Player companionOwner() {
-        return entityData.get(OWNER).map(net.minecraft.world.entity.EntityReference::getUUID).map(level()::getPlayerByUUID).orElse(null);
+        return entityData.get(OWNER).map(EntityReference::getUUID).map(level()::getPlayerByUUID).orElse(null);
     }
 
     boolean choosingLanding;
 
     public boolean isOwnedBy(Entity entity) {
-        return entityData.get(OWNER).map(net.minecraft.world.entity.EntityReference::getUUID).filter(entity.getUUID()::equals).isPresent();
+        return entityData.get(OWNER).map(EntityReference::getUUID).filter(entity.getUUID()::equals).isPresent();
     }
 
     boolean recallTo(ServerPlayer player) {
@@ -884,7 +891,7 @@ public final class Velocipod extends PathfinderMob implements GeoEntity, FlyingA
         juvenileHuntSponsor = isBaby() ? SaveTag.id(tag, "JuvenileHuntSponsor").orElse(null) : null;
         replantCane = tag.getBooleanOr("CaneToPlant", false);
         whistleHover = !isBaby() && !isBrooding() && tag.getBooleanOr("WhistleHover", false);
-        entityData.set(OWNER, SaveTag.id(tag, "Owner").map(net.minecraft.world.entity.EntityReference::<LivingEntity>of));
+        entityData.set(OWNER, SaveTag.id(tag, "Owner").map(EntityReference::<LivingEntity>of));
         entityData.set(STAMINA, tag.contains("Stamina")
                 ? Mth.clamp(tag.getIntOr("Stamina", 0), 0, STAMINA_MAX) : STAMINA_MAX);
         backpack.clearContent();

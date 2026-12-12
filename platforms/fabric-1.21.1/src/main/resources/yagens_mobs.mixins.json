@@ -17,6 +17,7 @@
     "SlimeFlightAvoidance",
     "BubbleSalamanderFatigue",
     "PositionalSpawnCandidates",
+    "SurfaceSpawnFallback",
     "WorldSpawnConfig"
   ],
   "client": [

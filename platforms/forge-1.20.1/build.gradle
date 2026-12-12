@@ -83,7 +83,6 @@ tasks.named('processResources') {
         include 'data/yagens_mobs/tags/worldgen/biome/hearthclaw_crab_spawns.json'
         include 'data/yagens_mobs/tags/worldgen/biome/kavat_adjusted_habitat.json'
         include 'data/yagens_mobs/tags/worldgen/biome/kavat_reduced_habitat.json'
-        include 'data/yagens_mobs/tags/worldgen/biome/condroc_ravine_exclusions.json'
         include 'data/yagens_mobs/tags/worldgen/biome/peacock_spawns.json'
     }
     from('../neoforge-1.21.1/src/main/resources/data/yagens_mobs/tags/item') {

@@ -30,7 +30,6 @@ import yagen.waitmydawn.yagens_mobs.entity.coralfish.CoralFishes;
 import yagen.waitmydawn.yagens_mobs.entity.peacock.Peacocks;
 import yagen.waitmydawn.yagens_mobs.entity.rockhanger.RockHanger;
 import yagen.waitmydawn.yagens_mobs.entity.slumbersnail.SlumberSnails;
-import yagen.waitmydawn.yagens_mobs.entity.vulture.Vulture;
 import yagen.waitmydawn.yagens_mobs.registries.ModEntities;
 
 public final class ConfiguredMobSpawns {
@@ -38,8 +37,6 @@ public final class ConfiguredMobSpawns {
             ResourceLocation.fromNamespaceAndPath(ModIdentity.ID, "rock_hanger_ordinary_cave_exclusions"));
     private static final PositionalSpawn ORDINARY_CAVE =
             new PositionalSpawn(ModEntities.ROCK_HANGER, ServerConfigs.ROCK_HANGER, 1, ConfiguredMobSpawns::isOrdinaryCaveSite);
-    private static final PositionalSpawn RAVINE =
-            new PositionalSpawn(ModEntities.VULTURE, ServerConfigs.VULTURE, .13, ConfiguredMobSpawns::isRavineSite);
     private static final Map<ServerLevel, CaveSites> CAVE_SITES = new WeakHashMap<>();
 
     private ConfiguredMobSpawns() {
@@ -90,21 +87,13 @@ public final class ConfiguredMobSpawns {
 
     public static WeightedRandomList<MobSpawnSettings.SpawnerData> addPositionalCandidates(
             WeightedRandomList<MobSpawnSettings.SpawnerData> existing, ServerLevel level, MobCategory category, BlockPos pos) {
-        return switch (category) {
-            case MONSTER -> ORDINARY_CAVE.addIfEligible(existing, level, pos);
-            case CREATURE -> RAVINE.addIfEligible(existing, level, pos);
-            default -> existing;
-        };
+        return category == MobCategory.MONSTER ? ORDINARY_CAVE.addIfEligible(existing, level, pos) : existing;
     }
 
     private static boolean isOrdinaryCaveSite(ServerLevel level, BlockPos pos) {
         var biome = level.getBiome(pos);
         return biome.is(BiomeTags.IS_OVERWORLD) && !biome.is(ORDINARY_CAVE_EXCLUSIONS)
                 && CAVE_SITES.computeIfAbsent(level, ignored -> new CaveSites()).canHang(level, pos);
-    }
-
-    private static boolean isRavineSite(ServerLevel level, BlockPos pos) {
-        return level.getBiome(pos).is(BiomeTags.IS_OVERWORLD) && Vulture.canSpawnInRavine(level, pos);
     }
 
     private static final class CaveSites {

@@ -1,6 +1,6 @@
 def source = file('../neoforge-1.21.1/src/main/resources')
 def legacy = projectDir.name == 'forge-1.20.1'
-def modern = projectDir.name in ['fabric-1.21.11', 'fabric-26.3']
+def modern = projectDir.name in ['fabric-1.21.11', 'fabric-26.3', 'fabric-26.4']
 
 tasks.named('processResources') {
     if (legacy || modern) {

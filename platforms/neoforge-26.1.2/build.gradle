@@ -1,0 +1,67 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+ext.platformLoader = 'neoforge'
+apply from: '../../gradle/platform.gradle'
+apply from: '../../gradle/fml-common.gradle'
+apply from: '../../gradle/neoforge-26.1.2.gradle'
+apply from: '../../gradle/bladder.gradle'
+apply from: '../../gradle/field-guide.gradle'
+
+// NeoForm defaults to Java 21 even when the game and development toolchain use Java 25.
+tasks.withType(net.neoforged.nfrtgradle.NeoFormRuntimeTask).configureEach {
+    javaExecutable.set(javaToolchains.launcherFor(java.toolchain).map { it.executablePath.asFile.absolutePath })
+}
+
+neoForge {
+    version = loader_version
+    runs {
+        client { client(); gameDirectory = file('run/client') }
+        server { server(); gameDirectory = file('run/server'); programArgument '--nogui' }
+    }
+    mods {
+        "${mod_id}" { sourceSet sourceSets.main }
+    }
+}
+
+repositories {
+    mavenCentral()
+    exclusiveContent {
+        forRepository {
+            maven { url = providers.gradleProperty('farmersDelightRepository').orElse('https://www.cursemaven.com').get() }
+        }
+        filter { includeModule('curse.maven', 'farmers-delight-neoforged-1782500') }
+    }
+    exclusiveContent {
+        forRepository {
+            maven { url = providers.gradleProperty('geckolibRepository').orElse('https://api.modrinth.com/maven').get() }
+        }
+        filter { includeModule('maven.modrinth', 'geckolib') }
+    }
+    exclusiveContent {
+        forRepository {
+            maven { url = providers.gradleProperty('storageCompatRepository').orElse('https://api.modrinth.com/maven').get() }
+        }
+        filter {
+            includeModule('maven.modrinth', 'patchouli')
+            includeModule('maven.modrinth', 'jei')
+            includeModule('maven.modrinth', 'refined-storage')
+            includeModule('maven.modrinth', 'sophisticated-backpacks')
+            includeModule('maven.modrinth', 'sophisticated-core')
+            includeModule('maven.modrinth', 'iron-chests')
+        }
+    }
+}
+
+dependencies {
+    implementation "maven.modrinth:geckolib:${geckolib_artifact}"
+    compileOnly('maven.modrinth:patchouli:2CsnFLom') { transitive = false }
+    compileOnly('maven.modrinth:jei:dptdI3yM') { transitive = false }
+    compileOnly('maven.modrinth:refined-storage:P12kjgPK') { transitive = false }
+    compileOnly('maven.modrinth:sophisticated-backpacks:N6E04Rmh') { transitive = false }
+    compileOnly('maven.modrinth:sophisticated-core:oqN7VOWT') { transitive = false }
+    compileOnly('maven.modrinth:iron-chests:bNuyULWK') { transitive = false }
+    compileOnly('curse.maven:farmers-delight-neoforged-1782500:9456895') { transitive = false }
+}

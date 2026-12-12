@@ -1,0 +1,100 @@
+def reference = file('../fabric-26.3/src/main')
+def overrides = fileTree('src/main/java') {
+    include '**/*.java'
+}.files.collect {
+    file('src/main/java').toPath().relativize(it.toPath()).toString().replace('\\', '/')
+}
+
+def stagedFabric264 = tasks.register('stageFabric264Sources', Sync) {
+    from(new File(reference, 'java'))
+    from(fabric26SourceStages)
+    into layout.buildDirectory.dir('generated/sources/fabric-26.4')
+    exclude overrides
+    inputs.file rootProject.file('../../gradle/fabric-26.4.gradle')
+    filesMatching('**/*.java') {
+        filter { String line ->
+            def adapted = line.replace('import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;',
+                         'import yagen.waitmydawn.yagens_mobs.client.ClientRegistrations;')
+                .replace('import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;', '')
+                .replace('import net.minecraft.client.gui.screens.MenuScreens;', '')
+                .replaceAll(/(?:net\.minecraft\.client\.gui\.screens\.)?MenuScreens\.register\(/,
+                            'yagen.waitmydawn.yagens_mobs.client.ClientRegistrations.menu(')
+                .replace('BlockEntityRendererRegistry.register(', 'ClientRegistrations.blockEntity(')
+                .replace('EntityRendererRegistry.register(', 'ClientRegistrations.entity(')
+                .replaceAll(/(?<!Block)EntityRenderers\.register\(/, 'yagen.waitmydawn.yagens_mobs.client.ClientRegistrations.entity(')
+                .replace('BlockEntityRenderers.register(', 'yagen.waitmydawn.yagens_mobs.client.ClientRegistrations.blockEntity(')
+                .replace('net.minecraft.client.renderer.RenderPipelines', 'net.minecraft.client.gui.GuiPipeline')
+                .replace('RenderPipelines.GUI_TEXTURED', 'GuiPipeline.TEXTURED')
+                .replace('GuiPipeline.GUI_TEXTURED', 'GuiPipeline.TEXTURED')
+                .replace('net.minecraft.world.level.block.SoundType', 'net.minecraft.world.level.block.sounds.BlockSoundSets')
+                .replace('SoundType.', 'BlockSoundSets.')
+                .replaceAll(/SoundEvents\.(CHAIN_BREAK|CHAIN_PLACE|SAND_BREAK|SAND_STEP|HONEY_BLOCK_PLACE|WOOD_HIT)\b/,
+                            'yagen.waitmydawn.yagens_mobs.registries.BlockSoundCues.$1')
+                .replace('getSoundType(defaultBlockState()).getPlaceSound()',
+                         'defaultBlockState().getSounds(level).placeSound().map(net.minecraft.core.Holder::value).orElse(yagen.waitmydawn.yagens_mobs.registries.BlockSoundCues.DECORATED_POT_PLACE)')
+                .replace('net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext', 'net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext')
+                .replace('LevelRenderContext ', 'LevelSubmitContext ')
+                .replace('net.minecraft.util.Mth.clamp(', 'Math.clamp(')
+                .replace('Mth.clamp(', 'Math.clamp(')
+                .replace('Lnet/minecraft/util/Mth;clamp(III)I', 'Ljava/lang/Math;clamp(JII)I')
+                .replace('.spawnEgg(', '.spawns(')
+                .replace('getUpdateTag(HolderLookup.Provider ', 'getUpdateTag(net.minecraft.core.HolderGetter.Provider ')
+                .replace('isHoveredOrFocused()', '(isHovered() || isFocused())')
+                .replace('PoiTypes.register(BuiltInRegistries.POINT_OF_INTEREST_TYPE, key,', 'PoiTypes.register(key,')
+                .replace('.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG,', '.getFirstFreeHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG,')
+                .replace('if (!start.isValid()) return;', 'if (start == null) return;')
+                .replace('getStructureWithPieceAt(pos, HABITAT).isValid()', 'getStructureWithPieceAt(pos, HABITAT) != null')
+                .replace('getReferencedContextParams()', 'getRequiredParams()')
+                .replace('Fluids.WATER.getSource(false)', 'Fluids.WATER.getSource()')
+                .replace('new Slot(slot.container, slot.getContainerSlot(), slot.x, slot.y)', 'new Slot(slot.container, slot.getContainerSlot(), slot.x, slot.y, slot.getSection())')
+                .replace('new Slot(original.container, original.getContainerSlot(), original.x, original.y)', 'new Slot(original.container, original.getContainerSlot(), original.x, original.y, original.getSection())')
+                .replace('new Slot(inv, index, 32 + i % 9 * 18, i < 27 ? 104 + i / 9 * 18 : 162)', 'new Slot(inv, index, 32 + i % 9 * 18, i < 27 ? 104 + i / 9 * 18 : 162, i < 27 ? Slot.Section.INVENTORY : Slot.Section.HOTBAR)')
+                .replaceAll(/new Slot\((chamber|samples|contents|storage)(,[^\n]+?)\)(?=\s*\{)/, 'new Slot($1$2, Slot.Section.CONTAINER)')
+                .replaceAll(/new Slot\((inventory, [^\n]+?)\)(?=\);)/, 'new Slot($1, Slot.Section.INVENTORY)')
+                .replaceAll(/new Slot\((inventory, [^\n]+?)\)(?=\s*\{)/, 'new Slot($1, Slot.Section.HOTBAR)')
+                .replace('new Slot(inventory, i, 8 + i * 18, CABINET_BODY + 72, Slot.Section.INVENTORY)', 'new Slot(inventory, i, 8 + i * 18, CABINET_BODY + 72, Slot.Section.HOTBAR)')
+                .replaceAll(/SO(UNDS\.\w+Sound\(\))\.value\(\)/, 'SO$1.map(net.minecraft.core.Holder::value).orElse(null)')
+                .replace('CatSoundVariants.CAT.purrSound().value()', 'CatSoundVariants.CAT.purrSound().map(net.minecraft.core.Holder::value).orElse(null)')
+                .replace('InventoryScreen.extractEntityInInventoryFollowsMouse(', 'net.minecraft.client.gui.screens.social.EntityPortraitWidget.extractEntityInInventoryFollowsMouse(')
+                .replace('44, .10f, x + 24, y + 91, preview);', '44, .10f, preview);')
+                .replace('hoveredSlot == extension', 'getHoveredSlot() != null && getHoveredSlot().slot() == extension')
+                .replaceAll(/^\s*extractTooltip\(\w+, \w+, \w+\);\s*$/, '')
+                .replace('SpecialModelRenderers.ID_MAPPER.put(', 'net.minecraft.core.Registry.register(net.minecraft.client.core.registries.BuiltInClientRegistries.SPECIAL_MODEL_RENDERER_TYPE, ')
+                .replace('DispenserBlock.registerProjectileBehavior(LONG_FEATHER_ARROW.get());', '')
+                .replace('LongFeatherArrowItem::new', 'properties -> new LongFeatherArrowItem(properties.dispensed(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DISPENSE_BEHAVIOR, Identifier.withDefaultNamespace("default_projectile"))))')
+                .replace('void draw(GuiGraphicsExtractor gui, DeltaTracker delta)', 'void draw(GuiGraphicsExtractor gui)')
+                .replace('yagensMobs$hideBar(GuiGraphicsExtractor graphics, DeltaTracker ticks, CallbackInfo callback)',
+                         'yagensMobs$hideBar(GuiGraphicsExtractor graphics, CallbackInfo callback)')
+                .replace('delta.getGameTimeDeltaPartialTick(false)', 'gui.partialTicks()')
+                .replace('(graphics, delta) -> {', 'graphics -> {')
+                .replace('(ignored, graphics, x, y, delta) -> {', '(ignored, graphics) -> { int x = graphics.mouseX(); int y = graphics.mouseY();')
+                .replace('(view, graphics, x, y, delta) ->', '(view, graphics) ->')
+                .replace('InventoryDrag.preview(view, graphics, x, y)', 'InventoryDrag.preview(view, graphics, graphics.mouseX(), graphics.mouseY())')
+                .replaceAll(/super\.(extractRenderState|extractBackground|extractLabels|extractContents)\((graphics|gui|g), \w+, \w+(?:, \w+)?\)/,
+                            'super.$1($2)')
+            adapted = adapted.replaceAll(/(void (?:extractRenderState|extractBackground|extractLabels|extractContents)\(GuiGraphicsExtractor (\w+)), int (\w+), int (\w+)(?:, float (\w+))?\) \{/) {
+                full, signature, graphics, mouseX, mouseY, tick ->
+                    def coordinates = "int ${mouseX} = ${graphics}.mouseX(); int ${mouseY} = ${graphics}.mouseY();"
+                    def partial = tick ? " float ${tick} = ${graphics}.partialTicks();" : ''
+                    "${signature}) { ${coordinates}${partial}"
+            }
+            adapted = adapted.replace('previous.visible = next.visible = revive.visible = delete.visible = hasPet;',
+                                      'previous.setVisible(hasPet); next.setVisible(hasPet); revive.setVisible(hasPet); delete.setVisible(hasPet);')
+                             .replace('send.active = send.visible = menu.canSend();', 'send.active = menu.canSend(); send.setVisible(send.active);')
+                             .replaceAll(/(\w+)\.visible = ([^;]+);/, '$1.setVisible($2);')
+                             .replaceAll(/\b(\w+)\.visible(?=\s*\)|\s+&&)/, '$1.isVisible()')
+            adapted
+        }
+    }
+}
+sourceSets.main.java.srcDir(stagedFabric264)
+idea.module.generatedSourceDirs += layout.buildDirectory.dir('generated/sources/fabric-26.4').get().asFile
+sourceSets.main.resources.srcDir(new File(reference, 'resources'))
+
+tasks.named('processResources') {
+    inputs.file rootProject.file('../../gradle/fabric-26.4.gradle')
+    // Camera fog follows Fluid.Properties on this version. The overlay still checks the water tag.
+    filesMatching('yagens_mobs.bladder.mixins.json') {
+        filter { String line -> line.replace('"client.BladderCamera", ', '') }
+    }
+}

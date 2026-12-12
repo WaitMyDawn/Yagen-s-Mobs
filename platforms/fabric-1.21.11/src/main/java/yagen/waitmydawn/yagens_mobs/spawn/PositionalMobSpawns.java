@@ -20,7 +20,6 @@ import yagen.waitmydawn.yagens_mobs.config.ServerConfigs;
 import yagen.waitmydawn.yagens_mobs.core.ModIdentity;
 import yagen.waitmydawn.yagens_mobs.core.SpawnDefaults;
 import yagen.waitmydawn.yagens_mobs.entity.rockhanger.RockHanger;
-import yagen.waitmydawn.yagens_mobs.entity.vulture.Vulture;
 import yagen.waitmydawn.yagens_mobs.registries.ModEntities;
 
 public final class PositionalMobSpawns {
@@ -28,17 +27,15 @@ public final class PositionalMobSpawns {
             Identifier.fromNamespaceAndPath(ModIdentity.ID, "rock_hanger_ordinary_cave_exclusions"));
     private static final Candidate ORDINARY_CAVE = new Candidate(
             ModEntities.ROCK_HANGER, ServerConfigs.ROCK_HANGER, 1, PositionalMobSpawns::isOrdinaryCaveSite);
-    private static final Candidate RAVINE = new Candidate(
-            ModEntities.VULTURE, ServerConfigs.VULTURE, .13, Vulture::canSpawnInRavine);
     private static final Map<ServerLevel, CaveSites> CAVE_SITES = new WeakHashMap<>();
 
     private PositionalMobSpawns() {}
 
     public static WeightedList<MobSpawnSettings.SpawnerData> addCandidates(
             WeightedList<MobSpawnSettings.SpawnerData> existing, ServerLevel level, MobCategory category, BlockPos pos) {
-        if (category != MobCategory.MONSTER && category != MobCategory.CREATURE) return existing;
-        if (!level.hasChunkAt(pos) || !level.getBiome(pos).is(BiomeTags.IS_OVERWORLD)) return existing;
-        return (category == MobCategory.MONSTER ? ORDINARY_CAVE : RAVINE).append(existing, level, pos);
+        if (category != MobCategory.MONSTER || !level.hasChunkAt(pos)
+                || !level.getBiome(pos).is(BiomeTags.IS_OVERWORLD)) return existing;
+        return ORDINARY_CAVE.append(existing, level, pos);
     }
 
     private static boolean isOrdinaryCaveSite(ServerLevel level, BlockPos pos) {

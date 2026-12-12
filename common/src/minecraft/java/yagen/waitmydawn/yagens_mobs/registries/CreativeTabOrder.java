@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.function.ToIntFunction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
@@ -50,7 +49,7 @@ public final class CreativeTabOrder {
             return Comparator.comparingInt((ItemStack stack) -> stack.getItem() instanceof SpawnEggItem ? 1 : 0)
                     .thenComparingInt(CreativeTabOrder::creatureItemRank);
         }
-        if (BuiltInRegistries.CREATIVE_MODE_TAB.getResourceKey(tab).filter(CreativeModeTabs.INGREDIENTS::equals).isPresent()) {
+        if (id != null && "minecraft".equals(id.getNamespace()) && "ingredients".equals(id.getPath())) {
             return Comparator.comparingInt(stack -> stack.is(Items.ENCHANTED_BOOK) ? windBookRank.applyAsInt(stack) : 0);
         }
         return null;

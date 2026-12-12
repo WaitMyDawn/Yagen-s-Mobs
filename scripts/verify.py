@@ -55,7 +55,7 @@ def verify_creature_advancements(project, archive, target, mod_id):
     for name, source in expected.items():
         display = source["display"]
         background = display.get("background")
-        if target in ("fabric-1.21.11", "fabric-26.3") and background and background.endswith(".png"):
+        if target in ("fabric-1.21.11", "fabric-26.3", "fabric-26.4", "neoforge-26.1.2") and background and background.endswith(".png"):
             namespace, separator, path = background.rpartition(":")
             if path.startswith("textures/"):
                 display["background"] = f"{namespace}{separator}{path.removeprefix('textures/').removesuffix('.png')}"
@@ -88,7 +88,7 @@ def verify_field_guide(project, archive, target, enabled):
     archive_entries = set(archive.namelist())
     for source in modern_assets:
         name = source.relative_to(modern).as_posix()
-        if enabled and target == "fabric-1.21.11":
+        if enabled and target in ("fabric-1.21.11", "neoforge-26.1.2"):
             require(name in archive_entries and archive.read(name) == source.read_bytes(),
                     f"{target} differs from the modern field guide: {name}")
         else:
@@ -107,7 +107,8 @@ def verify_field_guide(project, archive, target, enabled):
             name = source.relative_to(shared).as_posix()
             if name != roster and not name.startswith((photographs, entry_directory)):
                 require(archive.read(name) == source.read_bytes(), f"{target} differs from shared field guide: {name}")
-    sources = (shared / roster, project / "platforms" / target / "src/main/fieldGuide" / roster)
+    catalog_target = "neoforge-1.21.1" if target == "neoforge-26.1.2" else target
+    sources = (shared / roster, project / "platforms" / catalog_target / "src/main/fieldGuide" / roster)
     expected_species = list(dict.fromkeys(
         line.strip() for source in sources if source.is_file()
         for line in source.read_text(encoding="utf-8").splitlines() if line.strip()
@@ -134,7 +135,8 @@ def verify_jar(project, target, jar):
         require(len(entries) == len(set(entries)), f"Duplicate ZIP entries in {jar}")
         require(archive.testzip() is None, f"Corrupt ZIP entry in {jar}")
         verify_creature_advancements(project, archive, target, shared["mod_id"])
-        verify_field_guide(project, archive, target, (root / "java/yagen/waitmydawn/yagens_mobs/guide/FieldGuide.java").is_file())
+        verify_field_guide(project, archive, target, target == "neoforge-26.1.2" or
+                           (root / "java/yagen/waitmydawn/yagens_mobs/guide/FieldGuide.java").is_file())
         require(archive.read("LICENSE.md") == (project / "LICENSE.md").read_bytes(), "Embedded license differs")
         for source, version in ((project / "common/src/main", 17), (project / "common/src/minecraft", java), (root, java)):
             for path in (source / "java").rglob("*.java"):
@@ -165,6 +167,7 @@ def verify_jar(project, target, jar):
             require(archive.read(file.relative_to(bladder).as_posix()) == file.read_bytes(),
                     f"{target} animated membrane asset differs: {file.name}")
         legacy = minecraft == "1.20.1"
+        modern_items = minecraft in ("1.21.11", "26.1.2", "26.3", "26.4")
         fluid_tag = "fluids" if legacy else "fluid"
         water = json.loads(archive.read(f"data/minecraft/tags/{fluid_tag}/water.json"))
         require(f"{shared['mod_id']}:bladder_medium" in water["values"], f"{target} missing swimming medium")
@@ -188,7 +191,7 @@ def verify_jar(project, target, jar):
             require(loot_table["pools"][0]["entries"] == [item], f"{target} {name} must drop itself")
             require(f"{assets}/blockstates/{name}.json" in entries, f"{target} missing {name} blockstates")
             require(f"{assets}/models/item/{name}.json" in entries, f"{target} missing {name} item model")
-            if minecraft in ("1.21.11", "26.3"):
+            if modern_items:
                 require(f"{assets}/items/{name}.json" in entries, f"{target} missing {name} item definition")
         require(legacy_entries == [{"type": "minecraft:alternatives", "children": compatibility_drops}],
                 f"{target} legacy bladder loot must preserve color")
@@ -219,7 +222,7 @@ def verify_jar(project, target, jar):
         for class_name in ("CoralNursery", "CoralNurseryBlock"):
             require(f"yagen/waitmydawn/{shared['mod_id']}/entity/coralfish/{class_name}.class" in entries,
                     f"{target} missing {class_name}")
-        modern_ingredients = minecraft in ("1.21.11", "26.3")
+        modern_ingredients = modern_items
         nursery_recipe = json.loads((nursery_assets / data / "recipe" / f"{nursery}.json").read_bytes())
         if modern_ingredients:
             nursery_recipe["key"] = {key: value["item"] for key, value in nursery_recipe["key"].items()}
@@ -252,7 +255,7 @@ def verify_jar(project, target, jar):
                 and plate_output.get("count") == 8, f"{target} serving plate output differs")
         plate_registry = f"yagen/waitmydawn/{shared['mod_id']}/entity/hearthclaw/plate/ServingPlates.class"
         require(plate_registry in entries, f"{target} missing serving plate registration")
-        if minecraft in ("1.21.11", "26.3"):
+        if modern_items:
             require(f"{assets}/items/{plate}.json" in entries, f"{target} missing serving plate item definition")
         for path in (reference / data / "recipe").glob("kavat_*.json"):
             require(f"{data}/{recipe_folder}/{path.name}" in entries, f"Missing Kavat recipe: {path.name}")
@@ -303,12 +306,14 @@ def verify_jar(project, target, jar):
             require(all(metadata["depends"].get(k) == v for k, v in expected.items()), "Wrong Fabric dependency ranges")
             require(metadata["depends"].get("geckolib") == f">={gecko_version} <{gecko_major + 1}",
                     "Wrong GeckoLib API range")
-            if (root / "resources/yagens_mobs.accesswidener").is_file():
+            fabric_templates = (project / "platforms/fabric-26.3/src/main/resources"
+                                if target == "fabric-26.4" else root / "resources")
+            if (fabric_templates / "yagens_mobs.accesswidener").is_file():
                 require(metadata.get("accessWidener") in entries, "Missing Fabric access widener")
             require("yagens_mobs.mixins.json" in metadata.get("mixins", []), "Missing Fabric mixin registration")
             require(not any(path.startswith(f"data/{shared['mod_id']}/neoforge/") for path in entries),
                     "NeoForge biome modifiers are not Fabric runtime resources")
-            declared = json.loads((root / "resources/fabric.mod.json").read_bytes())
+            declared = json.loads((fabric_templates / "fabric.mod.json").read_bytes())
             require(metadata["entrypoints"] == declared["entrypoints"], "Packaged entrypoints differ from source")
             for kind, entrypoints in metadata["entrypoints"].items():
                 for entrypoint in entrypoints:

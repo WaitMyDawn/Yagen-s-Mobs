@@ -132,15 +132,7 @@ public final class Vulture extends PathfinderMob implements GeoEntity {
 
     public static boolean checkSpawnPlacement(EntityType<Vulture> type, ServerLevelAccessor level,
                                               EntitySpawnReason reason, BlockPos pos, RandomSource random) {
-        if (!hasExposedSpawnSite(level, pos)) return false;
-        var biome = level.getBiome(pos);
-        return biome.is(ModTags.VULTURE_HABITAT)
-                || (!biome.is(ModTags.VULTURE_RAVINE_EXCLUSIONS) && hasRavineWalls(level, pos));
-    }
-
-    public static boolean canSpawnInRavine(ServerLevelAccessor level, BlockPos pos) {
-        return !level.getBiome(pos).is(ModTags.VULTURE_RAVINE_EXCLUSIONS)
-                && hasExposedSpawnSite(level, pos) && hasRavineWalls(level, pos);
+        return level.getBiome(pos).is(ModTags.VULTURE_HABITAT) && hasExposedSpawnSite(level, pos);
     }
 
     private static boolean hasExposedSpawnSite(ServerLevelAccessor level, BlockPos pos) {
@@ -152,18 +144,6 @@ public final class Vulture extends PathfinderMob implements GeoEntity {
         BlockState support = level.getBlockState(floor);
         return support.getFluidState().isEmpty() && (support.isFaceSturdy(level, floor, Direction.UP)
                 || support.is(net.minecraft.tags.BlockTags.LEAVES));
-    }
-
-    private static boolean hasRavineWalls(ServerLevelAccessor level, BlockPos pos) {
-        return hasRavineWalls(level, pos, Direction.EAST) || hasRavineWalls(level, pos, Direction.SOUTH);
-    }
-
-    private static boolean hasRavineWalls(ServerLevelAccessor level, BlockPos pos, Direction axis) {
-        BlockPos first = pos.relative(axis, 9);
-        BlockPos other = pos.relative(axis.getOpposite(), 9);
-        return level.hasChunkAt(first) && level.hasChunkAt(other)
-                && level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, first.getX(), first.getZ()) >= pos.getY() + 8
-                && level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, other.getX(), other.getZ()) >= pos.getY() + 8;
     }
 
     @Override

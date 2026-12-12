@@ -12,7 +12,17 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 record FabricSlotInventory(SlottedStorage<ItemVariant> storage, boolean read, boolean write,
-                           Predicate<ItemStack> filter, boolean awaitingSupply) implements WeaselInventory {
+                           Predicate<ItemStack> filter, boolean awaitingSupply,
+                           @Nullable SlotEditor editor) implements WeaselInventory {
+    interface SlotEditor {
+        boolean set(int slot, ItemStack stack, boolean simulate);
+    }
+
+    FabricSlotInventory(SlottedStorage<ItemVariant> storage, boolean read, boolean write,
+                        Predicate<ItemStack> filter, boolean awaitingSupply) {
+        this(storage, read, write, filter, awaitingSupply, null);
+    }
+
     static @Nullable SlottedStorage<ItemVariant> at(ServerLevel level, BlockPos pos, @Nullable Direction side) {
         if (!level.hasChunkAt(pos)) return null;
         var inventory = ItemStorage.SIDED.find(level, pos, side);
@@ -21,6 +31,27 @@ record FabricSlotInventory(SlottedStorage<ItemVariant> storage, boolean read, bo
 
     @Override public int size() { return storage.getSlotCount(); }
     @Override public boolean awaitsSupply() { return awaitingSupply; }
+
+    @Override
+    public boolean replace(int index, ItemStack expected, ItemStack replacement, boolean simulate) {
+        if (!read || !write || !filter.test(replacement) || !ItemStack.matches(peek(index), expected)) return false;
+        if (editor != null) {
+            return ItemStack.matches(take(index, expected.getCount(), true), expected)
+                    && editor.set(index, replacement, simulate)
+                    && (simulate || ItemStack.matches(peek(index), replacement));
+        }
+        var slot = storage.getSlot(index);
+        try (var transfer = Transaction.openOuter()) {
+            if (slot.getAmount() != expected.getCount()
+                    || slot.extract(ItemVariant.of(expected), expected.getCount(), transfer) != expected.getCount()
+                    || slot.insert(ItemVariant.of(replacement), replacement.getCount(), transfer) != replacement.getCount()
+                    || !ItemStack.matches(peek(index), replacement)) {
+                return false;
+            }
+            if (!simulate) transfer.commit();
+            return true;
+        }
+    }
 
     @Override
     public ItemStack peek(int index) {

@@ -38,6 +38,7 @@ final class WeaselWork {
     private long nextPlan;
     private long nextDiscovery;
     private long lastRevision = -1;
+    private ItemStack checkedMail = ItemStack.EMPTY;
     private long timeout;
     private int interaction;
     private BlockPos lastWorkbench;
@@ -49,7 +50,7 @@ final class WeaselWork {
     private boolean labelledStorage;
     private Action action;
 
-    private enum Operation { SORT_PICK, SUPPLY_PICK, SORT_STORE, UNLOAD, MATERIALS, CRAFT }
+    private enum Operation { SORT_PICK, PACKAGE_PICK, SUPPLY_PICK, SORT_STORE, UNLOAD, MATERIALS, CRAFT }
 
     private record Action(BlockPos pos, Operation op, @Nullable ResourceLocation tab, boolean fallback,
                           @Nullable WeaselChests.Endpoint endpoint) {
@@ -68,6 +69,7 @@ final class WeaselWork {
         nextPlan = 0;
         nextDiscovery = 0;
         lastRevision = -1;
+        checkedMail = ItemStack.EMPTY;
         lastWorkbench = null;
         nextBenchSearch = 0;
         benchRetryDeadline = 0;
@@ -103,7 +105,6 @@ final class WeaselWork {
         if (now < nextPlan || now % 5 != mob.getId() % 5) {
             return;
         }
-        mob.postRun().openBatch();
         WeaselTabs.prepare(level);
         BlockPos center = mob.workCenter();
         boolean rediscover = now >= nextDiscovery;
@@ -113,7 +114,9 @@ final class WeaselWork {
             unreachable.entrySet().removeIf(entry -> entry.getValue() <= now);
         }
         long revision = WeaselChestRevisions.since(level, center, WeaselChests.RANGE);
-        if (!rediscover && mob.recipeJob() == null && mob.cargo().isEmpty() && revision == lastRevision) {
+        var mail = mob.postRun().carriedMail();
+        if (!rediscover && mob.recipeJob() == null && mob.cargo().isEmpty()
+                && mail == checkedMail && revision == lastRevision) {
             mob.postRun().poll(level, owner);
             nextPlan = now + IDLE_INTERVAL;
             return;
@@ -123,6 +126,7 @@ final class WeaselWork {
                         .thenComparingDouble(site -> mob.distanceToSqr(Vec3.atCenterOf(site.pos()))))
                 .toList();
         lastRevision = revision;
+        checkedMail = mail;
         Action next = choose(sites, level, owner, now);
         if (next == null) {
             mob.postRun().poll(level, owner);
@@ -176,6 +180,8 @@ final class WeaselWork {
         var reachableSites = sites.stream().filter(site -> reachable(site.pos(), now)).toList();
         labelledStorage = reachableSites.stream().anyMatch(site -> site.label() != null);
         var supplies = supplyTargets(level, owner, reachableSites);
+        var destinations = new Destinations(reachableSites, routingRanks(sites));
+        mob.postRun().openBatch(level, stack -> packageRoom(destinations, stack));
         if (!mob.cargo().isEmpty()) {
             for (var target : supplies) {
                 if (mob.cargo().stream().anyMatch(stack -> target.room(stack) > 0))
@@ -184,21 +190,41 @@ final class WeaselWork {
             BlockPos sourcePos = mob.lastPickup();
             var source = sourcePos == null ? null : WeaselChests.at(level, sourcePos, owner);
             if (mob.routedPickup() && source != null && source.endpoint().kind() != WeaselChests.Kind.OUTLET) source = null;
-            return storage(reachableSites, mob.cargo(), false, source, routingRanks(sites));
+            return storage(reachableSites, mob.cargo(), false, source, destinations.ranks);
         }
         if (!supplies.isEmpty()) {
             for (var source : reachableSites) {
                 if (ingredientPickup(source, supplies, true)) return new Action(source, Operation.SUPPLY_PICK, null, false);
             }
         }
-        var destinations = new Destinations(reachableSites, routingRanks(sites));
+        if (!destinations.all.isEmpty() && !mob.lootPackage().isEmpty()) {
+            List<ItemStack> batch = WeaselPackUp.takeBatch(mob.lootPackage(), level.registryAccess(),
+                    stack -> destination(destinations, null, stack, WeaselTabs.of(stack)) ? stack.getCount() : 0);
+            if (!batch.isEmpty()) {
+                mob.cargo().addAll(batch);
+                mob.setLastPickup(null, false);
+                mob.postRun().discardCargoOrigin();
+                mob.refreshCarried();
+                return storage(reachableSites, mob.cargo(), false, null, destinations.ranks);
+            }
+        }
         for (var source : reachableSites) {
             var mode = source.mode(mob);
             if (!mode.take() || source.endpoint().kind() == WeaselChests.Kind.GRID) continue;
             if (source.first() < 0) continue;
             var sourceTab = source.category();
-            for (int slot = source.firstSortableSlot(mode); slot < source.items().size(); slot++) {
+            int firstSortable = source.firstSortableSlot(mode);
+            boolean physical = source.endpoint().kind() == WeaselChests.Kind.BOX;
+            for (int slot = physical ? 0 : firstSortable; slot < source.items().size(); slot++) {
                 var stack = source.items().peek(slot);
+                if (physical && WeaselPackUp.isPackage(stack)) {
+                    var edit = WeaselPackUp.unpack(stack, level.registryAccess(), item -> packageRoom(destinations, item));
+                    if (edit != null && source.items().replace(slot, stack, edit.packageStack(), true)) {
+                        return new Action(source, Operation.PACKAGE_PICK, null, false);
+                    }
+                    continue;
+                }
+                if (slot < firstSortable) continue;
                 if (stack.isEmpty() || source.items().take(slot, stack.getCount(), true).isEmpty()) continue;
                 var tab = WeaselTabs.of(stack);
                 if (mode != WeaselChests.Mode.TAKE && source.matchesPrimary(stack, sourceTab)) continue;
@@ -208,6 +234,37 @@ final class WeaselWork {
             }
         }
         return null;
+    }
+
+    private static int packageRoom(Destinations targets, ItemStack stack) {
+        var batch = stack.copyWithCount(WeaselPackUp.BATCH_SIZE * stack.getMaxStackSize());
+        int room = 0;
+        for (var site : targets.all) {
+            room = Math.max(room, site.room(batch, true));
+            if (room >= batch.getCount()) break;
+        }
+        return room;
+    }
+
+    private boolean unpackAt(ServerLevel level, ServerPlayer owner, WeaselChests.Site source) {
+        if (!source.mode(mob).take() || source.endpoint().kind() != WeaselChests.Kind.BOX || !mob.cargo().isEmpty()) {
+            return false;
+        }
+        var sites = WeaselChests.resolve(level, positions, owner);
+        var available = sites.stream().filter(site -> reachable(site.pos(), level.getGameTime())).toList();
+        var targets = new Destinations(available, routingRanks(sites));
+        for (int slot = 0; slot < source.items().size(); slot++) {
+            var stack = source.items().peek(slot);
+            var edit = WeaselPackUp.unpack(stack, level.registryAccess(), item -> packageRoom(targets, item));
+            if (edit == null || !source.items().replace(slot, stack, edit.packageStack(), false)) continue;
+            mob.cargo().addAll(edit.cargo());
+            mob.setLastPickup(null, false);
+            mob.postRun().discardCargoOrigin();
+            mob.refreshCarried();
+            WeaselChests.worked(mob, source);
+            return true;
+        }
+        return false;
     }
 
     private record SupplyTarget(WeaselChests.Site site, ToIntFunction<ItemStack> need) {
@@ -417,9 +474,9 @@ final class WeaselWork {
         }
     }
 
-    private boolean destination(Destinations targets, WeaselChests.Site source, ItemStack stack,
+    private boolean destination(Destinations targets, @Nullable WeaselChests.Site source, ItemStack stack,
                                 ResourceLocation tab) {
-        boolean outlet = source.endpoint().kind() == WeaselChests.Kind.OUTLET;
+        boolean outlet = source != null && source.endpoint().kind() == WeaselChests.Kind.OUTLET;
         for (var target : targets.routed) {
             if ((!outlet || canForward(source, target, targets.ranks)) && !sameStorage(source, target)
                     && target.room(stack, true) > 0) return true;
@@ -427,11 +484,11 @@ final class WeaselWork {
         if (matching(targets.exact.get(stack.getItem()), source, stack)
                 || matching(targets.boxes.get(tab), source, stack)
                 || matching(targets.boxes.get(null), source, stack)) return true;
-        return !outlet && source.mode(mob) == WeaselChests.Mode.TAKE && targets.all.stream()
+        return !outlet && (source == null || source.mode(mob) == WeaselChests.Mode.TAKE) && targets.all.stream()
                 .anyMatch(target -> !sameStorage(source, target) && target.room(stack, true) > 0);
     }
 
-    private static boolean matching(@Nullable List<WeaselChests.Site> targets, WeaselChests.Site source, ItemStack stack) {
+    private static boolean matching(@Nullable List<WeaselChests.Site> targets, @Nullable WeaselChests.Site source, ItemStack stack) {
         return targets != null && targets.stream().anyMatch(target -> !sameStorage(source, target) && target.room(stack, false) > 0);
     }
 
@@ -450,7 +507,8 @@ final class WeaselWork {
                 < ranks.getOrDefault(source.endpoint().group(), 1000);
     }
 
-    private static boolean sameStorage(WeaselChests.Site source, WeaselChests.Site target) {
+    private static boolean sameStorage(@Nullable WeaselChests.Site source, WeaselChests.Site target) {
+        if (source == null) return false;
         return source.pos().equals(target.pos()) || source.endpoint().group().equals(target.endpoint().group())
                 || source.endpoint().buffer() != null && source.endpoint().buffer().equals(target.endpoint().buffer());
     }
@@ -530,7 +588,7 @@ final class WeaselWork {
             mob.setWorkPose(switch (task.op()) {
                 case CRAFT -> SnowcacheWeasel.Pose.CRAFT;
                 // The downward reach is authored for a grounded approach at least one block above the container base.
-                case SORT_PICK, SUPPLY_PICK, MATERIALS -> mob.onGround() && mob.getY() >= task.pos().getY() + 1
+                case SORT_PICK, PACKAGE_PICK, SUPPLY_PICK, MATERIALS -> mob.onGround() && mob.getY() >= task.pos().getY() + 1
                         ? SnowcacheWeasel.Pose.SEARCH_DOWN : SnowcacheWeasel.Pose.SEARCH;
                 default -> SnowcacheWeasel.Pose.STORE;
             });
@@ -539,7 +597,7 @@ final class WeaselWork {
         }
         interaction++;
         if (interaction == switch (task.op()) {
-            case SORT_PICK, SUPPLY_PICK, MATERIALS -> 37;
+            case SORT_PICK, PACKAGE_PICK, SUPPLY_PICK, MATERIALS -> 37;
             case CRAFT, UNLOAD, SORT_STORE -> CONTACT_TICKS;
         }) {
             if (!transfer(level, owner, task)) {
@@ -551,7 +609,7 @@ final class WeaselWork {
             }
         }
         int length = switch (task.op()) {
-            case SORT_PICK, SUPPLY_PICK, MATERIALS -> 61;
+            case SORT_PICK, PACKAGE_PICK, SUPPLY_PICK, MATERIALS -> 61;
             case CRAFT -> 38;
             default -> 42;
         };
@@ -591,6 +649,9 @@ final class WeaselWork {
         }
         var mode = site.mode(mob);
         switch (task.op()) {
+            case PACKAGE_PICK -> {
+                return unpackAt(level, owner, site);
+            }
             case SUPPLY_PICK -> {
                 if (!mob.cargo().isEmpty()) return false;
                 var sites = WeaselChests.resolve(level, positions, owner).stream()
@@ -609,7 +670,8 @@ final class WeaselWork {
                     for (int slot = site.firstSortableSlot(mode);
                          slot < site.items().size() && mob.cargo().size() < 9; slot++) {
                         var stack = site.items().peek(slot);
-                        if (!stack.isEmpty() && WeaselTabs.of(stack).equals(task.tab())
+                        if (!stack.isEmpty() && (site.endpoint().kind() != WeaselChests.Kind.BOX || !WeaselPackUp.isPackage(stack))
+                                && WeaselTabs.of(stack).equals(task.tab())
                                 && (mode == WeaselChests.Mode.TAKE || !site.matchesPrimary(stack, sourceTab))
                                 && (targets == null || destination(targets, site, stack, task.tab()))) {
                             var taken = site.items().take(slot, stack.getCount(), false);

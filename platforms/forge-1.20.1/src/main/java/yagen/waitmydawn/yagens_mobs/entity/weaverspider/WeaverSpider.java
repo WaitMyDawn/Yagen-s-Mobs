@@ -49,6 +49,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import yagen.waitmydawn.yagens_mobs.entity.butterfly.LumenWork;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.living.BabyEntitySpawnEvent;
 import org.joml.Matrix3f;
@@ -237,6 +238,12 @@ public final class WeaverSpider extends Animal implements GeoEntity {
 
     @Override
     public void tick() {
+        if (level() instanceof ServerLevel server && isAlive() && !isNoAi()) {
+            long now = server.getGameTime();
+            if (nextWeaveTick > now) {
+                LumenWork.advance(server, blockPosition(), () -> nextWeaveTick > now, () -> nextWeaveTick--);
+            }
+        }
         super.tick();
         if (level().isClientSide) updateSurfacePose();
         else if (surfaceDriving && (!isAlive() || isNoAi())) releaseSurface();
